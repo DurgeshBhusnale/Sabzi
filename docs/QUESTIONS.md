@@ -26,3 +26,15 @@ Claude adds questions here when something is unclear, notes the default it chose
 4. Should website messages be stored (new table + admin inbox) rather than sent by email?
 5. "Find your society" on the website goes to the Play Store listing. Change once the app is public?
 
+
+## 2026-11-29 — Owner answers (buyer shop revamp session)
+
+| Question | Answer |
+| --- | --- |
+| Pilot societies | None chosen yet. Everything in the database is test data used by 2–3 internal testers; the owner will say when the pilot starts. |
+| Who signs society committee agreements | Business matter, not needed for development now. |
+| Rate without following for 3 days? | No. Keep the 3-day rule. |
+| v4 "Not in spec" designs (push mock-ups, sticker, vendor-name form) | Undecided; not built. |
+| Support email | `tusharbusnaye@gmail.com` (now `SUPPORT_EMAIL`). |
+| Support WhatsApp | The number given (85518740001) has 11 digits; an Indian mobile number has 10. **Open:** please confirm. `SUPPORT_PHONE` is still the placeholder. |
+| Website contact form: store messages or email them? | Default: email (no admin inbox). |

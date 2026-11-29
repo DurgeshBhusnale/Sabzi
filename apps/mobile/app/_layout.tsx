@@ -19,6 +19,7 @@ import { MisconfiguredBuild } from '../src/features/system/MisconfiguredBuild';
 import { SessionProvider, useSession } from '../src/features/auth/session';
 import { onSignOut } from '../src/lib/signOutCleanup';
 import { AppErrorBoundary } from '../src/features/system/AppErrorBoundary';
+import { CartProvider } from '../src/features/cart/CartProvider';
 import { AppState } from 'react-native';
 
 /** TECH-06 */
@@ -84,8 +85,10 @@ export default function RootLayout() {
             <SessionProvider>
               <OfflineProvider>
                 <NotificationsProvider>
-                  <AppOpenTracker />
-                  <Root />
+                  <CartProvider>
+                    <AppOpenTracker />
+                    <Root />
+                  </CartProvider>
                 </NotificationsProvider>
               </OfflineProvider>
             </SessionProvider>

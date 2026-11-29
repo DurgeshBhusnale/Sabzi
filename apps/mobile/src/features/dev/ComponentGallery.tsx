@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Home, Heart } from 'lucide-react-native';
-import { APP_NAME } from '@sabzi/shared';
+import { APP_NAME, type PriceUnit } from '@sabzi/shared';
 import { useTheme, type SchemePreference } from '../../theme/ThemeProvider';
 import {
   Avatar,
@@ -68,7 +68,7 @@ const Row = ({ children }: { children: React.ReactNode }) => {
 export function ComponentGallery() {
   const t = useTheme();
   const [price, setPrice] = useState(40);
-  const [unit, setUnit] = useState<'kg' | 'g500' | 'g250' | 'bunch' | 'piece'>('kg');
+  const [unit, setUnit] = useState<PriceUnit>('kg');
   const [stars, setStars] = useState(4);
   const [otp, setOtp] = useState('482');
   const [sheet, setSheet] = useState(false);

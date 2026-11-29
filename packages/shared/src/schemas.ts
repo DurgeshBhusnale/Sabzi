@@ -6,6 +6,7 @@ import {
   REPORT_REASONS,
   REVIEW_TAGS,
 } from './constants.ts';
+import { ADDRESS_LABELS, ORDER_LIMITS, isValidQty } from './orders.ts';
 
 /** Indian mobile: 10 digits starting 6–9 */
 export const phoneLocalSchema = z
@@ -166,3 +167,41 @@ export const vendorCodeSchema = z
   .transform((s) => s.toUpperCase())
   .pipe(z.string().regex(/^[2-9A-HJKMNP-Z]{8}$/));
 export const societyIdSchema = z.string().uuid();
+
+// ---------------------------------------------------------------- buyer shop revamp (2026-11-29)
+export const orderLineInputSchema = z
+  .object({ item_id: uuidSchema, unit: priceUnitSchema, qty: z.number() })
+  .refine((l) => isValidQty(l.unit, l.qty), { message: 'Choose a valid quantity', path: ['qty'] });
+
+export const placeOrderSchema = z.object({
+  vendor_id: uuidSchema,
+  society_id: uuidSchema,
+  stop_id: uuidSchema,
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  fulfilment: z.enum(['pickup', 'door']),
+  items: z.array(orderLineInputSchema).min(1, 'Your cart is empty').max(ORDER_LIMITS.maxLines),
+  note: z.string().trim().max(ORDER_LIMITS.noteMaxChars).nullable().optional(),
+});
+export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
+
+export const answerOrderSchema = z
+  .object({
+    order_id: uuidSchema,
+    action: z.enum(['accept', 'reject', 'reprice']),
+    note: z.string().trim().max(ORDER_LIMITS.noteMaxChars).nullable().optional(),
+    prices: z.array(z.object({ item_id: uuidSchema, price: priceSchema })).optional(),
+  })
+  .refine((a) => a.action !== 'reject' || !!a.note?.trim(), { message: 'Tell the buyer why', path: ['note'] })
+  .refine((a) => a.action !== 'reprice' || (a.prices?.length ?? 0) > 0, { message: 'Change at least one price', path: ['prices'] });
+export type AnswerOrderInput = z.infer<typeof answerOrderSchema>;
+
+export const addressSchema = z.object({
+  society_id: uuidSchema,
+  label: z.enum(ADDRESS_LABELS).nullable().optional(),
+  tower: z.string().trim().max(20, 'Too long').nullable().optional(),
+  flat_no: z.string().trim().max(20, 'Too long').nullable().optional(),
+});
+export type AddressInput = z.infer<typeof addressSchema>;
+
+/** Door delivery needs a flat number. */
+export const doorAddressSchema = addressSchema.extend({ flat_no: z.string().trim().min(1, 'Enter your flat number').max(20, 'Too long') });

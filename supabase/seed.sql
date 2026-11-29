@@ -126,6 +126,9 @@ insert into public.items (id, name, default_unit) values
 insert into public.items (id, name, default_unit, is_custom, created_by, approved) values
   ('70000000-0000-4000-8000-000000000099', 'Kantola (spiny gourd)', 'kg', true, '10000000-0000-4000-8000-000000000001', false);
 
+-- Categories and short descriptions for the master list (buyer shop revamp, 2026-11-29).
+select private.categorize_items();
+
 -- Ramesh's usual items (12) + Sunita, Imran
 insert into public.vendor_items (vendor_id, item_id, sort)
 select '10000000-0000-4000-8000-000000000001', ('70000000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, n
@@ -169,11 +172,24 @@ insert into public.menu_items (menu_id, item_id, price, unit, sort) values
   ('80000000-0000-4000-8000-000000000003', '70000000-0000-4000-8000-000000000006', 15, 'bunch', 3),
   ('80000000-0000-4000-8000-000000000003', '70000000-0000-4000-8000-000000000031', 5, 'bunch', 4);
 
+-- Sunita also sells fruit and sprouts (shop categories); master items from migration 20261129000200.
+insert into public.vendor_items (vendor_id, item_id, sort)
+select '10000000-0000-4000-8000-000000000002', i.id, 20 + row_number() over (order by i.name)
+  from public.items i where i.name in ('Banana', 'Papaya', 'Moong sprouts', 'Mixed sprouts') and i.approved;
+insert into public.menu_items (menu_id, item_id, price, unit, sort)
+select '80000000-0000-4000-8000-000000000003', i.id, v.price, v.unit::public.price_unit, v.sort
+  from (values ('Banana', 6, 'piece', 5), ('Papaya', 45, 'piece', 6), ('Moong sprouts', 30, 'pack', 7), ('Mixed sprouts', 35, 'pack', 8))
+       as v(name, price, unit, sort)
+  join public.items i on i.name = v.name and i.approved;
+
 -- ---------------------------------------------------------------- buyers: societies and follows
 insert into public.buyer_societies (buyer_id, society_id, is_primary) values
   ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', true),
   ('20000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000002', true),
   ('20000000-0000-4000-8000-000000000003', '40000000-0000-4000-8000-000000000003', true);
+-- Priya's flat (door delivery); Arjun and Meera have no flat yet (checkout asks once).
+update public.buyer_societies set label = 'home', tower = 'B', flat_no = '304'
+ where buyer_id = '20000000-0000-4000-8000-000000000001' and society_id = '40000000-0000-4000-8000-000000000001';
 
 insert into public.follows (buyer_id, vendor_id, society_id, created_at) values
   ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', now() - interval '20 days'),

@@ -1,7 +1,13 @@
 import { APP_NAME, LIMITS } from '@sabzi/shared';
+import { shopText } from './shop';
+import { accountText } from './account';
+import { vendorOrdersText } from './vendorOrders';
 
 /** All user-facing strings. Short, friendly Indian English (design brief §2.8). */
 export const en = {
+  shop: shopText,
+  account: accountText,
+  vendorOrders: vendorOrdersText,
   splash: {
     tagline: 'Know when your sabziwala arrives',
     slow: 'Getting fresh things ready…',
@@ -902,7 +908,24 @@ export const en = {
     invalid_society_address: 'Enter your society address.',
     society_request_limit: 'You already have 5 society requests open. We will get back to you soon.',
     request_limit: 'You have 5 open requests for this vendor. Wait for a reply first.',
-    slot_closed: 'That visit just closed for requests. Pick another one.',
+    slot_closed: 'That visit just closed for orders. Pick another one.',
+    item_unavailable: 'Something in your cart is no longer on the menu. Check your cart and try again.',
+    door_unavailable: "This vendor doesn't deliver to the door. Pick it up at the gate.",
+    address_incomplete: 'Add your flat number for door delivery.',
+    too_many_open_orders: 'You have 5 open orders. Wait for one to finish first.',
+    too_many_lines: 'An order can have up to 30 items.',
+    invalid_items: 'Check the items in your cart and try again.',
+    invalid_qty: 'Check the quantities in your cart.',
+    invalid_fulfilment: 'Pick how you want to get your order.',
+    order_not_found: 'This order has changed. Pull down to refresh.',
+    order_closed: 'This order can’t be changed any more.',
+    note_required: 'Tell the buyer why.',
+    note_too_long: 'Keep the note under 140 characters.',
+    invalid_action: 'Something went wrong. Please try again.',
+    society_not_saved: 'Save this society to your addresses first.',
+    too_many_addresses: 'You can save up to 3 addresses.',
+    invalid_label: 'Pick Home, Parents or Other.',
+    invalid_address: 'Tower and flat can be up to 20 characters.',
     request_not_found: 'This request has changed. Pull down to refresh.',
     reason_required: 'Pick why it wasn’t delivered.',
     delivery_window_closed: 'It’s too late to change this order now.',

@@ -35,7 +35,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         if: steps.check.outputs.present == 'true'
         with:
-          version: latest
+          version: 3.4.0
       - if: steps.check.outputs.present == 'true'
         run: supabase start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta
       - if: steps.check.outputs.present == 'true'

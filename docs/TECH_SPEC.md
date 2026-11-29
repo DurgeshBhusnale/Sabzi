@@ -226,7 +226,7 @@ Other rules:
 
 ## 10. Analytics events (M11)
 
-`signup_completed`, `society_selected`, `vendor_followed`, `vendor_unfollowed`, `menu_published`, `stock_photo_added`, `vendor_arrived`, `alert_opened`, `vendor_page_viewed`, `review_submitted`, `request_created`, `request_answered`, `deal_sent`, `qr_scanned`, `app_opened`. Properties never include phone numbers or names. Server-side metrics for the admin dashboard (A-02) are computed in SQL from the tables, not from PostHog.
+`signup_completed`, `society_selected`, `vendor_followed`, `vendor_unfollowed`, `menu_published`, `stock_photo_added`, `vendor_arrived`, `alert_opened`, `vendor_page_viewed`, `review_submitted`, `request_created`, `request_answered`, `order_placed`, `order_answered`, `order_cancelled`, `deal_sent`, `qr_scanned`, `app_opened`. Properties never include phone numbers or names. Server-side metrics for the admin dashboard (A-02) are computed in SQL from the tables, not from PostHog.
 
 ## 11. Environments and configuration
 

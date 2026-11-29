@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  */
 const cleanups = new Set<() => unknown>();
 
-export const USER_STORAGE_KEYS = ['sabzi.queryCache.v1', 'sabzi.actionQueue.v1', 'sabzi.pendingRoute', 'sabzi.account.v1'];
+export const USER_STORAGE_KEYS = ['sabzi.queryCache.v1', 'sabzi.actionQueue.v1', 'sabzi.pendingRoute', 'sabzi.account.v1', 'sabzi.cart.v1'];
 
 export function onSignOut(fn: () => unknown): () => void {
   cleanups.add(fn);

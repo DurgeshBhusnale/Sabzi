@@ -17,7 +17,8 @@
     "./notifications": "./src/notifications.ts",
     "./requests": "./src/requests.ts",
     "./status": "./src/status.ts",
-    "./geo": "./src/geo.ts"
+    "./geo": "./src/geo.ts",
+    "./orders": "./src/orders.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
