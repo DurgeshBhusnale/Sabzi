@@ -2,6 +2,20 @@
 
 Newest first. Short entries: date, decision, why. Do not reverse a decision without adding a new entry that explains why.
 
+## 2026-11-29 — Vendor catalogue, admin vendor and buyer pages (spec `docs/superpowers/specs/2026-11-29-vendor-catalogue-admin-360-design.md`)
+- **Two kinds of item (owner).** *Daily items* are Pheri's list (vegetables and fruits), priced every day on the menu. *Own products* (sprouts, pickles…) are added once by one vendor with a standing price and stay on sale until he pauses or removes them; they never go on the daily menu, sold-out list or evening deals.
+- **"Hers only" (owner).** Approving an own product keeps it that vendor's (`is_custom` stays true); other vendors cannot list it. Names are unique on Pheri's list and per vendor among own products. `approve_item` no longer moves items to the master list.
+- **Review status** `pending` / `approved` / `rejected` (+ reason, ≤ 200) on `items`; `approved` is kept in sync by a trigger so older reads still work, and a vendor's own insert is always pending. The vendor gets a `vendor_item_review` push either way (transactional, not held by quiet hours). Buyers see approved items only (the old shop showed a pending product the vendor had put on his menu).
+- **Edits:** name, photo or description of an approved product send it back for approval and hide it until then (no draft/live copy in the pilot). Price, unit, category and pause need no approval. Any edit of a rejected product resubmits it.
+- **Remove:** an own product used by an old menu or order is archived (`archived_at`), otherwise deleted. Removing a daily item only takes it off the vendor's list.
+- **Default price** (`vendor_items.price` on a daily item) fills the menu editor's price when the item isn't on today's menu yet; today's price wins; it never publishes anything. `set_usual_items` replaces the old delete-and-insert so default prices and own products survive.
+- **"Not taking orders today"** (`vendors.orders_paused_on`): blocks new orders for any visit until midnight IST (a trigger on `orders` raises `orders_paused`); open orders stay; arrivals and the menu still work. Buyers see a notice and ADD is off.
+- **Admin hides one item** from one vendor's shop with a reason (`vendor_item_hides`, kept even if the vendor removes and re-adds the item). The vendor sees the reason in My items.
+- **Admin edits for the vendor:** add/remove daily items, default and standing prices, pause, and today's menu price. Every such change, item reviews, hides, status changes (trigger), closed reports and hidden reviews are written to `admin_actions`; internal notes live in `admin_notes`. Both are readable by admins only.
+- **Admin buyer pages** show a masked phone only (`+91 ••••• •1234`); no new RPC returns a buyer's full number (QUESTIONS 2026-11-29).
+- **A vendor with only own products** can finish sign-up and has a store without ever publishing a daily menu (`shop_menu` returns his products with null menu fields).
+- **One photo per product** for the pilot (the item sheet shows one big image); several photos later if needed.
+
 ## 2026-11-29 — Request flow retired
 - All three lanes merged (#36 buyer shop, #37 vendor + admin, #38 buyer account), so the request flow was removed in one final PR: screens, API, shared helpers, notify kinds, analytics events and the database objects. Visit-slot helpers live on in `packages/shared/src/visits.ts`; `request_cutoff` and `request_miss_reason` stay because orders use them. The per-vendor "Request replies" switch is gone (order updates are always sent); the `follows.notify_requests` column stays unused rather than dropping it.
 

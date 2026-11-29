@@ -1,7 +1,7 @@
 export type AdminLevel = 'owner' | 'field_staff';
 
 export type NavItem = { href: string; label: string; ownerOnly?: boolean; icon: NavIcon };
-export type NavIcon = 'dashboard' | 'societies' | 'requests' | 'vendors' | 'stops' | 'items' | 'categories' | 'orders' | 'moderation' | 'team' | 'settings';
+export type NavIcon = 'dashboard' | 'societies' | 'requests' | 'vendors' | 'buyers' | 'stops' | 'items' | 'categories' | 'orders' | 'moderation' | 'team' | 'settings';
 
 /** Left sidebar (design brief §3, plus Society requests; shop revamp adds Categories and Orders). */
 export const NAV: NavItem[] = [
@@ -10,6 +10,8 @@ export const NAV: NavItem[] = [
   /** Owner review 2026-11-21: societies buyers asked for */
   { href: '/society-requests', icon: 'requests', label: 'Society requests' },
   { href: '/vendors', icon: 'vendors', label: 'Vendors' },
+  /** Vendor catalogue 2026-11-29: every buyer, with orders and reports */
+  { href: '/buyers', icon: 'buyers', label: 'Buyers' },
   { href: '/stops', icon: 'stops', label: 'Stops' },
   { href: '/items', icon: 'items', label: 'Items' },
   { href: '/categories', icon: 'categories', label: 'Categories' },

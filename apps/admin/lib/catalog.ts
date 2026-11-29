@@ -44,3 +44,23 @@ export function validateItem(f: ItemForm): { ok: true; data: CatalogItemInput } 
 
 /** Safe storage file name: "categories/1700000000-dry_fruits.jpg" */
 export const imagePath = (folder: string, fileName: string, now: number = Date.now()) => `${folder}/${now}-${fileName.replace(/[^a-z0-9.]/gi, '_')}`;
+
+// ---------------------------------------------------------------- vendor catalogue (2026-11-29)
+/** Whole rupees ₹1–₹999. Empty is allowed only where a price is optional (a daily item's default price). */
+export function parseAdminPrice(raw: string, optional: boolean): { ok: true; price: number | null } | { ok: false; error: string } {
+  const v = raw.trim().replace(/^₹/, '');
+  if (v === '') return optional ? { ok: true, price: null } : { ok: false, error: 'Enter a price' };
+  if (!/^\d{1,3}$/.test(v) || Number(v) < 1) return { ok: false, error: 'Enter a whole price between ₹1 and ₹999' };
+  return { ok: true, price: Number(v) };
+}
+
+const ITEM_ERRORS: Record<string, string> = {
+  reason_required: 'Please write a reason.',
+  reason_too_long: 'Keep the reason under 200 characters.',
+  invalid_price: 'Enter a whole price between ₹1 and ₹999.',
+  invalid_item: "That item can't be added for this vendor.",
+  item_not_found: 'This item changed. Reload the page.',
+  not_on_menu: "It's not on today's menu any more.",
+  item_name_taken: 'This vendor already has a product with that name.',
+};
+export const adminItemError = (code: string) => ITEM_ERRORS[code] ?? code;
