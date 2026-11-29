@@ -136,3 +136,19 @@ export function pastDays(orders: VendorOrder[], today: string = toIstDate()): Pa
       return { date, orders: sorted, delivered: done.length, total: done.reduce((n, o) => n + Number(o.final_amount ?? o.total), 0) };
     });
 }
+
+// ---------------------------------------------------------------- monthly report (vendor web portal)
+export type MonthTotals = { sales: number; delivered: number; accepted: number; rejected: number; placed: number; avg_order: number };
+
+/** vendor_month_report(p_month): a month by visit date; sales = delivered orders at the final amount. */
+export type VendorMonthReport = {
+  month: string;
+  prev_month: string;
+  current: MonthTotals;
+  previous: MonthTotals;
+  days: { date: string; sales: number; orders: number }[];
+  societies: { society_id: string; name: string; sales: number; orders: number }[];
+  items: { item_id: string; name: string; unit: PriceUnit; qty: number; orders: number; sales: number; prev_sales: number }[];
+  not_delivered: { buyer_not_there: number; vendor_unavailable: number; other: number };
+  rejected: number;
+};
