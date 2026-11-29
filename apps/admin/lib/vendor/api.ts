@@ -101,3 +101,9 @@ export async function isMenuPublishedToday(today: string): Promise<boolean> {
   fail(error);
   return !!data;
 }
+
+export const answerOrder = (id: string, action: 'accept' | 'reject' | 'reprice', note?: string, prices?: { item_id: string; price: number }[]) =>
+  call<{ status: string }>('answer_order', { p_order_id: id, p_action: action, p_note: note ?? null, p_prices: prices ?? null });
+export const markOrders = (ids: string[], outcome: 'delivered' | 'not_delivered' | 'reset', opts: { reason?: string; finalAmount?: number } = {}) =>
+  call<number>('mark_order_delivery', { p_order_ids: ids, p_outcome: outcome, p_reason: opts.reason ?? null, p_final_amount: opts.finalAmount ?? null });
+export const setOrdersPaused = (paused: boolean) => call('set_orders_paused', { p_paused: paused });
