@@ -10,10 +10,12 @@ import { PendingActionsChip } from '../../src/features/system/PendingActions';
 import { NetworkBanner } from '../../src/features/system/NetworkBanner';
 import { NotificationsBlockedBanner } from '../../src/features/notifications/BlockedBanner';
 import { TodayView } from '../../src/features/vendor/TodayView';
-import { UnmarkedOrdersCard } from '../../src/features/engagement/UnmarkedOrdersCard';
+import { newOrderCount, UnmarkedOrdersCard } from '../../src/features/vendor-orders/UnmarkedOrdersCard';
+import { useVendorOrders } from '../../src/features/vendor-orders/hooks';
 import { useInvalidateVendor, useMyVendor, useStats, useStopsToday, useTodayMenu, vendorKeys } from '../../src/features/vendor/hooks';
 import { currentStop } from '../../src/features/vendor/arrival';
 import { eventOpenCount } from '../../src/features/vendor/api';
+import { orderKeys } from '../../src/features/orders/api';
 
 /** V-04 */
 export default function VendorToday() {
@@ -24,6 +26,7 @@ export default function VendorToday() {
   const stops = useStopsToday();
   const stats = useStats();
   const invalidate = useInvalidateVendor();
+  const orders = useVendorOrders({ refetchInterval: 120_000 });
   const live = currentStop(stops.data ?? []);
   const opens = useQuery({ queryKey: ['vendor', 'opens', live?.arrivalEventId], queryFn: () => eventOpenCount(live!.arrivalEventId!), enabled: !!live?.arrivalEventId, refetchInterval: 30_000 });
   const refreshing = menu.isRefetching || stops.isRefetching;
@@ -36,12 +39,12 @@ export default function VendorToday() {
     return () => clearTimeout(id);
   }, [published]);
   return (
-    <Screen tone="forest" refreshing={refreshing} onRefresh={() => invalidate(vendorKeys.today, vendorKeys.stops, vendorKeys.stats, vendorKeys.me)}>
+    <Screen tone="forest" refreshing={refreshing} onRefresh={() => invalidate(vendorKeys.today, vendorKeys.stops, vendorKeys.stats, vendorKeys.me, orderKeys.vendor)}>
       <View style={{ paddingHorizontal: t.spacing.screen, gap: t.spacing.xs }}>
         <NetworkBanner dataUpdatedAt={menu.dataUpdatedAt || undefined} />
         <PendingActionsChip />
         <NotificationsBlockedBanner role="vendor" />
-        <UnmarkedOrdersCard onOpen={() => router.push({ pathname: '/(vendor)/requests', params: { tab: 'confirmed' } })} />
+        <UnmarkedOrdersCard orders={orders.data} onOpen={() => router.push({ pathname: '/(vendor)/orders', params: { tab: 'confirmed' } })} />
       </View>
       <TodayView
         vendor={vendor.data}
@@ -51,13 +54,14 @@ export default function VendorToday() {
         stats={stats.data}
         loading={menu.isLoading || stops.isLoading}
         openCount={opens.data ?? 0}
+        newOrders={newOrderCount(orders.data)}
         actions={{
           onSetMenu: () => router.push('/vendor/menu'),
           onAddPhoto: () => router.push('/vendor/photo'),
           onOpenLive: () => router.push('/vendor/live'),
           onSendDeal: () => router.push('/vendor/deal'),
           onSoldOut: () => router.push('/vendor/soldout'),
-          onRequests: () => router.push('/(vendor)/requests'),
+          onOrders: () => router.push('/(vendor)/orders'),
           onAllStops: () => router.push('/(vendor)/stops'),
         }}
       />

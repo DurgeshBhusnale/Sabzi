@@ -1,10 +1,10 @@
-import { LIMITS, type PriceUnit } from '@sabzi/shared';
+import { LIMITS, type Category, type PriceUnit } from '@sabzi/shared';
 
-export type DraftItem = { itemId: string; name: string; selected: boolean; price: number | null; unit: PriceUnit; wasPrice: number | null; soldOut?: boolean };
+export type DraftItem = { itemId: string; name: string; selected: boolean; price: number | null; unit: PriceUnit; wasPrice: number | null; soldOut?: boolean; categoryId?: string | null };
 export type Draft = Record<string, DraftItem>;
 
-export type UsualItem = { id: string; name: string; defaultUnit: PriceUnit };
-export type MenuLine = { itemId: string; price: number; unit: PriceUnit; soldOut?: boolean };
+export type UsualItem = { id: string; name: string; defaultUnit: PriceUnit; categoryId?: string | null };
+export type MenuLine = { itemId: string; price: number; unit: PriceUnit; soldOut?: boolean; categoryId?: string | null };
 
 /**
  * V-05: usual items as tiles; today's published menu (if any) pre-selects; the last menu gives "was" prices.
@@ -14,7 +14,7 @@ export function buildDraft(usual: UsualItem[], today: MenuLine[] | null, last: (
   const t = new Map((today ?? []).map((m) => [m.itemId, m]));
   const y = new Map((last ?? []).map((m) => [m.itemId, m]));
   const known = new Set(usual.map((u) => u.id));
-  const extra: UsualItem[] = (last ?? []).filter((m) => !known.has(m.itemId) && m.name).map((m) => ({ id: m.itemId, name: m.name!, defaultUnit: m.unit }));
+  const extra: UsualItem[] = (last ?? []).filter((m) => !known.has(m.itemId) && m.name).map((m) => ({ id: m.itemId, name: m.name!, defaultUnit: m.unit, categoryId: m.categoryId }));
   const draft: Draft = {};
   for (const u of [...usual, ...extra]) {
     const cur = t.get(u.id);
@@ -27,6 +27,7 @@ export function buildDraft(usual: UsualItem[], today: MenuLine[] | null, last: (
       unit: cur?.unit ?? prev?.unit ?? u.defaultUnit,
       wasPrice: prev?.price ?? null,
       soldOut: cur?.soldOut,
+      categoryId: u.categoryId ?? cur?.categoryId ?? prev?.categoryId ?? null,
     };
   }
   return draft;
@@ -82,4 +83,18 @@ export function matchesLastMenu(draft: Draft, last: MenuLine[]): boolean {
     const d = draft[y.itemId];
     return !d || (d.selected && d.price === y.price && d.unit === y.unit);
   });
+}
+
+export type DraftGroup = { id: string; name: string; items: DraftItem[] };
+
+/**
+ * Shop revamp §7: menu editor tiles grouped under category headers, in the admin's category order.
+ * Items whose category is unknown (inactive, or not loaded) go under "Other" at the end. Empty groups are left out.
+ */
+export function groupDraft(items: DraftItem[], categories: Pick<Category, 'id' | 'name' | 'sort'>[], otherLabel: string): DraftGroup[] {
+  const sorted = [...categories].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+  const known = new Set(sorted.map((c) => c.id));
+  const groups: DraftGroup[] = sorted.map((c) => ({ id: c.id, name: c.name, items: items.filter((i) => i.categoryId === c.id) }));
+  groups.push({ id: 'other', name: otherLabel, items: items.filter((i) => !i.categoryId || !known.has(i.categoryId)) });
+  return groups.filter((g) => g.items.length > 0);
 }

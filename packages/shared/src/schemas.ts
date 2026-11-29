@@ -158,6 +158,35 @@ export const itemSchema = z.object({
 });
 
 /**
+ * Buyer shop revamp §7: an item with its category and description — a vendor's custom item (goes live after admin
+ * approval) and the admin Items form. The database checks the same limits.
+ */
+export const catalogItemSchema = z.object({
+  name: z.string().trim().min(2, 'Name is too short').max(40, 'Name is too long'),
+  default_unit: priceUnitSchema,
+  category_id: z.string({ error: 'Pick a category' }).uuid('Pick a category'),
+  description: z
+    .string()
+    .trim()
+    .max(200, 'Keep it under 200 characters')
+    .transform((s) => s || null)
+    .nullable()
+    .optional(),
+});
+export type CatalogItemInput = z.infer<typeof catalogItemSchema>;
+
+/** Admin Categories page. The slug is used in links and must stay unique. */
+export const categorySchema = z.object({
+  name: z.string().trim().min(2, 'Name is too short').max(30, 'Name is too long'),
+  slug: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9-]{2,30}$/, 'Use 2–30 lower-case letters, numbers or dashes'),
+  sort: z.number().int('Use a whole number').min(0, 'Use 0 or more').max(999, 'Use 999 or less'),
+});
+export type CategoryInput = z.infer<typeof categorySchema>;
+
+/**
  * SEC-14: deep-link params. Vendor QR codes are 8 characters from generate_vendor_code()'s alphabet
  * (no 0/1/I/L/O); lower case is accepted because people type them. Society links carry a UUID.
  */
