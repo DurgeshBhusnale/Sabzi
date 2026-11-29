@@ -14,6 +14,7 @@ export function SlotTile({
   cutoff,
   selected,
   onPress,
+  disabled = false,
   testID,
 }: {
   /** "Tomorrow morning" */
@@ -24,6 +25,8 @@ export function SlotTile({
   cutoff: string;
   selected: boolean;
   onPress: () => void;
+  /** Not available for this order (e.g. a sold-out item for a today visit) */
+  disabled?: boolean;
   testID?: string;
 }) {
   const t = useTheme();
@@ -32,8 +35,9 @@ export function SlotTile({
     <Pressable
       testID={testID}
       accessibilityRole="radio"
-      accessibilityState={{ selected, checked: selected }}
+      accessibilityState={{ selected, checked: selected, disabled }}
       accessibilityLabel={`${day}, ${window}. ${cutoff}`}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.tile,
@@ -46,7 +50,7 @@ export function SlotTile({
           paddingVertical: t.spacing.sm,
           paddingHorizontal: t.spacing.md,
           gap: t.spacing.sm,
-          opacity: pressed ? 0.85 : 1,
+          opacity: disabled ? 0.55 : pressed ? 0.85 : 1,
         },
       ]}
     >
