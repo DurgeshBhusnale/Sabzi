@@ -107,12 +107,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "v_metric_society_adoption"
       referencedColumns: ["society_id"]
-    },{
-      foreignKeyName: "buyer_societies_society_id_fkey"
-      columns: ["society_id"]
-isOneToOne: false
-      referencedRelation: "v_vendor_requests"
-      referencedColumns: ["society_id"]
     }
                   ]
                 },"daily_menus": {
@@ -198,12 +192,6 @@ isOneToOne: false
       referencedRelation: "v_metric_society_adoption"
       referencedColumns: ["society_id"]
     },{
-      foreignKeyName: "follows_society_id_fkey"
-      columns: ["society_id"]
-isOneToOne: false
-      referencedRelation: "v_vendor_requests"
-      referencedColumns: ["society_id"]
-    },{
       foreignKeyName: "follows_vendor_id_fkey"
       columns: ["vendor_id"]
 isOneToOne: false
@@ -240,12 +228,6 @@ isOneToOne: false
       columns: ["society_id"]
 isOneToOne: false
       referencedRelation: "v_metric_society_adoption"
-      referencedColumns: ["society_id"]
-    },{
-      foreignKeyName: "gates_society_id_fkey"
-      columns: ["society_id"]
-isOneToOne: false
-      referencedRelation: "v_vendor_requests"
       referencedColumns: ["society_id"]
     }
                   ]
@@ -392,12 +374,6 @@ isOneToOne: false
       referencedRelation: "v_metric_society_adoption"
       referencedColumns: ["society_id"]
     },{
-      foreignKeyName: "orders_society_id_fkey"
-      columns: ["society_id"]
-isOneToOne: false
-      referencedRelation: "v_vendor_requests"
-      referencedColumns: ["society_id"]
-    },{
       foreignKeyName: "orders_stop_id_fkey"
       columns: ["stop_id"]
 isOneToOne: false
@@ -490,12 +466,6 @@ isOneToOne: false
       referencedRelation: "v_metric_society_adoption"
       referencedColumns: ["society_id"]
     },{
-      foreignKeyName: "qr_scans_society_id_fkey"
-      columns: ["society_id"]
-isOneToOne: false
-      referencedRelation: "v_vendor_requests"
-      referencedColumns: ["society_id"]
-    },{
       foreignKeyName: "qr_scans_vendor_id_fkey"
       columns: ["vendor_id"]
 isOneToOne: false
@@ -535,68 +505,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "reports_vendor_id_fkey"
-      columns: ["vendor_id"]
-isOneToOne: false
-      referencedRelation: "vendors"
-      referencedColumns: ["user_id"]
-    }
-                  ]
-                },"requests": {
-                  Row: {
-                    "answered_at": string | null,"buyer_disputed_at": string | null,"buyer_id": string,"created_at": string,"cutoff_at": string,"delivered_at": string | null,"for_date": string,"free_text": string | null,"id": string,"item_id": string | null,"missed_reason": Database["public"]['Enums']["request_miss_reason"] | null,"note": string | null,"qty": string | null,"quoted_price": number | null,"quoted_unit": Database["public"]['Enums']["price_unit"] | null,"responded_at": string | null,"slot_end": string,"slot_start": string,"society_id": string,"status": Database["public"]['Enums']["request_status"],"stop_id": string | null,"vendor_id": string,"vendor_note": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "answered_at"?: string | null,"buyer_disputed_at"?: string | null,"buyer_id": string,"created_at"?: string,"cutoff_at": string,"delivered_at"?: string | null,"for_date": string,"free_text"?: string | null,"id"?: string,"item_id"?: string | null,"missed_reason"?: Database["public"]['Enums']["request_miss_reason"] | null,"note"?: string | null,"qty"?: string | null,"quoted_price"?: number | null,"quoted_unit"?: Database["public"]['Enums']["price_unit"] | null,"responded_at"?: string | null,"slot_end": string,"slot_start": string,"society_id": string,"status"?: Database["public"]['Enums']["request_status"],"stop_id"?: string | null,"vendor_id": string,"vendor_note"?: string | null
-                  }
-                  Update: {
-                    "answered_at"?: string | null,"buyer_disputed_at"?: string | null,"buyer_id"?: string,"created_at"?: string,"cutoff_at"?: string,"delivered_at"?: string | null,"for_date"?: string,"free_text"?: string | null,"id"?: string,"item_id"?: string | null,"missed_reason"?: Database["public"]['Enums']["request_miss_reason"] | null,"note"?: string | null,"qty"?: string | null,"quoted_price"?: number | null,"quoted_unit"?: Database["public"]['Enums']["price_unit"] | null,"responded_at"?: string | null,"slot_end"?: string,"slot_start"?: string,"society_id"?: string,"status"?: Database["public"]['Enums']["request_status"],"stop_id"?: string | null,"vendor_id"?: string,"vendor_note"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "requests_buyer_id_fkey"
-      columns: ["buyer_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["user_id"]
-    },{
-      foreignKeyName: "requests_item_id_fkey"
-      columns: ["item_id"]
-isOneToOne: false
-      referencedRelation: "items"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "requests_society_id_fkey"
-      columns: ["society_id"]
-isOneToOne: false
-      referencedRelation: "societies"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "requests_society_id_fkey"
-      columns: ["society_id"]
-isOneToOne: false
-      referencedRelation: "v_metric_society_adoption"
-      referencedColumns: ["society_id"]
-    },{
-      foreignKeyName: "requests_society_id_fkey"
-      columns: ["society_id"]
-isOneToOne: false
-      referencedRelation: "v_vendor_requests"
-      referencedColumns: ["society_id"]
-    },{
-      foreignKeyName: "requests_stop_id_fkey"
-      columns: ["stop_id"]
-isOneToOne: false
-      referencedRelation: "stops"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "requests_vendor_id_fkey"
-      columns: ["vendor_id"]
-isOneToOne: false
-      referencedRelation: "v_vendor_public"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "requests_vendor_id_fkey"
       columns: ["vendor_id"]
 isOneToOne: false
       referencedRelation: "vendors"
@@ -892,12 +800,6 @@ isOneToOne: false
       referencedRelation: "v_metric_society_adoption"
       referencedColumns: ["society_id"]
     },{
-      foreignKeyName: "waitlist_resolved_society_id_fkey"
-      columns: ["resolved_society_id"]
-isOneToOne: false
-      referencedRelation: "v_vendor_requests"
-      referencedColumns: ["society_id"]
-    },{
       foreignKeyName: "waitlist_society_id_fkey"
       columns: ["society_id"]
 isOneToOne: false
@@ -908,12 +810,6 @@ isOneToOne: false
       columns: ["society_id"]
 isOneToOne: false
       referencedRelation: "v_metric_society_adoption"
-      referencedColumns: ["society_id"]
-    },{
-      foreignKeyName: "waitlist_society_id_fkey"
-      columns: ["society_id"]
-isOneToOne: false
-      referencedRelation: "v_vendor_requests"
       referencedColumns: ["society_id"]
     },{
       foreignKeyName: "waitlist_user_id_fkey"
@@ -1002,38 +898,6 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
-                },"v_vendor_requests": {
-                  Row: {
-                    "answered_at": string | null,"buyer_first_name": string | null,"buyer_name": string | null,"buyer_ref": string | null,"created_at": string,"cutoff_at": string,"default_unit": Database["public"]['Enums']["price_unit"] | null,"delivered_at": string | null,"for_date": string,"free_text": string | null,"gate_name": string | null,"id": string,"item_id": string | null,"item_name": string | null,"last_price": number | null,"last_unit": Database["public"]['Enums']["price_unit"] | null,"missed_reason": Database["public"]['Enums']["request_miss_reason"] | null,"note": string | null,"qty": string | null,"quoted_price": number | null,"quoted_unit": Database["public"]['Enums']["price_unit"] | null,"responded_at": string | null,"slot_end": string,"slot_start": string,"society_id": string,"society_name": string,"status": Database["public"]['Enums']["request_status"],"stop_id": string | null,"vendor_id": string,"vendor_note": string | null
-                  }
-                  ComputedFields: never
-                  Relationships: [
-                    {
-      foreignKeyName: "requests_item_id_fkey"
-      columns: ["item_id"]
-isOneToOne: false
-      referencedRelation: "items"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "requests_stop_id_fkey"
-      columns: ["stop_id"]
-isOneToOne: false
-      referencedRelation: "stops"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "requests_vendor_id_fkey"
-      columns: ["vendor_id"]
-isOneToOne: false
-      referencedRelation: "v_vendor_public"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "requests_vendor_id_fkey"
-      columns: ["vendor_id"]
-isOneToOne: false
-      referencedRelation: "vendors"
-      referencedColumns: ["user_id"]
-    }
-                  ]
                 }
           }
           Functions: {
@@ -1076,9 +940,6 @@ isOneToOne: false
 "answer_order":
 { Args: { "p_action": string,"p_note"?: string,"p_order_id": string,"p_prices"?: Json }; Returns: Json
                            },
-"answer_request":
-{ Args: { "p_for_date"?: string,"p_item_key": string,"p_note"?: string,"p_price"?: number,"p_status": Database["public"]['Enums']["request_status"],"p_stop_id"?: string,"p_unit"?: Database["public"]['Enums']["price_unit"] }; Returns: number
-                           },
 "approve_item":
 { Args: { "p_item_id": string,"p_name"?: string }; Returns: undefined
                            },
@@ -1094,17 +955,11 @@ isOneToOne: false
 "cancel_order":
 { Args: { "p_order_id": string }; Returns: undefined
                            },
-"cancel_request":
-{ Args: { "p_request_id": string }; Returns: undefined
-                           },
 "complete_profile":
 { Args: { "p_name": string }; Returns: undefined
                            },
 "complete_profile_with_phone":
 { Args: { "p_name": string,"p_phone": string }; Returns: undefined
-                           },
-"create_request":
-{ Args: { "p_for_date"?: string,"p_free_text"?: string,"p_item_id"?: string,"p_note"?: string,"p_qty"?: string,"p_society_id": string,"p_stop_id"?: string,"p_vendor_id": string }; Returns: string
                            },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -1166,9 +1021,6 @@ isOneToOne: false
 "make_admin":
 { Args: { "p_level": Database["public"]['Enums']["admin_level"],"p_name": string,"p_user_id": string }; Returns: undefined
                            },
-"mark_delivery":
-{ Args: { "p_outcome": string,"p_reason"?: Database["public"]['Enums']["request_miss_reason"],"p_request_ids": (string)[] }; Returns: number
-                           },
 "mark_notification_opened":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1217,9 +1069,6 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_orders":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
-"my_requests":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_stops_today":
@@ -1298,9 +1147,6 @@ isOneToOne: false
 "reply_review":
 { Args: { "p_review_id": string,"p_text": string }; Returns: undefined
                            },
-"report_not_received":
-{ Args: { "p_request_id": string }; Returns: undefined
-                           },
 "report_order_not_received":
 { Args: { "p_order_id": string }; Returns: undefined
                            },
@@ -1309,9 +1155,6 @@ isOneToOne: false
                            },
 "request_cutoff":
 { Args: { "p_date": string,"p_start": string }; Returns: string
-                           },
-"request_slots":
-{ Args: { "p_society_id": string,"p_vendor_id": string }; Returns: Json
                            },
 "request_society":
 { Args: { "p_address": string,"p_name": string,"p_society_id"?: string }; Returns: string
@@ -1330,9 +1173,6 @@ isOneToOne: false
                            },
 "respond_to_price":
 { Args: { "p_accept": boolean,"p_order_id": string }; Returns: undefined
-                           },
-"respond_to_quote":
-{ Args: { "p_accept": boolean,"p_request_id": string }; Returns: undefined
                            },
 "review_eligibility":
 { Args: { "p_vendor_id": string }; Returns: Json
@@ -1481,7 +1321,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "admin_level": "owner"|"field_staff","notif_type": "arrival"|"leaving_soon"|"deal"|"not_coming"|"request_reply"|"vendor_new_requests"|"vendor_new_rating"|"society_added","order_fulfilment": "pickup"|"door","order_status": "placed"|"price_changed"|"confirmed"|"rejected"|"cancelled"|"expired"|"delivered"|"not_delivered","pilot_area": "karve_nagar"|"sus_pashan","price_unit": "kg"|"g500"|"g250"|"bunch"|"piece"|"pack"|"box","report_reason": "wrong_weight"|"bad_quality"|"rude"|"fake_listing"|"other","report_status": "open"|"actioned"|"dismissed","request_miss_reason": "buyer_not_there"|"vendor_unavailable"|"other","request_status": "open"|"will_bring"|"cant_bring"|"cancelled"|"accepted"|"declined"|"vendor_cancelled"|"delivered"|"not_delivered","review_status": "visible"|"hidden","stop_event_type": "arrived"|"leaving_soon"|"left"|"not_going","user_role": "buyer"|"vendor"|"admin","vehicle_type": "tempo"|"thela","vendor_status": "pending"|"needs_info"|"verified"|"rejected"|"suspended"
+            "admin_level": "owner"|"field_staff","notif_type": "arrival"|"leaving_soon"|"deal"|"not_coming"|"request_reply"|"vendor_new_requests"|"vendor_new_rating"|"society_added","order_fulfilment": "pickup"|"door","order_status": "placed"|"price_changed"|"confirmed"|"rejected"|"cancelled"|"expired"|"delivered"|"not_delivered","pilot_area": "karve_nagar"|"sus_pashan","price_unit": "kg"|"g500"|"g250"|"bunch"|"piece"|"pack"|"box","report_reason": "wrong_weight"|"bad_quality"|"rude"|"fake_listing"|"other","report_status": "open"|"actioned"|"dismissed","request_miss_reason": "buyer_not_there"|"vendor_unavailable"|"other","review_status": "visible"|"hidden","stop_event_type": "arrived"|"leaving_soon"|"left"|"not_going","user_role": "buyer"|"vendor"|"admin","vehicle_type": "tempo"|"thela","vendor_status": "pending"|"needs_info"|"verified"|"rejected"|"suspended"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1601,7 +1441,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "admin_level": ["owner", "field_staff"],"notif_type": ["arrival", "leaving_soon", "deal", "not_coming", "request_reply", "vendor_new_requests", "vendor_new_rating", "society_added"],"order_fulfilment": ["pickup", "door"],"order_status": ["placed", "price_changed", "confirmed", "rejected", "cancelled", "expired", "delivered", "not_delivered"],"pilot_area": ["karve_nagar", "sus_pashan"],"price_unit": ["kg", "g500", "g250", "bunch", "piece", "pack", "box"],"report_reason": ["wrong_weight", "bad_quality", "rude", "fake_listing", "other"],"report_status": ["open", "actioned", "dismissed"],"request_miss_reason": ["buyer_not_there", "vendor_unavailable", "other"],"request_status": ["open", "will_bring", "cant_bring", "cancelled", "accepted", "declined", "vendor_cancelled", "delivered", "not_delivered"],"review_status": ["visible", "hidden"],"stop_event_type": ["arrived", "leaving_soon", "left", "not_going"],"user_role": ["buyer", "vendor", "admin"],"vehicle_type": ["tempo", "thela"],"vendor_status": ["pending", "needs_info", "verified", "rejected", "suspended"]
+            "admin_level": ["owner", "field_staff"],"notif_type": ["arrival", "leaving_soon", "deal", "not_coming", "request_reply", "vendor_new_requests", "vendor_new_rating", "society_added"],"order_fulfilment": ["pickup", "door"],"order_status": ["placed", "price_changed", "confirmed", "rejected", "cancelled", "expired", "delivered", "not_delivered"],"pilot_area": ["karve_nagar", "sus_pashan"],"price_unit": ["kg", "g500", "g250", "bunch", "piece", "pack", "box"],"report_reason": ["wrong_weight", "bad_quality", "rude", "fake_listing", "other"],"report_status": ["open", "actioned", "dismissed"],"request_miss_reason": ["buyer_not_there", "vendor_unavailable", "other"],"review_status": ["visible", "hidden"],"stop_event_type": ["arrived", "leaving_soon", "left", "not_going"],"user_role": ["buyer", "vendor", "admin"],"vehicle_type": ["tempo", "thela"],"vendor_status": ["pending", "needs_info", "verified", "rejected", "suspended"]
           }
         }
 } as const

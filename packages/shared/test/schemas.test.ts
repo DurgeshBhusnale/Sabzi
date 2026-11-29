@@ -3,7 +3,6 @@ import {
   otpSchema,
   phoneLocalSchema,
   priceSchema,
-  requestSchema,
   reviewSchema,
   stopSchema,
   toE164,
@@ -34,11 +33,6 @@ describe('schemas', () => {
     );
     expect(reviewSchema.safeParse({ vendor_id: id, stars: 5, tags: [], text: 'a'.repeat(301) }).success).toBe(false);
     expect(reviewSchema.safeParse({ vendor_id: id, stars: 6, tags: [] }).success).toBe(false);
-  });
-  it('requires either an item or free text on requests', () => {
-    expect(requestSchema.safeParse({ vendor_id: id, society_id: id, item_id: id }).success).toBe(true);
-    expect(requestSchema.safeParse({ vendor_id: id, society_id: id, free_text: 'Drumsticks' }).success).toBe(true);
-    expect(requestSchema.safeParse({ vendor_id: id, society_id: id }).success).toBe(false);
   });
   it('requires end after start on stops', () => {
     const base = { vendor_id: id, gate_id: id, days_of_week: [1], active: true };

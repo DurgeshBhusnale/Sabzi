@@ -29,7 +29,6 @@ export default function NotificationSettings() {
     : [
         { key: 'arrival', label: en.settings.buyerArrival },
         { key: 'deals', label: en.settings.buyerDeals },
-        { key: 'replies', label: en.settings.buyerReplies },
       ];
   return (
     <Screen header={<TopAppBar title={en.settings.notifTitle} onBack={() => router.back()} />}>

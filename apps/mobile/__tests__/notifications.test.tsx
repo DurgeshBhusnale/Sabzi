@@ -36,7 +36,7 @@ describe('X-08 notifications blocked', () => {
   });
   it('vendor copy when denied', async () => {
     await renderUi(wrap(<NotificationsBlockedBanner role="vendor" check={async () => 'denied'} />));
-    await waitFor(() => expect(screen.getByText("You won't hear about requests.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("You won't hear about new orders.")).toBeTruthy());
   });
   it('hidden when granted', async () => {
     await renderUi(wrap(<NotificationsBlockedBanner role="buyer" check={async () => 'granted'} />));
