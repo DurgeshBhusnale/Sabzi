@@ -17,7 +17,10 @@ export function notificationTarget(n: NotificationRow): { pathname: string; para
       // Open the very request so the buyer can confirm the price in one tap.
       return p.request_id ? { pathname: '/buyer/requests/[id]', params: { id: p.request_id } } : { pathname: '/(buyer)/requests' };
     case 'vendor_new_requests':
-      return { pathname: '/(vendor)/requests' };
+    case 'vendor_new_orders':
+    case 'vendor_order_update':
+      // Shop revamp: the vendor's Requests tab is now Orders.
+      return { pathname: '/(vendor)/orders' };
     case 'vendor_new_rating':
       return { pathname: '/vendor/reviews' };
     case 'society_added':

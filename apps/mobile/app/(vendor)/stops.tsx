@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { formatTimeWindow, SUPPORT_PHONE } from '@sabzi/shared';
 import { useTheme } from '../../src/theme/ThemeProvider';
-import { Button, Dialog, EmptyState, Screen, SegmentedControl, SkeletonBlock, Snackbar, Text, TopAppBar } from '../../src/ui';
+import { Button, EmptyState, Screen, SegmentedControl, SkeletonBlock, Snackbar, Text, TopAppBar } from '../../src/ui';
 import { stopPhase, type TodayStop } from '../../src/features/vendor/arrival';
 import { skipStop, unskipStop } from '../../src/features/vendor/api';
 import { useInvalidateVendor, useStopsToday, useStopsWeek, vendorKeys } from '../../src/features/vendor/hooks';
 import { en } from '../../src/i18n/en';
+import { SkipStopDialog } from '../../src/features/vendor-orders/SkipStopDialog';
+import { useInvalidateVendorOrders, useVendorOrders } from '../../src/features/vendor-orders/hooks';
 
 function daysLabel(days: number[]): string {
   const names = en.vendor.days;
@@ -29,6 +31,8 @@ export default function VendorStops() {
   const today = useStopsToday();
   const week = useStopsWeek();
   const invalidate = useInvalidateVendor();
+  const orders = useVendorOrders({ refetchInterval: 120_000 });
+  const invalidateOrders = useInvalidateVendorOrders();
   const [confirm, setConfirm] = useState<TodayStop | null>(null);
   const [toast, setToast] = useState<{ msg: string; stopId: string } | null>(null);
 
@@ -108,20 +112,16 @@ export default function VendorStops() {
       ) : null}
       <View style={{ height: t.heights.fab + t.spacing.xl }} />
       </>
-      <Dialog
-        visible={!!confirm}
-        kind="destructive"
-        title={confirm ? en.vendor.notGoingQ(confirm.societyName) : ''}
-        body={confirm ? en.vendor.notGoingBody(confirm.followers) : ''}
-        confirmLabel={en.vendor.yesTell}
-        cancelLabel={en.common.cancel}
+      <SkipStopDialog
+        stop={confirm}
+        orders={orders.data}
         onCancel={() => setConfirm(null)}
         onConfirm={async () => {
           const s = confirm!;
           setConfirm(null);
           const r = await skipStop(s.stopId);
           setToast({ msg: en.vendor.followersTold(r.followers), stopId: s.stopId });
-          await invalidate(vendorKeys.stops);
+          await Promise.all([invalidate(vendorKeys.stops), invalidateOrders()]);
         }}
       />
     </Screen>

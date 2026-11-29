@@ -2,18 +2,32 @@
 import { produceArtKey, produceTileGround } from '@sabzi/shared/produce';
 import { useState } from 'react';
 import { PRICE_UNITS, UNIT_LABELS, type PriceUnit } from '@sabzi/shared/constants';
-import { itemSchema } from '@sabzi/shared/schemas';
 import { Badge, Button, Card, Field, Input, PageTitle, Select, Skeleton, Table } from '../../../components/ui';
 import { rpc, sb } from '../../../lib/supabase';
 import { useData } from '../../../lib/hooks';
+import { imagePath, sortCategories, validateItem, type CategoryRow } from '../../../lib/catalog';
 
-type ItemRow = { id: string; name: string; default_unit: PriceUnit; image_path: string | null; approved: boolean; is_custom: boolean; created_by_name: string | null; used_by: number };
+type ItemRow = {
+  id: string; name: string; default_unit: PriceUnit; image_path: string | null; approved: boolean; is_custom: boolean; created_by_name: string | null; used_by: number;
+  category_id: string | null; category_name: string | null; description: string | null;
+};
 
-/** A-08: master list, add/edit with image upload, approve vendor custom items. */
+const imageUrl = (path: string | null) => (path ? sb().storage.from('item-images').getPublicUrl(path).data.publicUrl : null);
+
+async function loadCategories(): Promise<CategoryRow[]> {
+  const { data, error } = await sb().from('item_categories').select('id, name, slug, image_path, sort, active').order('sort');
+  if (error) throw new Error(error.message);
+  return sortCategories((data ?? []) as CategoryRow[]);
+}
+
+/** A-08: master list, add/edit with image upload, approve vendor custom items. Shop revamp §7: category + description. */
 export default function Items() {
   const d = useData(() => rpc<ItemRow[]>('admin_items'));
+  const cats = useData(loadCategories);
   const [name, setName] = useState('');
   const [unit, setUnit] = useState<PriceUnit>('kg');
+  const [categoryId, setCategoryId] = useState('');
+  const [description, setDescription] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,18 +35,20 @@ export default function Items() {
   const master = (d.data ?? []).filter((i) => i.approved);
 
   const save = async () => {
-    const parsed = itemSchema.safeParse({ name, default_unit: unit });
-    if (!parsed.success) return setError(parsed.error.issues[0]!.message);
+    const parsed = validateItem({ name, default_unit: unit, category_id: categoryId, description });
+    if (!parsed.ok) return setError(parsed.error);
     let image_path: string | undefined;
     if (file) {
-      image_path = `master/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, '_')}`;
+      image_path = imagePath('master', file.name);
       const up = await sb().storage.from('item-images').upload(image_path, file, { upsert: true });
       if (up.error) return setError(up.error.message);
     }
-    const row = { ...parsed.data, ...(image_path ? { image_path } : {}) };
+    const row = { ...parsed.data, description: parsed.data.description ?? null, ...(image_path ? { image_path } : {}) };
     const res = editing ? await sb().from('items').update(row).eq('id', editing) : await sb().from('items').insert({ ...row, approved: true });
     if (res.error) return setError(res.error.message);
     setName('');
+    setDescription('');
+    setCategoryId('');
     setFile(null);
     setEditing(null);
     setError(null);
@@ -47,20 +63,41 @@ export default function Items() {
         <Card className="mb-lg flex flex-col gap-xs">
           <h2 className="font-heading text-xl italic">{`Custom items waiting (${pending.length})`}</h2>
           {pending.map((i) => (
-            <div key={i.id} className="flex items-center justify-between gap-md">
-              <span>{`${i.name} · ${UNIT_LABELS[i.default_unit]} · added by ${i.created_by_name ?? 'a vendor'}`}</span>
-              <Button variant="secondary" onClick={async () => { await rpc('approve_item', { p_item_id: i.id }); d.reload(); }}>Approve to master list</Button>
+            <div key={i.id} className="flex items-center justify-between gap-md" data-testid={`pending-${i.name}`}>
+              <span className="flex items-center gap-sm">
+                {imageUrl(i.image_path) ? <img src={imageUrl(i.image_path)!} alt="" width={48} height={48} className="rounded-[10px]" /> : null}
+                <span className="flex flex-col">
+                  <span className="font-medium">{`${i.name} · ${UNIT_LABELS[i.default_unit]} · ${i.category_name ?? 'No category'}`}</span>
+                  {i.description ? <span className="text-sm text-text-secondary">{i.description}</span> : null}
+                  <span className="text-xs text-text-muted">{`Added by ${i.created_by_name ?? 'a vendor'}`}</span>
+                </span>
+              </span>
+              <span className="flex gap-xs">
+                <Button variant="tertiary" onClick={() => { setEditing(i.id); setName(i.name); setUnit(i.default_unit); setCategoryId(i.category_id ?? ''); setDescription(i.description ?? ''); }}>Edit</Button>
+                <Button variant="secondary" onClick={async () => { await rpc('approve_item', { p_item_id: i.id }); d.reload(); }}>Approve to master list</Button>
+              </span>
             </div>
           ))}
         </Card>
       ) : null}
-      <Card className="mb-lg grid grid-cols-[1fr_160px_1fr_auto] items-end gap-sm">
-        <Field label={editing ? 'Edit item name' : 'New item name'} error={error}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Default unit"><Select value={unit} onChange={(e) => setUnit(e.target.value as PriceUnit)}>{PRICE_UNITS.map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}</Select></Field>
+      <Card className="mb-lg grid grid-cols-[1fr_140px_180px_1fr_auto] items-end gap-sm">
+        <Field label={editing ? 'Edit item name' : 'New item name'} error={error}><Input aria-label="Item name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Default unit"><Select aria-label="Default unit" value={unit} onChange={(e) => setUnit(e.target.value as PriceUnit)}>{PRICE_UNITS.map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}</Select></Field>
+        <Field label="Category">
+          <Select aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <option value="">Pick a category</option>
+            {(cats.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.active ? c.name : `${c.name} (hidden)`}</option>)}
+          </Select>
+        </Field>
         <Field label="Picture (optional)"><Input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
         <Button onClick={save}>{editing ? 'Save' : 'Add item'}</Button>
+        <div className="col-span-5">
+          <Field label={`Description (optional, ${description.trim().length}/200)`}>
+            <Input aria-label="Description" maxLength={200} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Shown on the buyer's item sheet" />
+          </Field>
+        </div>
       </Card>
-      <Table head={['Picture', 'Name', 'Default unit', 'Used by', '']}>
+      <Table head={['Picture', 'Name', 'Category', 'Default unit', 'Used by', '']}>
         {master.map((i) => (
           <tr key={i.id}>
             <td className="px-[20px] py-sm">{i.image_path ? <Badge tone="green">Uploaded</Badge> : produceArtKey(i.name) ? <Badge tone="green">Built-in</Badge> : <Badge>Letter tile</Badge>}</td>
@@ -73,12 +110,16 @@ export default function Items() {
                     <span className="font-heading text-lg text-primary">{i.name.charAt(0)}</span>
                   )}
                 </span>
-                {i.name}
+                <span className="flex flex-col">
+                  {i.name}
+                  {i.description ? <span className="text-xs font-normal text-text-secondary">{i.description}</span> : null}
+                </span>
               </span>
             </td>
+            <td className="px-[20px] py-sm">{i.category_name ?? '—'}</td>
             <td className="px-[20px] py-sm">{UNIT_LABELS[i.default_unit]}</td>
             <td className="px-[20px] py-sm">{`${i.used_by} vendors`}</td>
-            <td className="px-[20px] py-sm"><Button variant="tertiary" onClick={() => { setEditing(i.id); setName(i.name); setUnit(i.default_unit); }}>Edit</Button></td>
+            <td className="px-[20px] py-sm"><Button variant="tertiary" onClick={() => { setEditing(i.id); setName(i.name); setUnit(i.default_unit); setCategoryId(i.category_id ?? ''); setDescription(i.description ?? ''); }}>Edit</Button></td>
           </tr>
         ))}
       </Table>

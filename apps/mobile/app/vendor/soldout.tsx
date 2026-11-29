@@ -6,6 +6,8 @@ import { useSoldOut, useStopsToday, useTodayMenu, useInvalidateVendor, vendorKey
 import { skipStop } from '../../src/features/vendor/api';
 import { stopPhase } from '../../src/features/vendor/arrival';
 import { en } from '../../src/i18n/en';
+import { useInvalidateVendorOrders, useVendorOrders } from '../../src/features/vendor-orders/hooks';
+import { skipAllWarning } from '../../src/features/vendor-orders/logic';
 
 /** V-10: some sold out; all sold out → "Mark today as done". */
 export default function MarkSoldOut() {
@@ -13,11 +15,15 @@ export default function MarkSoldOut() {
   const stops = useStopsToday();
   const sold = useSoldOut();
   const invalidate = useInvalidateVendor();
+  const orders = useVendorOrders({ refetchInterval: 120_000 });
+  const invalidateOrders = useInvalidateVendorOrders();
   const [dismissed, setDismissed] = useState(false);
   const lines = menu.data?.lines ?? [];
   const allSold = lines.length > 0 && lines.every((l) => l.soldOut);
   const remaining = (stops.data ?? []).filter((s) => stopPhase(s) === 'upcoming');
   const remainingFollowers = remaining.reduce((n, s) => n + s.followers, 0);
+  // Skipping the remaining stops rejects their open orders: say so before the vendor taps.
+  const ordersWarning = skipAllWarning(orders.data, remaining.map((s) => s.stopId));
   return (
     <Screen header={<TopAppBar title={en.vendor.markSoldOut} onBack={() => router.back()} />}>
       <Text color="textSecondary">{en.vendor.soldOutHelp}</Text>
@@ -34,7 +40,7 @@ export default function MarkSoldOut() {
               testID="mark-done"
               onPress={async () => {
                 for (const s of remaining) await skipStop(s.stopId).catch(() => undefined);
-                await invalidate(vendorKeys.stops);
+                await Promise.all([invalidate(vendorKeys.stops), invalidateOrders()]);
                 router.replace('/(vendor)/today');
               }}
             />
@@ -42,6 +48,7 @@ export default function MarkSoldOut() {
           </>
         }
       >
+        {ordersWarning ? <Text color="error" testID="done-orders-warning">{ordersWarning}</Text> : null}
         <Text color="textSecondary">{en.vendor.everythingSoldBody(remainingFollowers)}</Text>
       </BottomSheet>
     </Screen>

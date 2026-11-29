@@ -1,9 +1,9 @@
 export type AdminLevel = 'owner' | 'field_staff';
 
 export type NavItem = { href: string; label: string; ownerOnly?: boolean; icon: NavIcon };
-export type NavIcon = 'dashboard' | 'societies' | 'requests' | 'vendors' | 'stops' | 'items' | 'moderation' | 'team' | 'settings';
+export type NavIcon = 'dashboard' | 'societies' | 'requests' | 'vendors' | 'stops' | 'items' | 'categories' | 'orders' | 'moderation' | 'team' | 'settings';
 
-/** Left sidebar (design brief §3, plus Society requests): Dashboard, Societies, Society requests, Vendors, Stops, Items, Moderation, Team, Settings. */
+/** Left sidebar (design brief §3, plus Society requests; shop revamp adds Categories and Orders). */
 export const NAV: NavItem[] = [
   { href: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
   { href: '/societies', icon: 'societies', label: 'Societies' },
@@ -12,6 +12,8 @@ export const NAV: NavItem[] = [
   { href: '/vendors', icon: 'vendors', label: 'Vendors' },
   { href: '/stops', icon: 'stops', label: 'Stops' },
   { href: '/items', icon: 'items', label: 'Items' },
+  { href: '/categories', icon: 'categories', label: 'Categories' },
+  { href: '/orders', icon: 'orders', label: 'Orders' },
   { href: '/moderation', icon: 'moderation', label: 'Moderation' },
   { href: '/team', icon: 'team', label: 'Team', ownerOnly: true },
   { href: '/settings', icon: 'settings', label: 'Settings', ownerOnly: true },

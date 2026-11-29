@@ -15,7 +15,8 @@ export type TodayActions = {
   onSendDeal: () => void;
   /** UX-33 quick actions */
   onSoldOut?: () => void;
-  onRequests?: () => void;
+  /** Shop revamp: Orders tab (replaces Requests) */
+  onOrders?: () => void;
   /** UX-32: the full list lives on the Stops tab */
   onAllStops?: () => void;
 };
@@ -30,11 +31,15 @@ const DAY_FMT = (d: Date) => {
 /** Evening deal unlocks after 4 PM IST, or once every stop is done (UX-33). */
 const DEAL_FROM_HOUR_IST = 16;
 
-export type NextAction = 'set_menu' | 'live' | 'done' | 'next_stop';
+export type NextAction = 'set_menu' | 'live' | 'orders' | 'done' | 'next_stop';
 
-/** UX-31: the one next step for the vendor, by state. Pure for tests. */
-export function nextAction(o: { published: boolean; live: boolean; done: boolean }): NextAction {
+/**
+ * UX-31: the one next step for the vendor, by state. Pure for tests.
+ * Shop revamp: new orders to answer come right after being live at a stop (they expire when the visit starts).
+ */
+export function nextAction(o: { published: boolean; live: boolean; done: boolean; newOrders?: number }): NextAction {
   if (o.live) return 'live';
+  if (o.newOrders) return 'orders';
   if (!o.published) return 'set_menu';
   if (o.done) return 'done';
   return 'next_stop';
@@ -108,6 +113,7 @@ export function TodayView({
   now = new Date(),
   actions,
   openCount = 0,
+  newOrders = 0,
 }: {
   vendor: MyVendor | null | undefined;
   name: string;
@@ -118,6 +124,8 @@ export function TodayView({
   now?: Date;
   actions: TodayActions;
   openCount?: number;
+  /** New orders waiting for an answer */
+  newOrders?: number;
 }) {
   const t = useTheme();
   const firstName = name.split(' ')[0] ?? name;
@@ -151,7 +159,7 @@ export function TodayView({
   const photoUrl = publicUrl('stock-photos', menu?.stockPhotoPath);
   const doneCount = all.filter((s) => ['done', 'skipped'].includes(stopPhase(s, now))).length;
   const next = all.find((s) => stopPhase(s, now) === 'upcoming') ?? null;
-  const action = nextAction({ published, live: !!live, done });
+  const action = nextAction({ published, live: !!live, done, newOrders });
   const dealOpen = done || istHour(now) >= DEAL_FROM_HOUR_IST;
 
   return (
@@ -170,6 +178,13 @@ export function TodayView({
                 <Text variant="cardTitle" color="onAccent">{en.vendor.liveAt(`${live.societyName}, ${live.gateName}`)}</Text>
                 <Text variant="caption" weight="400" color="onAccent">{en.vendor.since(formatIstTime(live.arrivedAt!), openCount)}</Text>
               </Pressable>
+            ) : action === 'orders' ? (
+              <Card testID="step-orders" tint="amber" style={{ gap: t.spacing.sm }}>
+                <Eyebrow>{en.vendor.nextEyebrow}</Eyebrow>
+                <Text variant="cardTitle">{en.vendorOrders.todayNew(newOrders)}</Text>
+                <Text variant="caption" weight="400" color="textSecondary">{en.vendorOrders.todayNewBody}</Text>
+                <Button size="xl" label={en.vendorOrders.todayNewCta} onPress={actions.onOrders} testID="open-new-orders" />
+              </Card>
             ) : action === 'set_menu' ? (
               <Card testID="step-menu" style={{ gap: t.spacing.sm }}>
                 <Eyebrow>{en.vendor.nextEyebrow}</Eyebrow>
@@ -221,7 +236,7 @@ export function TodayView({
           <View style={[styles.row, { gap: t.spacing.xs, alignItems: 'stretch' }]}>
             <QuickTile testID="quick-soldout" icon={PackageX} label={en.vendor.markSoldOut} onPress={actions.onSoldOut} disabled={!published} />
             <QuickTile testID="quick-deal" icon={Tag} label={en.vendor.eveningDealShort} onPress={actions.onSendDeal} disabled={!published || !dealOpen} />
-            <QuickTile testID="quick-requests" icon={ClipboardList} label={en.vendor.requestsShort} onPress={actions.onRequests} />
+            <QuickTile testID="quick-orders" icon={ClipboardList} label={en.vendorOrders.quickOrders} onPress={actions.onOrders} />
           </View>
 
           {/* UX-32: only the next stop here; the full list is on the Stops tab */}

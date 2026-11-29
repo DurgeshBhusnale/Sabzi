@@ -6,6 +6,7 @@ import { Card, Empty, PageTitle, Select, Skeleton, Table } from '../../../compon
 import { rpc } from '../../../lib/supabase';
 import { useData } from '../../../lib/hooks';
 import { hasPilotData, needsAttention, pct, TARGETS, type Daily, type SocietyMetric, type Summary, type VendorMetric } from '../../../lib/metrics';
+import { rate, type OrderMetrics } from '../../../lib/orders';
 
 type Area = 'all' | 'karve_nagar' | 'sus_pashan';
 
@@ -31,7 +32,9 @@ export default function Dashboard() {
   const daily = useData(() => rpc<Daily[]>('metrics_daily', args), [area, days]);
   const societies = useData(() => rpc<SocietyMetric[]>('metrics_societies', { p_area: args.p_area }), [area]);
   const vendors = useData(() => rpc<VendorMetric[]>('metrics_vendors', args), [area, days]);
+  const orders = useData(() => rpc<OrderMetrics>('metrics_orders', args), [area, days]);
   const loading = summary.loading || daily.loading || societies.loading || vendors.loading;
+  const o = orders.data;
   const s = summary.data;
 
   return (
@@ -55,7 +58,7 @@ export default function Dashboard() {
       />
       {loading && !s ? (
         <Skeleton rows={8} />
-      ) : !hasPilotData(s, daily.data) ? (
+      ) : !s || (!hasPilotData(s, daily.data) && !o?.placed) ? (
         <Card><Empty title="No pilot data yet" body="Numbers appear once buyers follow vendors and vendors send arrival alerts." /></Card>
       ) : (
         <div className="flex flex-col gap-lg">
@@ -80,6 +83,15 @@ export default function Dashboard() {
               ))}
             </Table>
         </section>
+          {/* Shop revamp §7: orders replace request metrics */}
+          <section data-testid="order-metrics">
+            <h2 className="mb-sm font-heading text-xl italic">Orders</h2>
+            <div className="grid grid-cols-3 gap-md">
+              <Metric label="Orders placed" value={o ? String(o.placed) : '—'} hint={o ? `${o.buyers} buyers` : undefined} />
+              <Metric label="Accepted by vendors" value={o ? String(o.accepted) : '—'} hint={o ? `${rate(o.accepted, o.placed)} of placed · ${o.rejected} rejected` : undefined} />
+              <Metric label="Delivered" value={o ? String(o.delivered) : '—'} hint={o ? `${rate(o.delivered, o.accepted)} of accepted` : undefined} />
+            </div>
+          </section>
           <div className="grid grid-cols-2 gap-lg">
             <Card>
               <h2 className="mb-sm font-heading text-xl italic">Arrival alerts and opens (within 15 min)</h2>

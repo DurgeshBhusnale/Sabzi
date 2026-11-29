@@ -5,7 +5,7 @@ import { CalendarCheck, ClipboardList, MapPinned, User } from 'lucide-react-nati
 import { SUPPORT_PHONE } from '@sabzi/shared';
 import { useSession } from '../../src/features/auth/session';
 import { TypeModeScope, useTheme } from '../../src/theme/ThemeProvider';
-import { makeTabBar } from '../../src/ui/TabBar';
+import type { NavItem } from '../../src/ui/BottomNav';
 import { Screen, SkeletonBlock } from '../../src/ui';
 import { BottomInsetContext } from '../../src/ui/Screen';
 import { ArriveFab, showArriveFab } from '../../src/features/vendor/ArriveFab';
@@ -15,16 +15,25 @@ import { useInvalidateVendor, useMyVendor, useStopsToday, useTodayMenu, vendorKe
 import { currentStop } from '../../src/features/vendor/arrival';
 import { arrive, undoStopEvent } from '../../src/features/vendor/api';
 import { currentPosition, locationPermission, openAppSettings, requestLocationPermission } from '../../src/lib/permissions';
+import { VendorTabBar } from '../../src/features/vendor-orders/VendorTabBar';
+import { useVendorOrders } from '../../src/features/vendor-orders/hooks';
+import { newOrderCount } from '../../src/features/vendor-orders/UnmarkedOrdersCard';
 import { SystemScreen } from '../../src/features/system/SystemScreen';
 import { useOffline } from '../../src/lib/offline/OfflineProvider';
 import { en } from '../../src/i18n/en';
 
-const TabBar = makeTabBar([
+const TABS: NavItem[] = [
   { key: 'today', label: en.nav.vendorTabs.today, icon: CalendarCheck },
   { key: 'stops', label: en.nav.vendorTabs.stops, icon: MapPinned },
-  { key: 'requests', label: en.nav.vendorTabs.requests, icon: ClipboardList },
+  { key: 'orders', label: en.vendorOrders.tab, icon: ClipboardList },
   { key: 'me', label: en.nav.vendorTabs.me, icon: User },
-]);
+];
+
+/** Orders tab badge: new orders waiting for an answer. */
+function TabBar(props: Omit<Parameters<typeof VendorTabBar>[0], 'items' | 'badges'>) {
+  const orders = useVendorOrders({ refetchInterval: 60_000 });
+  return <VendorTabBar {...props} items={TABS} badges={{ orders: newOrderCount(orders.data) }} />;
+}
 
 function ArriveLayer() {
   const path = usePathname();
@@ -93,10 +102,12 @@ export default function VendorLayout() {
       <VendorShellProvider>
         <View style={{ flex: 1 }}>
           <BottomInsetContext.Provider value={false}>
-            <Tabs tabBar={TabBar} screenOptions={{ headerShown: false }}>
+            <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false }}>
               <Tabs.Screen name="today" />
               <Tabs.Screen name="stops" />
-              <Tabs.Screen name="requests" />
+              <Tabs.Screen name="orders" />
+              {/* Old request flow: no longer linked; the orchestrator removes it after all lanes merge. */}
+              <Tabs.Screen name="requests" options={{ href: null }} />
               <Tabs.Screen name="me" />
             </Tabs>
           </BottomInsetContext.Provider>
