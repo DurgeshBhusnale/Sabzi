@@ -2,6 +2,18 @@
 
 Newest first. Short entries: date, decision, why. Do not reverse a decision without adding a new entry that explains why.
 
+## 2026-11-29 — Buyer shop revamp (owner decisions; spec `docs/superpowers/specs/2026-11-29-buyer-shop-revamp-design.md`)
+- **Pheri's buyer app becomes a shop like Toing / Blinkit / Swiggy:** product-first Home (search, category tiles, one rail per vendor), vendor store pages with a 2-column grid, item sheet, cart, checkout, Orders tab. Layout references in `docs/design/references/toing/` (layout only; Pheri tokens and components). Vendors still own the stock and deliver it themselves.
+- **One vendor per cart.** Adding another vendor's item shows a "Start a new cart?" dialog (Keep current / Start new), like Swiggy.
+- **Orders replace requests (option A).** The buyer orders at the listed price (today's menu, else the vendor's last published menu). The vendor accepts (optional note), rejects (note required) or changes a price. Only a price rise asks the buyer again; a lower price confirms straight away. Nothing shows as confirmed before the vendor accepts. The vendor cannot remove single items.
+- **Pickup at the gate and door delivery are both free;** door delivery is offered only when the vendor has `delivery_available`. No fee rows, no online payment.
+- **Addresses:** one per society (tower/wing + flat), max 3; door delivery asks for the flat once if missing.
+- **Categories** are an admin-managed table (Vegetables, Leafy greens, Fruits, Exotic, Sprouts & healthy, Herbs & others); items get a category and short description; new `pack` and `box` units for packaged products.
+- **No "Popular" tags** anywhere (owner). **Deal drops parked;** Home keeps an empty banner slot. **Evening deal prices are display-only** in this revamp (they arrive after that day's order cutoff).
+- **Claude's calls (builder check):** buyers with a confirmed order get "Ramesh is at Gate 1 with your order" on arrival even if they don't follow or muted arrivals; skipping a visit, suspension or account deletion rejects/cancels open orders automatically; unanswered orders expire when the visit starts; max 5 open orders, 30 lines; kg in 250 g steps; buyer may cancel a confirmed order until the order cutoff.
+- **Requests are retired in the last lane**, after testers install the new build (old request data is test data and is not migrated).
+- **Build order:** one base PR (database, notifications, shared types, API, cart), then three parallel lanes (buyer shop; buyer account; vendor + admin + retire requests).
+
 ## 2026-11-15 — UX audit fixes (docs/audit/UX_AUDIT.md)
 - **Owner-decision items use the audit's safe defaults (§6) until the owner decides:** the Home society switcher stays (My societies added to Profile); the ratings bars stay on the vendor page (2 reviews); 4 buyer tabs; forest headers on list tabs follow the v4 design; the vendor stats strip becomes one line under the next action; the "I've arrived" FAB stays visible but secondary until the menu is live.
 - **UX-47 not done (role card auto-advance):** the role is permanent (`set_role` locks it), so one tap must not commit it. The explicit Continue stays.

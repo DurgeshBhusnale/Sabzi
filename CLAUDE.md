@@ -78,7 +78,7 @@ The owner is away and cannot reply, review or merge. You own the whole loop:
 
 ## 6. Don'ts
 
-- **Don't** build anything outside version 1: no reservations / "keep it aside", no cart or checkout, no online payments or wallets, no subscriptions, no delivery tracking, no chat, no udhaar (credit), no AI features, no WhatsApp integration.
+- **Don't** build anything outside version 1: no reservations / "keep it aside", no online payments, fees or wallets, no subscriptions, no delivery tracking, no chat, no udhaar (credit), no AI features, no WhatsApp integration. A one-vendor cart and order placement (pay the vendor in person) are in scope since the owner's buyer shop revamp (2026-11-29, `docs/superpowers/specs/2026-11-29-buyer-shop-revamp-design.md`); that spec overrides the PRD and design brief where they differ.
 - **Don't** commit secrets, `.env` files, keystores, or the Supabase service-role key. Only `.env.example` is committed.
 - **Don't** use the service-role key in the mobile or admin client. It belongs only in edge functions.
 - **Don't** disable RLS or write a policy that lets a user read another user's phone number.
