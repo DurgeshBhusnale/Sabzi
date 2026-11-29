@@ -11,6 +11,7 @@ import { track } from '../../lib/analytics';
 import { useSession } from '../auth/session';
 import { targetOf, tapDecision, type Data } from './notificationTap';
 import { setPendingRoute } from '../../lib/pendingRoute';
+import { orderKeys } from '../orders/api';
 
 // Foreground: we show our own banner instead of the system alert (§9.2).
 Notifications.setNotificationHandler({
@@ -76,6 +77,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       const data = (n.request.content.data ?? {}) as Data;
       qc.invalidateQueries({ queryKey: ['buyer'] });
       qc.invalidateQueries({ queryKey: ['vendor'] });
+      // Order news (accepted, new price, delivered…) refreshes the Orders tab and order detail at once.
+      qc.invalidateQueries({ queryKey: orderKeys.all });
       setBanner({
         id: n.request.identifier,
         title: n.request.content.title ?? '',

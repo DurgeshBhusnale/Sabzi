@@ -84,7 +84,7 @@ export function MySocieties() {
 }
 
 /** UX-28: vendors see their real verification state; buyers get no badge. */
-function VendorBadge() {
+export function VendorBadge() {
   const v = useMyVendor();
   if (!v.data) return null;
   const verified = v.data.status === 'verified';

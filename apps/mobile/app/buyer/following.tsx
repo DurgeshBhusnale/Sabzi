@@ -27,7 +27,7 @@ export function groupBySociety<T extends { society_id: string; society_name: str
 }
 
 /**
- * B-08 (UX audit §4): a management list grouped by society. Each row has a 48 dp "Alerts" button that opens the
+ * B-08 (UX audit §4), moved out of the tabs to Profile → Following (buyer shop revamp §4.1): a management list grouped by society. Each row has a 48 dp "Alerts" button that opens the
  * follow sheet in edit mode (alert switches + Unfollow). Long-press still unfollows as a shortcut.
  */
 export default function Following() {
@@ -50,7 +50,7 @@ export default function Following() {
 
   return (
     <Screen
-      header={<TopAppBar title={en.buyer.followingTitle} subtitle={list.length ? en.buyer.vendorCount(list.length) : undefined} />}
+      header={<TopAppBar title={en.buyer.followingTitle} subtitle={list.length ? en.buyer.vendorCount(list.length) : undefined} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(buyer)/profile'))} />}
       refreshing={following.isRefetching}
       onRefresh={() => following.refetch()}
     >

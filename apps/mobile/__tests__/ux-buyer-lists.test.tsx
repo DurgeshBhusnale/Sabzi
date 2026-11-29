@@ -19,7 +19,7 @@ jest.mock('../src/features/vendor/hooks', () => ({ useMyVendor: () => ({ data: n
 // eslint-disable-next-line import/first
 import { MySocieties } from '../src/features/account/ProfileScreen';
 // eslint-disable-next-line import/first
-import { groupBySociety } from '../app/(buyer)/following';
+import { groupBySociety } from '../app/buyer/following';
 
 describe('UX-19: Following grouped by society', () => {
   it('keeps first-seen society order and groups rows', () => {
