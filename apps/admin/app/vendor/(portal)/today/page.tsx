@@ -14,7 +14,7 @@ export default function TodayPage() {
   const o = useVendorOrders();
   const online = useOnline();
   const d = useData(async () => {
-    const [stops, stats, published] = await Promise.all([getStopsToday(), getStats().catch(() => null), isMenuPublishedToday(toIstDate())]);
+    const [stops, stats, published] = await Promise.all([getStopsToday(), getStats().catch(() => null), isMenuPublishedToday(v.account!.user_id, toIstDate())]);
     return { stops, stats, published };
   });
   if (d.loading && !d.data) return <Skeleton rows={8} />;

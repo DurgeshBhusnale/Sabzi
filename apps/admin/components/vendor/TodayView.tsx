@@ -48,7 +48,7 @@ export function TodayView({ vendor, stops, published, newOrders, unmarked, stats
               <div key={s.stop_id} className="flex items-center justify-between gap-md border-t border-divider pt-sm" data-testid={`stop-${s.stop_id}`}>
                 <div className="min-w-0">
                   <p className="font-medium">{`${s.society_name} · ${s.gate_name}`}</p>
-                  <p className="text-xs text-text-secondary">{`${formatTimeWindow(s.window_start, s.window_end)} · ${s.followers} followers`}</p>
+                  <p className="text-xs text-text-secondary">{`${formatTimeWindow(s.window_start, s.window_end)} · ${s.followers} ${s.followers === 1 ? 'follower' : 'followers'}`}</p>
                 </div>
                 <Badge tone={TONE[ph]}>{PHASE_LABEL[ph]}</Badge>
               </div>

@@ -101,8 +101,9 @@ export const getStopsToday = async () => (await call<StopRow[] | null>('my_stops
 export const getStats = () => call<VendorStats>('my_vendor_stats');
 export const vendorOrders = async (range: { from?: string; to?: string } = {}) => (await call<VendorOrder[] | null>('vendor_orders', { p_from: range.from ?? null, p_to: range.to ?? null })) ?? [];
 
-export async function isMenuPublishedToday(today: string): Promise<boolean> {
-  const { data, error } = await sb().from('daily_menus').select('published_at').eq('date', today).not('published_at', 'is', null).maybeSingle();
+/** Every published menu is readable (buyers need them), so filter to this vendor's own row. */
+export async function isMenuPublishedToday(uid: string, today: string): Promise<boolean> {
+  const { data, error } = await sb().from('daily_menus').select('published_at').eq('vendor_id', uid).eq('date', today).not('published_at', 'is', null).maybeSingle();
   fail(error);
   return !!data;
 }

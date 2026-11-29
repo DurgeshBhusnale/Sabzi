@@ -167,7 +167,7 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
       ) : null}
 
       {sel.length ? (
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-sm rounded-input bg-snackbar-bg px-md py-xs text-snackbar-text print:hidden" role="toolbar" aria-label="Selected orders">
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-sm rounded-input border border-accent bg-primary-tint px-md py-xs text-on-primary-tint print:hidden" role="toolbar" aria-label="Selected orders">
           <b>{`${sel.length} selected`}</b>
           <span className="flex-1" />
           {tab === 'new' ? (
@@ -181,7 +181,7 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
               <Button variant="secondary" onClick={() => setDialog({ kind: 'miss', ids: sel })}>Not delivered</Button>
             </>
           )}
-          <Button variant="tertiary" className="text-snackbar-action" onClick={() => setSelected(new Set())}>Clear</Button>
+          <Button variant="tertiary" onClick={() => setSelected(new Set())}>Clear</Button>
         </div>
       ) : null}
 

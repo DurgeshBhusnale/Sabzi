@@ -2,6 +2,17 @@
 
 Newest first. Short entries: date, decision, why. Do not reverse a decision without adding a new entry that explains why.
 
+## 2026-11-29 — Vendor web portal (spec `docs/superpowers/specs/2026-11-29-vendor-web-portal-design.md`)
+- **Where:** a vendor area at `/vendor` inside `apps/admin` (owner picked option A over a separate app). Same deployment, so `https://pheri.anchorlit.in/vendor`. Layout A: forest sidebar console like the admin panel and partner portals.
+- **Sign-in:** Google and the 6-digit email code, the same account as the app; no passwords, no new auth API. Buyer and team accounts get a "not a vendor account" screen. New vendors can sign up on the web (terms, name, mobile, business details, then My items).
+- **Every app vendor feature except the gate actions:** "I've arrived", "Leaving soon", "I've left" and the stock photo stay on the phone (owner); the web shows their live status.
+- **Orders refresh every 15 s** while the tab is visible (no Realtime on `orders`, whose raw rows carry `buyer_id`, which `vendor_orders` hides). New orders play a short sound and, if allowed, show a browser notification.
+- **Bulk actions run order by order** so one order that changed meanwhile (`order_closed`) never blocks the rest; the vendor is told how many were left as they were.
+- **Monthly report** (`vendor_month_report`): a month is by visit date (IST); sales are delivered orders at `final_amount`, else `total`; accept rate = accepted ÷ (accepted + rejected); items from delivered orders' lines. CSV is built in the browser, one row per order line.
+- **Product photos on the web are uploaded from files** (≤ 1 MB, the bucket's limit); the team reviews them anyway. Prices are typed into number fields (the price wheel is a phone control).
+- **Shared order rules** (`groupByVisit`, `whatToCarry`, `pastDays`, reprice helpers…) moved to `packages/shared/src/vendorOrders.ts`; the app re-exports them.
+- The web's thin data layer (`apps/admin/lib/vendor/api.ts`) repeats the app's calls rather than sharing a client module (the app's calls depend on React Native); merging them is a later refactor.
+
 ## 2026-11-29 — Vendor catalogue: owner answers
 - **Sprouts leave Pheri's list.** "Moong sprouts" and "Mixed sprouts" are archived (old menus and orders keep them) and removed from every vendor's list (migration `20261201000200`). Pheri's list is vegetables and fruits; sprouts are vendors' own products.
 - **Admins see a buyer's full phone number** on the buyer page, to settle disputes. The buyers list stays masked; vendors still never see buyer numbers. This replaces the masked-only call below.

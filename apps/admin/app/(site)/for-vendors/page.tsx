@@ -11,7 +11,7 @@ export default function ForVendors() {
         eyebrow="For sabziwalas and fruit vendors"
         title="Tell your buyers you’re on the way"
         body="Post your menu in a minute. Tap once when you arrive. Everyone who follows you at that stop gets the alert."
-        primary={{ label: 'Become a vendor', href: '/contact?topic=vendor' }}
+        primary={{ label: 'Sign up as a vendor', href: '/vendor/login' }}
         secondary={{ label: 'Watch a day on the route', href: '#day' }}
         image="/images/photos/vendors-page-hero.jpg"
         imageHeight={480}

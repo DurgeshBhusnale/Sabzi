@@ -1,7 +1,7 @@
 'use client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { addDays, toIstDate } from '@sabzi/shared/format';
+import { addDays, formatIstTime, toIstDate } from '@sabzi/shared/format';
 import { Button, Card, Empty, Skeleton } from '../../../../components/ui';
 import { OfflineNotice, PageHead, useOnline } from '../../../../components/vendor/ui';
 import { OrdersWorkspace, type OrdersTab } from '../../../../components/vendor/orders/OrdersWorkspace';
@@ -21,7 +21,7 @@ function OrdersPage() {
   const [askable, setAskable] = useState(canAskNotifications());
   const past = useData(() => (tab === 'past' ? vendorOrders({ from: addDays(toIstDate(), -30), to: toIstDate() }) : Promise.resolve(null)), [tab]);
   const paused = v.vendor?.orders_paused_on === toIstDate();
-  const updated = o.updatedAt ? new Date(o.updatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : null;
+  const updated = o.updatedAt ? formatIstTime(new Date(o.updatedAt)) : null;
   return (
     <div className="flex flex-col gap-md">
       <PageHead title="Orders" sub={updated ? `Updates every 15 seconds · last ${updated}` : undefined} />

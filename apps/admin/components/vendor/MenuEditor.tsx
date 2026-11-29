@@ -54,7 +54,7 @@ export function MenuEditor({ rows: initial, lastMenu, categories, published, onP
           <h2 className="border-b border-divider px-md py-xs font-semibold">{g.name}</h2>
           <div className="divide-y divide-divider">
             {g.rows.map((r) => (
-              <div key={r.itemId} className={`grid grid-cols-[28px_minmax(0,1fr)_120px_110px_120px] items-center gap-sm px-md py-xs text-sm ${r.selected ? '' : 'text-text-secondary'}`}>
+              <div key={r.itemId} className={`grid grid-cols-[28px_minmax(0,1fr)_120px_160px_110px] items-center gap-sm px-md py-xs text-sm ${r.selected ? '' : 'text-text-secondary'}`}>
                 <input type="checkbox" className="h-4 w-4" aria-label={`${r.name} on today’s menu`} checked={r.selected} onChange={(e) => set(r.itemId, { selected: e.target.checked })} />
                 <span className="font-medium text-text-primary">{r.name}</span>
                 <span className="flex items-center gap-[4px]">₹<Input aria-label={`Price of ${r.name}`} inputMode="numeric" className={`min-h-10 w-[72px] ${r.selected && !validPrice(r.price) ? 'border-error' : ''}`} value={r.price ?? ''}
