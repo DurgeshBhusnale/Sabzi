@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { toIstDate } from '@sabzi/shared/format';
 import { formatQty, type AdminOrder } from '@sabzi/shared/orders';
-import { slotWindowLabel } from '@sabzi/shared/requests';
+import { slotWindowLabel } from '@sabzi/shared/visits';
 import { Badge, Card, Empty, Field, Input, PageTitle, Select, Skeleton, Table } from '../../../components/ui';
 import { rpc, sb } from '../../../lib/supabase';
 import { useData } from '../../../lib/hooks';

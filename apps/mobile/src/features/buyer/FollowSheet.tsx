@@ -83,7 +83,6 @@ export function FollowSheet({
       })}
       <Toggle label={en.buyer.arrivalAlerts} value={prefs.notify_arrival} onChange={(v) => setPrefs({ ...prefs, notify_arrival: v })} />
       <Toggle label={en.buyer.eveningDealAlerts} value={prefs.notify_deals} onChange={(v) => setPrefs({ ...prefs, notify_deals: v })} />
-      <Toggle label={en.buyer.requestReplies} value={prefs.notify_requests} onChange={(v) => setPrefs({ ...prefs, notify_requests: v })} />
     </BottomSheet>
   );
 }

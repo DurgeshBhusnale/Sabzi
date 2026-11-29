@@ -2,6 +2,9 @@
 
 Newest first. Short entries: date, decision, why. Do not reverse a decision without adding a new entry that explains why.
 
+## 2026-11-29 — Request flow retired
+- All three lanes merged (#36 buyer shop, #37 vendor + admin, #38 buyer account), so the request flow was removed in one final PR: screens, API, shared helpers, notify kinds, analytics events and the database objects. Visit-slot helpers live on in `packages/shared/src/visits.ts`; `request_cutoff` and `request_miss_reason` stay because orders use them. The per-vendor "Request replies" switch is gone (order updates are always sent); the `follows.notify_requests` column stays unused rather than dropping it.
+
 ## 2026-11-29 — Buyer shop revamp (owner decisions; spec `docs/superpowers/specs/2026-11-29-buyer-shop-revamp-design.md`)
 - **Pheri's buyer app becomes a shop like Toing / Blinkit / Swiggy:** product-first Home (search, category tiles, one rail per vendor), vendor store pages with a 2-column grid, item sheet, cart, checkout, Orders tab. Layout references in `docs/design/references/toing/` (layout only; Pheri tokens and components). Vendors still own the stock and deliver it themselves.
 - **One vendor per cart.** Adding another vendor's item shows a "Start a new cart?" dialog (Keep current / Start new), like Swiggy.

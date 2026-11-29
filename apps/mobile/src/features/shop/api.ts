@@ -1,4 +1,4 @@
-import type { Category, RequestSlot, ShopHome, ShopSearchItem, ShopVendor } from '@sabzi/shared';
+import type { Category, VisitSlot, ShopHome, ShopSearchItem, ShopVendor } from '@sabzi/shared';
 import { getSupabase, type Client } from '../../lib/supabase';
 import { raise } from '../../lib/errors';
 
@@ -37,8 +37,8 @@ export async function categoriesList(c: Client = getSupabase()): Promise<Categor
 }
 
 /** The vendor's next visits still open for orders (checkout "When"). */
-export async function orderSlots(vendorId: string, societyId: string, c: Client = getSupabase()): Promise<(RequestSlot & { slot_end: string })[]> {
+export async function orderSlots(vendorId: string, societyId: string, c: Client = getSupabase()): Promise<(VisitSlot & { slot_end: string })[]> {
   const { data, error } = await c.rpc('order_slots', { p_vendor_id: vendorId, p_society_id: societyId });
   if (error) raise(error);
-  return (data ?? []) as unknown as (RequestSlot & { slot_end: string })[];
+  return (data ?? []) as unknown as (VisitSlot & { slot_end: string })[];
 }
