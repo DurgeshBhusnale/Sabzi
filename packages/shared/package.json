@@ -18,7 +18,8 @@
     "./status": "./src/status.ts",
     "./geo": "./src/geo.ts",
     "./orders": "./src/orders.ts",
-    "./visits": "./src/visits.ts"
+    "./visits": "./src/visits.ts",
+    "./catalogue": "./src/catalogue.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -161,6 +161,12 @@ export const catalogItemSchema = z.object({
 });
 export type CatalogItemInput = z.infer<typeof catalogItemSchema>;
 
+/** Vendor catalogue: an own product needs a standing price (whole rupees, ₹1–₹999). */
+export const productSchema = catalogItemSchema.extend({
+  price: z.number({ error: 'Add a price' }).int('Use whole rupees').min(1, 'Add a price').max(999, 'Keep it under ₹1,000'),
+});
+export type ProductInput = z.infer<typeof productSchema>;
+
 /** Admin Categories page. The slug is used in links and must stay unique. */
 export const categorySchema = z.object({
   name: z.string().trim().min(2, 'Name is too short').max(30, 'Name is too long'),

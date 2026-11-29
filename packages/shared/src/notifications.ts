@@ -124,6 +124,13 @@ export function orderArrivalMessage(vendor: string, gate: string, fulfilment: 'p
   };
 }
 
+/** Vendor: the team approved or turned down one of his own products (vendor catalogue, 2026-11-29). */
+export function itemReviewMessage(item: string, status: 'approved' | 'rejected', reason: string | null): Message {
+  if (status === 'approved') return { title: `${item} is live`, body: 'Buyers can now add it to their cart.' };
+  const why = reason?.trim();
+  return { title: `${item} was not approved`, body: why ? `Reason: ${why.length > 100 ? `${why.slice(0, 99)}…` : why}` : 'Tap to see why and fix it.' };
+}
+
 export type NotifKind =
   | 'arrival'
   | 'leaving_soon'
@@ -134,7 +141,8 @@ export type NotifKind =
   | 'order_update'
   | 'vendor_order_update'
   | 'vendor_new_orders'
-  | 'order_arrival';
+  | 'order_arrival'
+  | 'vendor_item_review';
 
 /**
  * NOT-3: evening deals and new-rating alerts are not pushed between 21:00 and 06:00 IST.

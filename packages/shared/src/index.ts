@@ -10,3 +10,4 @@ export * from './visits.ts';
 export * from './stops.ts';
 export * from './produce.ts';
 export * from './orders.ts';
+export * from './catalogue.ts';

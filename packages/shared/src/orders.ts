@@ -22,15 +22,18 @@ export type ShopItem = {
   sold_out: boolean;
   /** Evening deal price, today only. Display-only: orders always use `price` (spec §5.7). */
   deal_price: number | null;
+  /** Daily item from today's (or the last) menu, or the vendor's own product at its standing price. */
+  kind?: 'daily' | 'own';
 };
 
+/** Menu fields are null when the vendor sells only own products and has never published a daily menu. */
 export type ShopMenu = {
-  menu_id: string;
-  date: string;
+  menu_id: string | null;
+  date: string | null;
   /** false when the vendor has not published today and his last menu is shown ("Prices from Mon"). */
   is_today: boolean;
-  published_at: string;
-  updated_at: string;
+  published_at: string | null;
+  updated_at: string | null;
   stock_photo_path: string | null;
   items: ShopItem[];
 };
@@ -59,6 +62,8 @@ export type VendorRail = {
   delivery_available: boolean;
   avg_rating: number;
   rating_count: number;
+  /** Vendor switched "Not taking orders today" on. */
+  orders_paused?: boolean;
   today: VendorToday | null;
   next_visit: NextVisit | null;
   menu: ShopMenu | null;
@@ -106,6 +111,7 @@ export type ShopVendor =
       reviews: unknown[];
       following: { society_id: string; notify_arrival: boolean; notify_deals: boolean; notify_requests: boolean }[];
       shop_menu: ShopMenu | null;
+      orders_paused?: boolean;
       next_visit: NextVisit | null;
       serves_society: boolean;
     };
