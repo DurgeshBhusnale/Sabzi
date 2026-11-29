@@ -15,7 +15,14 @@ export function notificationTarget(n: NotificationRow): { pathname: string; para
       return { pathname: '/buyer/deals' };
     case 'request_reply':
       // Open the very request so the buyer can confirm the price in one tap.
-      return p.request_id ? { pathname: '/buyer/requests/[id]', params: { id: p.request_id } } : { pathname: '/(buyer)/requests' };
+      return p.request_id ? { pathname: '/buyer/requests/[id]', params: { id: p.request_id } } : { pathname: '/(buyer)/orders' };
+    case 'order_update':
+    case 'order_arrival':
+      // Buyer shop revamp §5.5: order news opens that order (the Orders tab when the id is missing).
+      return p.order_id ? { pathname: '/buyer/orders/[id]', params: { id: p.order_id } } : { pathname: '/(buyer)/orders' };
+    case 'vendor_order_update':
+    case 'vendor_new_orders':
+      return { pathname: '/(vendor)/orders' };
     case 'vendor_new_requests':
       return { pathname: '/(vendor)/requests' };
     case 'vendor_new_rating':
