@@ -4,7 +4,11 @@ import {
   dealMessage,
   leavingSoonMessage,
   notComingMessage,
+  orderArrivalMessage,
+  orderUpdateMessage,
   pushAllowedNow,
+  vendorNewOrdersMessage,
+  vendorOrderUpdateMessage,
   requestReplyMessage,
   societyAddedMessage,
   vendorRatingMessage,
@@ -12,6 +16,8 @@ import {
   type Message,
   type MsgItem,
   type NotifKind,
+  type OrderMsgStatus,
+  type VendorOrderEvent,
 } from '@sabzi/shared/notifications.ts';
 import { LIMITS, REVIEW_TAG_LABELS, type PriceUnit, type ReviewTag } from '@sabzi/shared/constants.ts';
 import { json, safeEqual, type Env } from '../_shared/http.ts';
@@ -25,6 +31,10 @@ export type Recipient = {
   prefs?: Partial<Record<'arrival' | 'deals' | 'replies' | 'vendor_requests' | 'vendor_ratings', boolean>> | null;
   deleted?: boolean;
   society_id?: string;
+  /** Buyer with a confirmed order for this visit (arrival with your order). */
+  order_buyer?: boolean;
+  order_id?: string;
+  fulfilment?: 'pickup' | 'door';
 };
 
 type Menu = { stock_photo_path: string | null; items: MsgItem[] } | null;
@@ -34,6 +44,18 @@ export type Context = {
   deal?: { id: string };
   request?: { id: string; status: 'will_bring' | 'cant_bring' | 'vendor_cancelled' | 'not_delivered'; qty: string | null; item: string; price?: number | null; unit?: PriceUnit | null; slot_start?: string | null; missed_reason?: 'buyer_not_there' | 'vendor_unavailable' | 'other' | null };
   review?: { id: string; stars: number; tags: string[]; text: string | null; society: string | null };
+  order?: {
+    id: string;
+    number: string;
+    status: OrderMsgStatus | 'placed' | 'cancelled';
+    total: number;
+    vendor_note: string | null;
+    slot_start: string | null;
+    missed_reason: 'buyer_not_there' | 'vendor_unavailable' | 'other' | null;
+    event?: VendorOrderEvent;
+    buyer_name?: string;
+  };
+  order_count?: number;
   /** Absent for society_added (no vendor involved). */
   vendor?: { id: string; display_name: string; verified: boolean };
   gate?: { id: string; name: string };
@@ -70,14 +92,30 @@ const pref = (r: Recipient, k: keyof NonNullable<Recipient['prefs']>) => r.prefs
 /** Who gets a notification for each kind (BUY-4 per-vendor flags + S-13 global prefs; deleted accounts never). */
 export function selectRecipients(kind: NotifKind, recipients: Recipient[]): Recipient[] {
   const seen = new Set<string>();
+  // Buyers with an order for this visit get `order_arrival`; they are left out of follower alerts.
+  const orderBuyers = new Set(recipients.filter((r) => r.order_buyer).map((r) => r.user_id));
   return recipients.filter((r) => {
     if (r.deleted || seen.has(r.user_id)) return false;
     let ok: boolean;
     switch (kind) {
       case 'arrival':
+        // Buyers with an order for this visit get the order_arrival message instead (never both).
+        ok = !orderBuyers.has(r.user_id) && r.notify_arrival !== false && pref(r, 'arrival');
+        break;
       case 'leaving_soon':
       case 'not_coming':
-        ok = r.notify_arrival !== false && pref(r, 'arrival');
+        ok = !r.order_buyer && r.notify_arrival !== false && pref(r, 'arrival');
+        break;
+      case 'order_arrival':
+        // Order-related: sent even when arrivals are muted (spec §5.5).
+        ok = r.order_buyer === true;
+        break;
+      case 'order_update':
+      case 'vendor_order_update':
+        ok = true;
+        break;
+      case 'vendor_new_orders':
+        ok = pref(r, 'vendor_requests');
         break;
       case 'deal':
         ok = r.notify_deals !== false && pref(r, 'deals');
@@ -121,8 +159,19 @@ export function buildMessage(kind: NotifKind, c: Context, now: Date = new Date()
       return societyAddedMessage(c.society!.name);
     case 'vendor_new_rating':
       return vendorRatingMessage(c.review!.stars, c.review!.society, c.review!.text, c.review!.tags.map((t) => REVIEW_TAG_LABELS[t as ReviewTag] ?? t));
+    case 'order_update':
+      return orderUpdateMessage(vendor, { ...c.order!, status: c.order!.status as OrderMsgStatus }, now);
+    case 'vendor_order_update':
+      return vendorOrderUpdateMessage(c.order!.buyer_name ?? '', c.order!.event ?? 'cancelled', c.order!.number);
+    case 'vendor_new_orders':
+      return vendorNewOrdersMessage(c.order_count ?? 1);
+    case 'order_arrival':
+      // Copy depends on each recipient's fulfilment; this is the pickup version (see handleNotify).
+      return orderArrivalMessage(vendor, c.gate!.name, 'pickup');
   }
 }
+
+const ORDER_UPDATE_STATUSES = new Set(['confirmed', 'price_changed', 'rejected', 'expired', 'delivered', 'not_delivered']);
 
 function kindFor(input: string, c: Context): NotifKind | null {
   if (input === 'stop_event') return c.event?.type === 'arrived' ? 'arrival' : c.event?.type === 'leaving_soon' ? 'leaving_soon' : c.event?.type === 'not_going' ? 'not_coming' : null;
@@ -131,6 +180,9 @@ function kindFor(input: string, c: Context): NotifKind | null {
   if (input === 'rating') return 'vendor_new_rating';
   if (input === 'vendor_requests') return 'vendor_new_requests';
   if (input === 'society_added') return 'society_added';
+  if (input === 'order') return c.order && ORDER_UPDATE_STATUSES.has(c.order.status) ? 'order_update' : null;
+  if (input.startsWith('vendor_order_')) return c.order ? 'vendor_order_update' : null;
+  if (input === 'vendor_orders') return (c.order_count ?? 0) > 0 ? 'vendor_new_orders' : null;
   return null;
 }
 
@@ -165,43 +217,75 @@ export async function handleNotify(req: Request, deps: NotifyDeps): Promise<Resp
 
   const kind = kindFor(body.kind, ctx);
   if (!kind) return json({ skipped: 'no_notification_for_event' });
-  const recipients = selectRecipients(kind, ctx.recipients);
-  if (recipients.length === 0) return json({ sent: 0, recipients: 0 });
 
-  const msg = buildMessage(kind, ctx, deps.now());
-  const payloadBase: Record<string, string> = { title: msg.title, body: msg.body };
+  // One arrival event can produce two kinds: followers get `arrival`, buyers with an order for the visit
+  // get `order_arrival` (spec §5.5). Everything else is one kind.
+  const groups: { kind: NotifKind; recipients: Recipient[] }[] = [{ kind, recipients: selectRecipients(kind, ctx.recipients) }];
+  if (kind === 'arrival') groups.push({ kind: 'order_arrival', recipients: selectRecipients('order_arrival', ctx.recipients) });
+
+  let sent = 0;
+  let total = 0;
+  let quiet = false;
+  for (const g of groups) {
+    if (g.recipients.length === 0) continue;
+    const r = await deliver(g.kind, g.recipients, ctx, deps, t0);
+    sent += r.sent;
+    total += g.recipients.length;
+    quiet = quiet || r.quiet;
+  }
+  if (total === 0) return json({ sent: 0, recipients: 0 });
+  return json({ sent, recipients: total, ...(quiet ? { quiet: true } : {}) });
+}
+
+async function deliver(kind: NotifKind, recipients: Recipient[], ctx: Context, deps: NotifyDeps, t0: number): Promise<{ sent: number; quiet: boolean }> {
+  const base = buildMessage(kind, ctx, deps.now());
+  const msgFor = (r: Recipient) =>
+    kind === 'order_arrival' && r.fulfilment === 'door' ? orderArrivalMessage(ctx.vendor?.display_name ?? '', ctx.gate!.name, 'door') : base;
+  const payloadBase: Record<string, string> = {};
   if (ctx.vendor) payloadBase.vendor_id = ctx.vendor.id;
   if (ctx.society) payloadBase.society_id = ctx.society.id;
   if (ctx.event) payloadBase.event_id = ctx.event.id;
   if (ctx.deal) payloadBase.deal_id = ctx.deal.id;
   if (ctx.request) payloadBase.request_id = ctx.request.id;
+  if (ctx.order) payloadBase.order_id = ctx.order.id;
+  const payloadFor = (r: Recipient) => {
+    const m = msgFor(r);
+    return {
+      title: m.title,
+      body: m.body,
+      ...payloadBase,
+      ...(r.society_id ? { society_id: r.society_id } : {}),
+      ...(r.order_id ? { order_id: r.order_id } : {}),
+    } as Record<string, string>;
+  };
 
-  const ids = await deps.insertNotifications(recipients.map((r) => ({ user_id: r.user_id, type: kind, payload: { ...payloadBase, ...(r.society_id ? { society_id: r.society_id } : {}) } })));
+  const ids = await deps.insertNotifications(recipients.map((r) => ({ user_id: r.user_id, type: kind, payload: payloadFor(r) })));
 
   if (!pushAllowedNow(kind, deps.now())) {
     deps.log?.(`[notify] ${kind}: quiet hours, ${ids.length} in-app only`);
-    return json({ sent: 0, recipients: recipients.length, quiet: true });
+    return { sent: 0, quiet: true };
   }
 
   const photo = ctx.menu?.stock_photo_path && deps.env('SUPABASE_URL') ? `${deps.env('SUPABASE_URL')}/storage/v1/object/public/stock-photos/${ctx.menu.stock_photo_path}` : null;
   const messages: ExpoMessage[] = [];
   recipients.forEach((r, i) => {
     if (!r.push_token) return;
+    const data = payloadFor(r);
     messages.push({
       to: r.push_token,
-      title: msg.title,
-      body: msg.body,
+      title: data.title!,
+      body: data.body!,
       sound: 'default',
       // Always high: normal-priority FCM messages are held by Android Doze when the app is closed.
       priority: 'high',
       channelId: channelFor(kind),
-      data: { ...payloadBase, notification_id: ids[i]!, type: kind, ...(r.society_id ? { society_id: r.society_id } : {}) },
+      data: { ...data, notification_id: ids[i]!, type: kind },
       ...(photo && kind === 'arrival' ? { richContent: { image: photo } } : {}),
     });
   });
   for (const batch of chunk(messages, LIMITS.pushBatchSize)) await deps.sendExpo(batch);
   deps.log?.(`[notify] ${kind}: ${messages.length} pushes to Expo in ${Date.now() - t0} ms after wait`);
-  return json({ sent: messages.length, recipients: recipients.length });
+  return { sent: messages.length, quiet: false };
 }
 
 /** Expo Push API sender (https://exp.host/--/api/v2/push/send). */

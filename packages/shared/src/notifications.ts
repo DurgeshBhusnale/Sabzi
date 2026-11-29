@@ -93,11 +93,88 @@ export function vendorRatingMessage(stars: number, society: string | null, text:
   };
 }
 
-export type NotifKind = 'arrival' | 'leaving_soon' | 'deal' | 'not_coming' | 'request_reply' | 'vendor_new_requests' | 'vendor_new_rating' | 'society_added';
+// ---------------------------------------------------------------- orders (buyer shop revamp, 2026-11-29)
+export type OrderMsgStatus = 'confirmed' | 'price_changed' | 'rejected' | 'expired' | 'delivered' | 'not_delivered';
+export type OrderMsgInput = {
+  status: OrderMsgStatus;
+  number: string;
+  total: number;
+  vendor_note?: string | null;
+  slot_start?: string | null;
+  missed_reason?: MissReason | null;
+};
+
+/** Buyer: the vendor (or the system) moved an order. */
+export function orderUpdateMessage(vendor: string, o: OrderMsgInput, now: Date = new Date()): Message {
+  const who = firstName(vendor);
+  const when = o.slot_start ? slotPhrase(o.slot_start, now) : 'his next visit';
+  const total = `₹${Math.round(Number(o.total))}`;
+  const note = o.vendor_note?.trim();
+  switch (o.status) {
+    case 'confirmed':
+      return { title: `${who} accepted your order`, body: note ? `"${note}" · ${total} for ${when}.` : `Order #${o.number} · ${total} for ${when}. Pay at handover.` };
+    case 'price_changed':
+      return { title: `${who} changed a price on your order`, body: `New total ${total}. Tap to accept or cancel.` };
+    case 'rejected':
+      return { title: `${who} can't take your order`, body: note ? `"${note}"` : `Order #${o.number} wasn't accepted.` };
+    case 'expired':
+      return { title: `${who} didn't answer your order`, body: `Order #${o.number} wasn't accepted before the visit. Try ordering again.` };
+    case 'delivered':
+      return { title: 'Order delivered', body: `${who} marked order #${o.number} as delivered. Didn't get it? Tell us.` };
+    case 'not_delivered': {
+      const why =
+        o.missed_reason === 'buyer_not_there' ? `${who} says no one was at the gate ${when}.`
+        : o.missed_reason === 'vendor_unavailable' ? `${who} couldn't bring it ${when}.`
+        : 'Tap to see what happened.';
+      return { title: `Sorry, ${who} couldn't hand over your order`, body: why };
+    }
+  }
+}
+
+export type VendorOrderEvent = 'cancelled' | 'price_accepted' | 'price_declined';
+
+/** Vendor: the buyer cancelled or answered a new price. */
+export function vendorOrderUpdateMessage(buyer: string, event: VendorOrderEvent, number: string): Message {
+  const who = firstName(buyer) || 'A buyer';
+  if (event === 'price_accepted') return { title: `${who} accepted your new price`, body: `Order #${number} is confirmed.` };
+  if (event === 'price_declined') return { title: `${who} declined your new price`, body: `Order #${number} is cancelled.` };
+  return { title: `${who} cancelled an order`, body: `Order #${number} is cancelled. No need to bring it.` };
+}
+
+/** Vendor: new orders are waiting for an answer (throttled ping). */
+export function vendorNewOrdersMessage(count: number): Message {
+  return {
+    title: count === 1 ? 'New order waiting' : `${count} new orders waiting`,
+    body: 'Accept or reject them before your visit.',
+  };
+}
+
+/** Buyer with a confirmed order: the vendor tapped "I've arrived" at that visit. */
+export function orderArrivalMessage(vendor: string, gate: string, fulfilment: 'pickup' | 'door'): Message {
+  const who = firstName(vendor);
+  return {
+    title: `${who} is at ${gate} with your order`,
+    body: fulfilment === 'door' ? "He'll bring it to your door soon. Pay in cash or UPI." : 'Go down to collect it. Pay in cash or UPI.',
+  };
+}
+
+export type NotifKind =
+  | 'arrival'
+  | 'leaving_soon'
+  | 'deal'
+  | 'not_coming'
+  | 'request_reply'
+  | 'vendor_new_requests'
+  | 'vendor_new_rating'
+  | 'society_added'
+  | 'order_update'
+  | 'vendor_order_update'
+  | 'vendor_new_orders'
+  | 'order_arrival';
 
 /**
  * NOT-3: evening deals and new-rating alerts are not pushed between 21:00 and 06:00 IST.
- * Arrivals and everything in the request flow are transactional — a buyer must hear the vendor's reply
+ * Arrivals, orders and everything in the request flow are transactional — a buyer must hear the vendor's reply
  * the same night to act on it before the slot cutoff — so they are always pushed (DECISIONS 2026-11-21).
  */
 export function pushAllowedNow(kind: NotifKind, now: Date = new Date()): boolean {
@@ -107,5 +184,5 @@ export function pushAllowedNow(kind: NotifKind, now: Date = new Date()): boolean
 
 /** Android channel per kind. Every channel is HIGH importance so the alert shows even when the app is closed. */
 export function channelFor(kind: NotifKind): 'arrivals' | 'alerts' {
-  return kind === 'arrival' || kind === 'leaving_soon' ? 'arrivals' : 'alerts';
+  return kind === 'arrival' || kind === 'leaving_soon' || kind === 'order_arrival' ? 'arrivals' : 'alerts';
 }

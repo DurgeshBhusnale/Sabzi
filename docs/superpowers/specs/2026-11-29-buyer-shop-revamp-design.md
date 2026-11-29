@@ -1,6 +1,6 @@
 # Buyer shop revamp: cart, orders, categories, addresses
 
-Date: 2026-11-29 · Owner: Durgesh · Status: draft for owner approval
+Date: 2026-11-29 · Owner: Durgesh · Status: approved by owner 2026-11-29 (one address per society; evening deals display-only)
 
 ## 1. Why
 
@@ -163,7 +163,7 @@ Evening deals are sent after the order cutoff for that day's visits, so in this 
 - `item_categories`: id, name, slug, image_path, sort, active. Seed: Vegetables, Leafy greens, Fruits, Exotic, Sprouts & healthy, Herbs & others.
 - `items`: add `category_id` (not null after backfill; the 44 seeded items get categories in the migration) and `description` (≤ 200 chars).
 - `price_unit`: add `pack`, `box`.
-- `buyer_societies` becomes the address book: add `label`, `tower`, `flat_no` (nullable; required for door delivery). Max 3 and one primary stay.
+- `buyer_societies` becomes the address book: add `label`, `tower`, `flat_no` (nullable; required for door delivery). **One address per society** (owner, 2026-11-29); max 3 and one primary stay.
 - `orders`: id, short public number, buyer_id, vendor_id, society_id, stop_id, slot_start/slot_end/cutoff_at, fulfilment (`pickup` | `door`), address snapshot (label, tower, flat), buyer_note, vendor_note, status, reject reason, totals, final_amount (optional), timestamps for each transition, `client_id` for idempotency.
 - `order_items`: order_id, item_id, name snapshot, unit, qty, unit_price, vendor_price (when changed), line_total.
 - RLS: buyer reads/writes own orders through RPCs; vendor reads orders addressed to him (buyer name and address snapshot only, never phone); admin reads all. pgTAP allow/deny tests for every policy and RPC.
