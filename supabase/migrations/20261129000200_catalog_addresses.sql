@@ -109,7 +109,8 @@ end $fn$;
 revoke execute on function private.categorize_items() from public, anon, authenticated;
 select private.categorize_items();
 
-alter table public.items alter column category_id set not null;
+alter table public.items alter column category_id set not null,
+  alter column category_id set default 'a0000000-0000-4000-8000-000000000001'; -- Vegetables
 
 -- Categories for buyers and vendors (active only, ordered).
 create or replace function public.item_categories_list() returns jsonb

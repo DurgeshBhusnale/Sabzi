@@ -19,7 +19,7 @@ export const PUBLIC_BASE_URL: string = (
 ).replace(/\/$/, '');
 export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${APP_ID}`;
 export const SUPPORT_PHONE = '+912000000000';
-export const SUPPORT_EMAIL = 'help@sabzi.example';
+export const SUPPORT_EMAIL = 'tusharbusnaye@gmail.com';
 export const IST_TIMEZONE = 'Asia/Kolkata';
 
 /**
@@ -78,7 +78,7 @@ export const LIMITS = {
   vendorCodeLength: 8,
 } as const;
 
-export const PRICE_UNITS = ['kg', 'g500', 'g250', 'bunch', 'piece'] as const;
+export const PRICE_UNITS = ['kg', 'g500', 'g250', 'bunch', 'piece', 'pack', 'box'] as const;
 export type PriceUnit = (typeof PRICE_UNITS)[number];
 
 export const UNIT_LABELS: Record<PriceUnit, string> = {
@@ -87,6 +87,8 @@ export const UNIT_LABELS: Record<PriceUnit, string> = {
   g250: '250 g',
   bunch: 'bunch',
   piece: 'piece',
+  pack: 'pack',
+  box: 'box',
 };
 
 export const REVIEW_TAGS = ['fresh', 'correct_weight', 'fair_price', 'polite', 'clean'] as const;
