@@ -22,7 +22,7 @@ end $$;
 grant usage on schema tests to anon, authenticated;
 grant execute on all functions in schema tests to anon, authenticated;
 
-select plan(22);
+select plan(24);
 \set owner '''30000000-0000-4000-8000-000000000001'''
 \set priya '''20000000-0000-4000-8000-000000000001'''
 \set arjun '''20000000-0000-4000-8000-000000000002'''
@@ -97,6 +97,9 @@ select is(metrics_orders(null, ist_today(), ist_today()) - 'from' - 'to',
   jsonb_build_object('placed', 5, 'accepted', 3, 'delivered', 1, 'rejected', 1, 'buyers', 2), 'all areas: placed, accepted, delivered');
 select is((metrics_orders('sus_pashan', ist_today(), ist_today())->>'placed')::int, 1, 'area filter (Tulsi Vihar is Sus–Pashan)');
 select is((metrics_orders(null, ist_today() - 10, ist_today() - 5)->>'placed')::int, 0, 'date range filter');
+select is((select count(*)::int from jsonb_array_elements(admin_orders(ist_today(), ist_today(), 'confirmed', :ramesh::uuid, null))), 1, 'admin_orders filters by status and vendor');
+select ok(not exists (select 1 from jsonb_array_elements(admin_orders(ist_today(), ist_today())) o, jsonb_object_keys(o) k where k ilike '%phone%'),
+  'admin orders carry the buyer name, never a phone number');
 
 select tests.login(:ramesh);
 select throws_ok($$ select metrics_orders() $$, 'P0001', null, 'a vendor cannot read order metrics');
