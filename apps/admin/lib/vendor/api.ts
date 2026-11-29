@@ -1,0 +1,89 @@
+'use client';
+import { toE164, vendorProfileSchema, type VendorProfileInput } from '@sabzi/shared/schemas';
+import { sb } from '../supabase';
+
+/**
+ * Vendor web portal data calls. Same RPCs and tables as the vendor app (`apps/mobile/src/features/vendor/api.ts`);
+ * rights come from the vendor's own session and RLS. Errors are thrown with the database's code as the message.
+ */
+const fail = (e: { message: string } | null) => {
+  if (e) throw new Error(e.message);
+};
+export async function call<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await (sb().rpc as unknown as (n: string, a: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)(name, args);
+  fail(error);
+  return data as T;
+}
+
+// ---------------------------------------------------------------- account
+export type MyAccount = { user_id: string; role: 'buyer' | 'vendor' | 'admin' | null; name: string | null; phone_last4: string | null; has_phone?: boolean; email: string | null; email_verified: boolean; pending_email: string | null };
+export type MyVendor = {
+  user_id: string; display_name: string; photo_path: string | null; vehicle: 'tempo' | 'thela'; vehicle_no: string | null; pmc_vendor_id: string | null; pmc_doc_path: string | null;
+  delivery_available: boolean; allow_calls: boolean; status: 'pending' | 'needs_info' | 'verified' | 'rejected' | 'suspended'; status_reason: string | null; code: string; orders_paused_on: string | null;
+};
+
+export const getMyAccount = () => call<MyAccount | null>('my_account');
+export async function getMyVendor(): Promise<MyVendor | null> {
+  const { data, error } = await sb().from('vendors').select('*').maybeSingle();
+  fail(error);
+  return (data as MyVendor | null) ?? null;
+}
+
+export const callbackUrl = (origin: string) => `${origin}/vendor/auth/callback`;
+export async function googleSignIn(origin: string = window.location.origin): Promise<void> {
+  const { error } = await sb().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callbackUrl(origin) } });
+  fail(error);
+}
+export async function sendEmailCode(email: string): Promise<void> {
+  const { error } = await sb().auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } });
+  fail(error);
+}
+export async function verifyEmailCode(email: string, token: string): Promise<void> {
+  const { error } = await sb().auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: 'email' });
+  fail(error);
+}
+export async function signOut(): Promise<void> {
+  await sb().auth.signOut();
+}
+
+/** Sign-up: the account becomes a vendor account (once), then name + mobile number like the app. */
+export async function becomeVendor(name: string, localPhone: string): Promise<void> {
+  await call('set_role', { p_role: 'vendor' });
+  await call('complete_profile_with_phone', { p_name: name.trim(), p_phone: toE164(localPhone) });
+}
+
+/** Business details (V-01). Status, code and verification are server-owned. */
+export async function saveVendorProfile(uid: string, input: VendorProfileInput & { pmc_doc_path?: string | null; photo_path?: string | null }, exists: boolean): Promise<void> {
+  const p = vendorProfileSchema.parse(input);
+  const row = {
+    display_name: p.display_name, vehicle: p.vehicle, vehicle_no: p.vehicle_no || null, pmc_vendor_id: p.pmc_vendor_id || null,
+    delivery_available: p.delivery_available, allow_calls: p.allow_calls,
+    ...(input.pmc_doc_path !== undefined ? { pmc_doc_path: input.pmc_doc_path } : {}),
+    ...(input.photo_path !== undefined ? { photo_path: input.photo_path } : {}),
+  };
+  const { error } = exists ? await sb().from('vendors').update(row).eq('user_id', uid) : await sb().from('vendors').insert({ user_id: uid, ...row });
+  fail(error);
+}
+
+/** Uploads a file to `<bucket>/<uid>/<name>-<time>.<ext>` and returns the path. */
+const UPLOAD_LIMITS = { 'pmc-docs': 5 * 1024 * 1024, 'vendor-photos': 2 * 1024 * 1024, 'item-images': 1024 * 1024 } as const;
+const UPLOAD_TYPES = { 'pmc-docs': ['image/jpeg', 'image/png', 'application/pdf'], 'vendor-photos': ['image/jpeg', 'image/png', 'image/webp'], 'item-images': ['image/jpeg', 'image/png', 'image/webp'] } as const;
+
+/** Same limits as the storage buckets, checked before uploading so the vendor gets a clear message. */
+export function checkUpload(bucket: keyof typeof UPLOAD_LIMITS, file: Pick<File, 'size' | 'type'>): 'file_too_large' | 'file_type' | null {
+  if (!(UPLOAD_TYPES[bucket] as readonly string[]).includes(file.type)) return 'file_type';
+  if (file.size > UPLOAD_LIMITS[bucket]) return 'file_too_large';
+  return null;
+}
+
+export async function uploadFile(bucket: 'pmc-docs' | 'vendor-photos' | 'item-images', uid: string, name: string, file: File): Promise<string> {
+  const bad = checkUpload(bucket, file);
+  if (bad) throw new Error(bucket === 'item-images' && bad === 'file_too_large' ? 'file_too_large_1mb' : bad === 'file_too_large' ? `file_too_large_${UPLOAD_LIMITS[bucket] / 1048576}mb` : 'file_type');
+  const ext = (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const path = `${uid}/${name}-${Date.now()}.${ext}`;
+  const { error } = await sb().storage.from(bucket).upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
+  fail(error);
+  return path;
+}
+export const publicImage = (bucket: 'vendor-photos' | 'stock-photos' | 'item-images', path: string | null | undefined) =>
+  path ? sb().storage.from(bucket).getPublicUrl(path).data.publicUrl : null;
