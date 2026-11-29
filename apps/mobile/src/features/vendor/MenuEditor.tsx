@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { formatPrice, type PriceUnit } from '@sabzi/shared';
+import { formatPrice, type Category, type PriceUnit } from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Banner, BottomSheet, Button, ItemArt, ItemTile, PriceStepper, Snackbar, Text, isValidPrice } from '../../ui';
-import { canPublish, copyLastMenu, matchesLastMenu, missingPrices, selectedItems, setPrice, toggleItem, toPublishItems, type Draft, type MenuLine } from './menuLogic';
+import { canPublish, copyLastMenu, groupDraft, matchesLastMenu, missingPrices, selectedItems, setPrice, toggleItem, toPublishItems, type Draft, type DraftItem, type MenuLine } from './menuLogic';
 import { en } from '../../i18n/en';
 
 /**
@@ -16,6 +16,7 @@ export function MenuEditor({
   onPublish,
   publishing,
   offlineNote,
+  categories,
 }: {
   initial: Draft;
   /** Most recent published menu before today (owner review 2026-11-21: "Last menu", not only yesterday's). */
@@ -23,6 +24,8 @@ export function MenuEditor({
   onPublish: (items: ReturnType<typeof toPublishItems>) => void;
   publishing: boolean;
   offlineNote?: string | null;
+  /** Shop revamp §7: tiles grouped under these category headers. Without them (still loading) one flat grid. */
+  categories?: Pick<Category, 'id' | 'name' | 'sort'>[] | null;
 }) {
   const t = useTheme();
   const [draft, setDraft] = useState<Draft>(initial);
@@ -34,8 +37,12 @@ export function MenuEditor({
   const all = useMemo(() => Object.values(draft), [draft]);
   const selected = selectedItems(draft);
   const missing = missingPrices(draft);
-  const rows: (typeof all)[] = [];
-  for (let i = 0; i < all.length; i += 3) rows.push(all.slice(i, i + 3));
+  const groups = categories?.length ? groupDraft(all, categories, en.vendorOrders.otherCategory) : [{ id: 'all', name: '', items: all }];
+  const rowsOf = (items: DraftItem[]) => {
+    const rows: DraftItem[][] = [];
+    for (let i = 0; i < items.length; i += 3) rows.push(items.slice(i, i + 3));
+    return rows;
+  };
 
   const open = (id: string) => {
     const d = draft[id]!;
@@ -66,23 +73,28 @@ export function MenuEditor({
         ) : null}
       </View>
       {offlineNote ? <Banner kind="offline" message={offlineNote} /> : null}
-      <View style={{ gap: t.spacing.xs }}>
-        {rows.map((row, i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: t.spacing.xs }}>
-            {row.map((d) => (
-              <ItemTile
-                key={d.itemId}
-                name={d.name}
-                state={d.selected ? (d.price != null ? 'priced' : 'selected') : 'unselected'}
-                price={d.price}
-                unit={d.unit}
-                wasPrice={d.wasPrice}
-                missingPrice={d.selected && !isValidPrice(d.price ?? 0)}
-                onPress={() => open(d.itemId)}
-              />
-            ))}
-            {Array.from({ length: 3 - row.length }).map((_, k) => (
-              <View key={`f${k}`} style={{ flex: 1 }} />
+      <View style={{ gap: t.spacing.md }}>
+        {groups.map((g) => (
+          <View key={g.id} style={{ gap: t.spacing.xs }} testID={`menu-group-${g.id}`}>
+            {g.name ? <Text variant="sectionLabel" color="textSecondary" accessibilityRole="header" testID={`menu-group-title-${g.id}`}>{g.name}</Text> : null}
+            {rowsOf(g.items).map((row, i) => (
+              <View key={i} style={{ flexDirection: 'row', gap: t.spacing.xs }}>
+                {row.map((d) => (
+                  <ItemTile
+                    key={d.itemId}
+                    name={d.name}
+                    state={d.selected ? (d.price != null ? 'priced' : 'selected') : 'unselected'}
+                    price={d.price}
+                    unit={d.unit}
+                    wasPrice={d.wasPrice}
+                    missingPrice={d.selected && !isValidPrice(d.price ?? 0)}
+                    onPress={() => open(d.itemId)}
+                  />
+                ))}
+                {Array.from({ length: 3 - row.length }).map((_, k) => (
+                  <View key={`f${k}`} style={{ flex: 1 }} />
+                ))}
+              </View>
             ))}
           </View>
         ))}

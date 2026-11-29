@@ -1,4 +1,4 @@
-import { addDays, toIstDate, type PriceUnit, type VendorProfileInput } from '@sabzi/shared';
+import { addDays, catalogItemSchema, toIstDate, type CatalogItemInput, type PriceUnit, type VendorProfileInput } from '@sabzi/shared';
 import { getSupabase, type Client } from '../../lib/supabase';
 import { raise } from '../../lib/errors';
 import { newClientId } from '../../lib/ids';
@@ -51,20 +51,22 @@ export async function saveVendorProfile(input: VendorProfileInput & { photo_path
   if (error) raise(error);
 }
 
-export type Item = { id: string; name: string; default_unit: PriceUnit; approved: boolean; image_path: string | null };
+export type Item = { id: string; name: string; default_unit: PriceUnit; approved: boolean; image_path: string | null; category_id: string | null };
+
+const ITEM_COLUMNS = 'id, name, default_unit, approved, image_path, category_id';
 
 export async function listItems(c: Client = getSupabase()): Promise<Item[]> {
-  const { data, error } = await c.from('items').select('id, name, default_unit, approved, image_path').order('name');
+  const { data, error } = await c.from('items').select(ITEM_COLUMNS).order('name');
   if (error) raise(error);
   return (data ?? []) as Item[];
 }
 
 export async function getUsualItems(c: Client = getSupabase()): Promise<UsualItem[]> {
-  const { data, error } = await c.from('vendor_items').select('sort, items(id, name, default_unit)').order('sort');
+  const { data, error } = await c.from('vendor_items').select('sort, items(id, name, default_unit, category_id)').order('sort');
   if (error) raise(error);
   return (data ?? []).map((r) => {
-    const it = r.items as unknown as { id: string; name: string; default_unit: PriceUnit };
-    return { id: it.id, name: it.name, defaultUnit: it.default_unit };
+    const it = r.items as unknown as { id: string; name: string; default_unit: PriceUnit; category_id: string | null };
+    return { id: it.id, name: it.name, defaultUnit: it.default_unit, categoryId: it.category_id };
   });
 }
 
@@ -79,13 +81,26 @@ export async function setUsualItems(ids: string[], c: Client = getSupabase()): P
   if (error) raise(error);
 }
 
-/** V-02 "Add an item not listed": the team approves it into the master list later. */
-export async function addCustomItem(name: string, unit: PriceUnit, c: Client = getSupabase()): Promise<Item> {
+/**
+ * V-02 "Add an item not listed": the team approves it into the master list later.
+ * Shop revamp §7: category (required), description and an optional photo already uploaded to item-images/<uid>/.
+ */
+export async function addCustomItem(input: CatalogItemInput & { image_path?: string | null }, c: Client = getSupabase()): Promise<Item> {
+  const parsed = catalogItemSchema.parse(input);
   const { data: u } = await c.auth.getUser();
   const { data, error } = await c
     .from('items')
-    .insert({ name: name.trim(), default_unit: unit, is_custom: true, approved: false, created_by: u.user!.id })
-    .select('id, name, default_unit, approved, image_path')
+    .insert({
+      name: parsed.name,
+      default_unit: parsed.default_unit,
+      category_id: parsed.category_id,
+      description: parsed.description ?? null,
+      image_path: input.image_path ?? null,
+      is_custom: true,
+      approved: false,
+      created_by: u.user!.id,
+    })
+    .select(ITEM_COLUMNS)
     .single();
   if (error) raise(error);
   return data as Item;
@@ -97,7 +112,7 @@ export async function getMenu(date: string, c: Client = getSupabase()): Promise<
   const { data: u } = await c.auth.getUser();
   const { data, error } = await c
     .from('daily_menus')
-    .select('id, date, published_at, updated_at, stock_photo_path, stock_photo_at, menu_items(item_id, price, unit, is_sold_out, deal_price, sort, items(name))')
+    .select('id, date, published_at, updated_at, stock_photo_path, stock_photo_at, menu_items(item_id, price, unit, is_sold_out, deal_price, sort, items(name, category_id))')
     .eq('vendor_id', u.user!.id)
     .eq('date', date)
     .maybeSingle();
@@ -112,6 +127,7 @@ export async function getMenu(date: string, c: Client = getSupabase()): Promise<
       soldOut: m.is_sold_out,
       dealPrice: m.deal_price == null ? null : Number(m.deal_price),
       name: (m.items as unknown as { name: string }).name,
+      categoryId: (m.items as unknown as { category_id: string | null }).category_id ?? null,
     }));
   return { id: data.id, date: data.date, publishedAt: data.published_at, updatedAt: data.updated_at, stockPhotoPath: data.stock_photo_path, stockPhotoAt: data.stock_photo_at, lines };
 }

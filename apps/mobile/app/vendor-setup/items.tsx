@@ -1,11 +1,17 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { Button, EmptyState, ItemTile, Screen, SkeletonBlock, Text, TextInput, TopAppBar } from '../../src/ui';
 import { useAllItems, useInvalidateVendor, useMyVendor, useUsualItems, vendorKeys } from '../../src/features/vendor/hooks';
 import { addCustomItem, setUsualItems } from '../../src/features/vendor/api';
 import { en } from '../../src/i18n/en';
+import { CustomItemSheet } from '../../src/features/vendor/CustomItemSheet';
+import { captureCompressed } from '../../src/features/vendor/photos';
+import { categoriesList, shopKeys } from '../../src/features/shop/api';
+import { uploadImage } from '../../src/lib/storage';
+import { useSession } from '../../src/features/auth/session';
 
 /** V-02: 3-column picture grid with search; custom item when nothing matches. */
 export default function UsualItems() {
@@ -22,7 +28,9 @@ function ItemsPicker({ initial }: { initial: string[] }) {
   const [selected, setSelected] = useState<string[]>(initial);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
-
+  const [custom, setCustom] = useState<string | null>(null);
+  const { account } = useSession();
+  const categories = useQuery({ queryKey: shopKeys.categories, queryFn: () => categoriesList(), staleTime: 3_600_000 });
 
   const filtered = useMemo(() => (items.data ?? []).filter((i) => i.name.toLowerCase().includes(q.trim().toLowerCase())), [items.data, q]);
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -65,12 +73,7 @@ function ItemsPicker({ initial }: { initial: string[] }) {
           title={en.vendor.noMatch(q)}
           body={en.vendor.noMatchBody}
           actionLabel={en.vendor.addAsMine(q)}
-          onAction={async () => {
-            const it = await addCustomItem(q, 'kg');
-            await invalidate(vendorKeys.items);
-            setSelected((s) => [...s, it.id]);
-            setQ('');
-          }}
+          onAction={() => setCustom(q.trim())}
           secondaryLabel={en.vendor.clearSearch}
           onSecondary={() => setQ('')}
         />
@@ -86,6 +89,30 @@ function ItemsPicker({ initial }: { initial: string[] }) {
           </View>
         ))
       )}
+      {custom != null ? (
+        <CustomItemSheet
+          visible
+          initialName={custom}
+          categories={categories.data}
+          onClose={() => setCustom(null)}
+          deps={{
+            // Item photos are optional; 1 MB is the item-images bucket limit.
+            takePhoto: () => captureCompressed(1024 * 1024),
+            upload: async (uri) => {
+              const path = `${account!.user_id}/custom-${Date.now()}.jpg`;
+              await uploadImage('item-images', path, uri);
+              return path;
+            },
+            save: (input) => addCustomItem(input),
+          }}
+          onSaved={async (it) => {
+            setCustom(null);
+            await invalidate(vendorKeys.items);
+            setSelected((s) => [...s, it.id]);
+            setQ('');
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }
