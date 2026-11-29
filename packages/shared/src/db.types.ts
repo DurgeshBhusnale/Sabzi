@@ -1439,6 +1439,9 @@ isOneToOne: false
 "vendor_left":
 { Args: { "p_client_id"?: string,"p_gate_id": string }; Returns: Json
                            },
+"vendor_month_report":
+{ Args: { "p_month": string }; Returns: Json
+                           },
 "vendor_next_visit":
 { Args: { "p_society_id": string,"p_vendor": string }; Returns: Json
                            },

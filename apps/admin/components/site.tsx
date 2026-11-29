@@ -77,6 +77,7 @@ export function SiteFooter() {
         <span className="flex gap-md">
           <Link href="/privacy" className="text-text-secondary hover:text-primary">Privacy</Link>
           <Link href="/terms" className="text-text-secondary hover:text-primary">Terms</Link>
+          <Link href="/vendor/login" className="text-text-secondary hover:text-primary">Vendor login</Link>
           <Link href="/login" className="text-text-secondary hover:text-primary">Team login</Link>
         </span>
       </div>

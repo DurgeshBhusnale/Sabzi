@@ -19,7 +19,8 @@
     "./geo": "./src/geo.ts",
     "./orders": "./src/orders.ts",
     "./visits": "./src/visits.ts",
-    "./catalogue": "./src/catalogue.ts"
+    "./catalogue": "./src/catalogue.ts",
+    "./vendorOrders": "./src/vendorOrders.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

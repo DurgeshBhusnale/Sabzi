@@ -8,7 +8,7 @@ For the owner. Do these in order. Nothing here needs code changes unless noted.
 - [ ] Create a Supabase project in **Mumbai (ap-south-1)**, plan with PITR backups if possible.
 - [ ] `npx supabase link --project-ref <ref>` then `npx supabase db push` (applies `supabase/migrations`). Do **not** run `seed.sql` on production; on staging only if you want sample data.
 - [ ] Auth → Providers → **Google**: enable, paste the Google OAuth client id and secret (see section 2). Email: enable — it is both the admin login and the **email-code sign-in/sign-up** for buyers and vendors. **Phone: leave disabled for now** (no DLT yet). Auth → MFA: enable TOTP.
-- [ ] Auth → URL Configuration → Site URL: your testing subdomain (e.g. `https://pheri.anchorlit.in`); Redirect URLs: add `pheri://auth/callback` (and `exp+pheri://auth/callback` for development builds).
+- [ ] Auth → URL Configuration → Site URL: your testing subdomain (e.g. `https://pheri.anchorlit.in`); Redirect URLs: add `pheri://auth/callback` (and `exp+pheri://auth/callback` for development builds), and **`https://pheri.anchorlit.in/vendor/auth/callback`** for Google sign-in on the vendor web portal (add the main domain's too at launch).
 - [ ] *(Later, with phone OTP)* Auth → Hooks → **Send SMS hook** → HTTPS → `https://<ref>.supabase.co/functions/v1/send-sms-hook`; copy the generated secret.
 - [ ] Deploy functions: `npx supabase functions deploy send-sms-hook otp-verify notify admin-invite`.
 - [ ] Function secrets (`npx supabase secrets set …`): `NOTIFY_SECRET` (random 32+ chars), optional `EXPO_ACCESS_TOKEN`. *(Later, with phone OTP: `SEND_SMS_HOOK_SECRET`, `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`.)*
