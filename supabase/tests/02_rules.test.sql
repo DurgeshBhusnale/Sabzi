@@ -23,7 +23,7 @@ grant usage on schema tests to anon, authenticated;
 grant execute on all functions in schema tests to anon, authenticated;
 
 
-select plan(42);
+select plan(38);
 
 \set ramesh '''10000000-0000-4000-8000-000000000001'''
 \set sunita '''10000000-0000-4000-8000-000000000002'''
@@ -106,12 +106,6 @@ select throws_ok($$ insert into reviews (vendor_id, buyer_id, stars) values ('10
 update reviews set updated_at = now() - interval '8 days' where buyer_id = :priya and vendor_id = :imran;
 select tests.login(:priya);
 select lives_ok($$ select submit_review('10000000-0000-4000-8000-000000000003', 5, '{}', null) $$, 'review editable after 7 days');
-
--- ================= requests: max 5 open per vendor (BUY-7)
-select lives_ok($$ select create_request('10000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000015', null, '250 g', null) $$, '3rd open request');
-select lives_ok($$ select create_request('10000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', null, 'Kokum', null, null) $$, '4th open request');
-select lives_ok($$ select create_request('10000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000016', null, '1 kg', null) $$, '5th open request');
-select throws_ok($$ select create_request('10000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000017', null, null, null) $$, 'P0001', 'request_limit', '6th open request blocked');
 
 -- ================= role set once
 select throws_ok($$ select set_role('vendor') $$, 'P0001', 'role_locked', 'buyer cannot switch to vendor');

@@ -6,7 +6,7 @@ export * from './status.ts';
 export * from './schemas.ts';
 export type { Database, Json, Tables, TablesInsert, TablesUpdate, Enums } from './db.types.ts';
 export * from './notifications.ts';
-export * from './requests.ts';
+export * from './visits.ts';
 export * from './stops.ts';
 export * from './produce.ts';
 export * from './orders.ts';

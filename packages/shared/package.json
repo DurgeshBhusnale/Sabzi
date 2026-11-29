@@ -15,10 +15,10 @@
     "./db.types": "./src/db.types.ts",
     "./stops": "./src/stops.ts",
     "./notifications": "./src/notifications.ts",
-    "./requests": "./src/requests.ts",
     "./status": "./src/status.ts",
     "./geo": "./src/geo.ts",
-    "./orders": "./src/orders.ts"
+    "./orders": "./src/orders.ts",
+    "./visits": "./src/visits.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

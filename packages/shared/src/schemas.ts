@@ -83,20 +83,6 @@ export const reviewReplySchema = z.object({
   text: z.string().trim().min(1).max(LIMITS.reviewMaxChars),
 });
 
-export const requestSchema = z
-  .object({
-    vendor_id: uuidSchema,
-    society_id: uuidSchema,
-    item_id: uuidSchema.nullable().optional(),
-    free_text: z.string().trim().min(2).max(40).nullable().optional(),
-    qty: z.string().trim().max(20).nullable().optional(),
-    note: z.string().trim().max(140).nullable().optional(),
-  })
-  .refine((v) => Boolean(v.item_id) !== Boolean(v.free_text), {
-    message: 'Choose an item or type one',
-    path: ['item_id'],
-  });
-export type RequestInput = z.infer<typeof requestSchema>;
 
 export const reportSchema = z.object({
   vendor_id: uuidSchema,

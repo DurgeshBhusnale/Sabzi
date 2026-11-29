@@ -1,7 +1,7 @@
 import { APP_NAME } from './constants.ts';
 import { formatPriceCompact, isQuietHours } from './format.ts';
 import type { PriceUnit } from './constants.ts';
-import { slotPhrase, type MissReason } from './requests.ts';
+import { slotPhrase, type MissReason } from './visits.ts';
 
 /** Push copy from DESIGN_BRIEF §9.1. Shared by edge functions (Deno) and the app (in-app list). */
 export type Message = { title: string; body: string };
@@ -46,43 +46,9 @@ export function notComingMessage(vendor: string, society: string): Message {
   return { title: `${firstName(vendor)} isn't coming to ${shortSociety(society)} today`, body: "We'll tell you when he's back" };
 }
 
-export type ReplyStatus = 'will_bring' | 'cant_bring' | 'vendor_cancelled' | 'not_delivered';
-export type ReplyInput = { item: string; qty: string | null; status: ReplyStatus; price?: number | null; unit?: PriceUnit | null; slot_start?: string | null; missed_reason?: MissReason | null };
-
 /** Owner review 2026-11-21: the society a buyer asked for is now on the app. */
 export function societyAddedMessage(society: string): Message {
   return { title: `${society} is now on ${APP_NAME}`, body: 'Tap to pick your society and see which vendors come to your gate.' };
-}
-
-/** Request flow v2: the vendor accepted with a price (buyer must confirm), denied, or backed out after confirming. */
-export function requestReplyMessage(vendor: string, r: ReplyInput, now: Date = new Date()): Message {
-  const who = firstName(vendor);
-  const item = lower(r.item);
-  const when = r.slot_start ? slotPhrase(r.slot_start, now) : 'tomorrow';
-  if (r.status === 'will_bring') {
-    const price = r.price != null ? `About ${formatPriceCompact(Number(r.price), r.unit ?? 'kg')}` : 'He can bring it';
-    return { title: `${who} accepted your request for ${item}`, body: `${price} for ${when}. Tap to confirm your order.` };
-  }
-  if (r.status === 'not_delivered') {
-    const why =
-      r.missed_reason === 'buyer_not_there' ? `${who} says no one was at the gate ${when}.`
-      : r.missed_reason === 'vendor_unavailable' ? `${who} couldn't get it ${when}.`
-      : 'Tap to see what happened.';
-    return { title: `Sorry, ${who} couldn't hand over your ${item}`, body: why };
-  }
-  if (r.status === 'vendor_cancelled') {
-    return { title: `Sorry, ${who} can't bring ${item} after all`, body: `Your order for ${when} is cancelled.` };
-  }
-  return { title: `Sorry, ${who} can't bring ${item}`, body: `Your request${r.qty ? ` for ${r.qty}` : ''} for ${when} wasn't accepted.` };
-}
-
-export function vendorRequestsMessage(groups: { name: string; count: number }[]): Message {
-  const total = groups.reduce((n, g) => n + g.count, 0);
-  const sorted = [...groups].sort((a, b) => b.count - a.count);
-  return {
-    title: `${total} ${total === 1 ? 'request needs' : 'requests need'} your reply`,
-    body: sorted.slice(0, 3).map((g) => `${plainItem(g.name)} ×${g.count}`).join(', ') + (sorted.length > 3 ? ` + ${sorted.length - 3} more` : ''),
-  };
 }
 
 export function vendorRatingMessage(stars: number, society: string | null, text: string | null, tagLabels: string[]): Message {
@@ -163,8 +129,6 @@ export type NotifKind =
   | 'leaving_soon'
   | 'deal'
   | 'not_coming'
-  | 'request_reply'
-  | 'vendor_new_requests'
   | 'vendor_new_rating'
   | 'society_added'
   | 'order_update'
@@ -174,7 +138,7 @@ export type NotifKind =
 
 /**
  * NOT-3: evening deals and new-rating alerts are not pushed between 21:00 and 06:00 IST.
- * Arrivals, orders and everything in the request flow are transactional — a buyer must hear the vendor's reply
+ * Arrivals and order updates are transactional — a buyer must hear the vendor's reply
  * the same night to act on it before the slot cutoff — so they are always pushed (DECISIONS 2026-11-21).
  */
 export function pushAllowedNow(kind: NotifKind, now: Date = new Date()): boolean {

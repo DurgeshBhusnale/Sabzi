@@ -1,5 +1,5 @@
 import type { PriceUnit } from './constants.ts';
-import type { MissReason } from './requests.ts';
+import type { MissReason } from './visits.ts';
 
 /**
  * Buyer shop revamp (docs/superpowers/specs/2026-11-29-buyer-shop-revamp-design.md):

@@ -123,35 +123,6 @@ Deno.test('leaving soon and not coming copy', async () => {
   assertEquals(notComing.sent[0]![0]!.body, "We'll tell you when he's back");
 });
 
-Deno.test('request reply respects notify_requests and replies pref', async () => {
-  const ctx = (rec: Recipient): Context => ({
-    request: { id: 'q1', status: 'will_bring', qty: '500 g', item: 'Drumsticks', price: 40, unit: 'kg', slot_start: '2026-11-06T02:30:00Z' },
-    vendor: { id: 'v1', display_name: 'Ramesh Sabzi', verified: true },
-    recipients: [rec],
-  });
-  const on = deps(ctx(r('priya')), { now: () => new Date('2026-11-05T11:00:00Z') });
-  await handleNotify(req({ kind: 'request_reply', ref: 'q1' }), on.d);
-  assertEquals(on.sent[0]![0]!.title, 'Ramesh accepted your request for drumsticks');
-  assertEquals(on.sent[0]![0]!.body, 'About ₹40/kg for tomorrow morning. Tap to confirm your order.');
-  const off = deps(ctx(r('priya', { prefs: { replies: false } })));
-  await handleNotify(req({ kind: 'request_reply', ref: 'q1' }), off.d);
-  assertEquals(off.inserted.length, 0);
-});
-
-Deno.test('request reply is pushed during quiet hours, high priority, heads-up channel', async () => {
-  const ctx: Context = {
-    request: { id: 'q1', status: 'will_bring', qty: '500 g', item: 'Drumsticks' },
-    vendor: { id: 'v1', display_name: 'Ramesh Sabzi', verified: true },
-    recipients: [r('priya')],
-  };
-  const night = deps(ctx, { now: () => new Date('2026-11-05T17:00:00Z') }); // 22:30 IST
-  const res = await handleNotify(req({ kind: 'request_reply', ref: 'q1' }), night.d);
-  assertEquals((await res.json()).quiet, undefined);
-  assertEquals(night.sent.flat().length, 1);
-  assertEquals(night.sent[0]![0]!.priority, 'high');
-  assertEquals(night.sent[0]![0]!.channelId, 'alerts');
-});
-
 Deno.test('every push is high priority (Doze holds normal ones when the app is closed)', async () => {
   const deal: Context = {
     deal: { id: 'd1' },
@@ -168,11 +139,7 @@ Deno.test('every push is high priority (Doze holds normal ones when the app is c
   assertEquals(arrival.sent[0]![0]!.channelId, 'arrivals');
 });
 
-Deno.test('vendor digest and rating copy', async () => {
-  const digest = deps({ vendor: { id: 'v1', display_name: 'Ramesh Sabzi', verified: true }, groups: [{ name: 'Drumsticks', count: 3 }, { name: 'Broccoli', count: 2 }, { name: 'Baby corn', count: 1 }], recipients: [r('v1')] }, { now: () => new Date('2026-11-05T10:30:00Z') });
-  await handleNotify(req({ kind: 'vendor_requests', ref: 'v1' }), digest.d);
-  assertEquals(digest.sent[0]![0]!.title, '6 requests need your reply');
-  assertEquals(digest.sent[0]![0]!.body, 'Drumsticks ×3, Broccoli ×2, Baby corn ×1');
+Deno.test('rating copy', async () => {
   const rating = deps({ vendor: { id: 'v1', display_name: 'Ramesh Sabzi', verified: true }, review: { id: 'rv', stars: 5, tags: [], text: 'Always fresh, correct weight', society: 'Green Park Residency' }, recipients: [r('v1')] }, { now: () => new Date('2026-11-05T10:30:00Z') });
   await handleNotify(req({ kind: 'rating', ref: 'rv' }), rating.d);
   assertEquals(rating.sent[0]![0]!.title, 'New 5★ rating from Green Park');

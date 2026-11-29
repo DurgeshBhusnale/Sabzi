@@ -9,17 +9,15 @@ import {
   pushAllowedNow,
   vendorNewOrdersMessage,
   vendorOrderUpdateMessage,
-  requestReplyMessage,
   societyAddedMessage,
   vendorRatingMessage,
-  vendorRequestsMessage,
   type Message,
   type MsgItem,
   type NotifKind,
   type OrderMsgStatus,
   type VendorOrderEvent,
 } from '@sabzi/shared/notifications.ts';
-import { LIMITS, REVIEW_TAG_LABELS, type PriceUnit, type ReviewTag } from '@sabzi/shared/constants.ts';
+import { LIMITS, REVIEW_TAG_LABELS, type ReviewTag } from '@sabzi/shared/constants.ts';
 import { json, safeEqual, type Env } from '../_shared/http.ts';
 
 export type Recipient = {
@@ -42,7 +40,6 @@ type Menu = { stock_photo_path: string | null; items: MsgItem[] } | null;
 export type Context = {
   event?: { id: string; type: 'arrived' | 'leaving_soon' | 'not_going'; created_at: string };
   deal?: { id: string };
-  request?: { id: string; status: 'will_bring' | 'cant_bring' | 'vendor_cancelled' | 'not_delivered'; qty: string | null; item: string; price?: number | null; unit?: PriceUnit | null; slot_start?: string | null; missed_reason?: 'buyer_not_there' | 'vendor_unavailable' | 'other' | null };
   review?: { id: string; stars: number; tags: string[]; text: string | null; society: string | null };
   order?: {
     id: string;
@@ -61,7 +58,6 @@ export type Context = {
   gate?: { id: string; name: string };
   society?: { id: string; name: string };
   menu?: Menu;
-  groups?: { name: string; count: number }[];
   recipients: Recipient[];
 };
 
@@ -120,12 +116,6 @@ export function selectRecipients(kind: NotifKind, recipients: Recipient[]): Reci
       case 'deal':
         ok = r.notify_deals !== false && pref(r, 'deals');
         break;
-      case 'request_reply':
-        ok = r.notify_requests !== false && pref(r, 'replies');
-        break;
-      case 'vendor_new_requests':
-        ok = pref(r, 'vendor_requests');
-        break;
       case 'vendor_new_rating':
         ok = pref(r, 'vendor_ratings');
         break;
@@ -151,10 +141,6 @@ export function buildMessage(kind: NotifKind, c: Context, now: Date = new Date()
       return notComingMessage(vendor, c.society!.name);
     case 'deal':
       return dealMessage(vendor, items);
-    case 'request_reply':
-      return requestReplyMessage(vendor, c.request!, now);
-    case 'vendor_new_requests':
-      return vendorRequestsMessage(c.groups ?? []);
     case 'society_added':
       return societyAddedMessage(c.society!.name);
     case 'vendor_new_rating':
@@ -176,9 +162,7 @@ const ORDER_UPDATE_STATUSES = new Set(['confirmed', 'price_changed', 'rejected',
 function kindFor(input: string, c: Context): NotifKind | null {
   if (input === 'stop_event') return c.event?.type === 'arrived' ? 'arrival' : c.event?.type === 'leaving_soon' ? 'leaving_soon' : c.event?.type === 'not_going' ? 'not_coming' : null;
   if (input === 'deal') return 'deal';
-  if (input === 'request_reply') return 'request_reply';
   if (input === 'rating') return 'vendor_new_rating';
-  if (input === 'vendor_requests') return 'vendor_new_requests';
   if (input === 'society_added') return 'society_added';
   if (input === 'order') return c.order && ORDER_UPDATE_STATUSES.has(c.order.status) ? 'order_update' : null;
   if (input.startsWith('vendor_order_')) return c.order ? 'vendor_order_update' : null;
@@ -246,7 +230,6 @@ async function deliver(kind: NotifKind, recipients: Recipient[], ctx: Context, d
   if (ctx.society) payloadBase.society_id = ctx.society.id;
   if (ctx.event) payloadBase.event_id = ctx.event.id;
   if (ctx.deal) payloadBase.deal_id = ctx.deal.id;
-  if (ctx.request) payloadBase.request_id = ctx.request.id;
   if (ctx.order) payloadBase.order_id = ctx.order.id;
   const payloadFor = (r: Recipient) => {
     const m = msgFor(r);

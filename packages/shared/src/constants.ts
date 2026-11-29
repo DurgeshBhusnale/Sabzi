@@ -39,8 +39,6 @@ export const LIMITS = {
   ratingFollowDays: 3,
   /** Rating editable after 7 days — BUY-6 */
   ratingEditDays: 7,
-  /** Max open requests per buyer per vendor — BUY-7 */
-  openRequestsPerVendor: 5,
   /** Review text limit — BUY-6 */
   reviewMaxChars: 300,
   priceMin: 1,
@@ -62,11 +60,9 @@ export const LIMITS = {
   otpMaxFailures: 5,
   otpBlockMinutes: 60,
   stockPhotoMaxBytes: 300 * 1024,
-  /** Vendor requests tab opens at 16:00 IST — VEN-10 */
-  requestsVisibleFromHourIst: 16,
   /** Evening deals strip on buyer home after 17:00 IST — B-03 */
   eveningDealsFromHourIst: 17,
-  /** Quiet hours for evening deals and rating alerts (not request replies) — NOT-3 */
+  /** Quiet hours for evening deals and rating alerts (not order updates) — NOT-3 */
   quietHoursStartIst: 21,
   quietHoursEndIst: 6,
   /** Ask the vendor before sending an arrival queued for more than 30 minutes */
@@ -118,7 +114,6 @@ export const PILOT_AREA_LABELS: Record<PilotArea, string> = {
   sus_pashan: 'Sus–Pashan',
 };
 
-export const REQUEST_QTY_CHIPS = ['250 g', '500 g', '1 kg', '2 kg'] as const;
 
 /** Unambiguous alphabet for vendor QR codes (no 0/O, 1/I/L) */
 export const VENDOR_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -134,8 +129,6 @@ export const ANALYTICS_EVENTS = [
   'alert_opened',
   'vendor_page_viewed',
   'review_submitted',
-  'request_created',
-  'request_answered',
   'order_placed',
   'order_answered',
   'order_cancelled',

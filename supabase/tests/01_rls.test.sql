@@ -22,7 +22,7 @@ end $$;
 grant usage on schema tests to anon, authenticated;
 grant execute on all functions in schema tests to anon, authenticated;
 
-select plan(88);
+select plan(83);
 
 -- ids
 \set ramesh '''10000000-0000-4000-8000-000000000001'''
@@ -175,17 +175,8 @@ select tests.login(:priya);
 select is((select count(*)::int from review_flags), 0, 'buyer cannot read review flags');
 select tests.logout();
 
--- ================= requests
-select tests.login(:priya);
-select is((select count(*)::int from requests), 2, 'buyer reads own requests');
-select tests.login(:ramesh);
-select is((select count(*)::int from requests), 0, 'vendor cannot read request base rows');
-select is((select count(*)::int from v_vendor_requests), 4, 'vendor reads requests addressed to him');
-select is((select string_agg(distinct buyer_first_name, ',' order by buyer_first_name) from v_vendor_requests), 'Arjun,Priya', 'vendor sees first names only');
-select hasnt_column('public', 'v_vendor_requests', 'buyer_id', 'vendor request view has no buyer id');
-select tests.login(:sunita);
-select is((select count(*)::int from v_vendor_requests), 0, 'vendor cannot see another vendor''s requests');
-select tests.logout();
+-- ================= requests (retired 2026-11-29; orders are covered in 20_orders)
+select hasnt_table('public', 'requests', 'the request table is gone');
 
 -- ================= reports
 select tests.login(:priya);
