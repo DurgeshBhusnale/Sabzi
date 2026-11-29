@@ -1,6 +1,6 @@
 import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Camera, CircleCheck, ClipboardList, PackageX, Tag } from 'lucide-react-native';
-import { greetingFor, formatIstTime, istHour, IST_OFFSET_MINUTES, SUPPORT_PHONE } from '@sabzi/shared';
+import { greetingFor, formatIstTime, istHour, IST_OFFSET_MINUTES, SUPPORT_PHONE, toIstDate } from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Banner, Button, Card, Eyebrow, ForestHero, Icon, Section, Sections, SheetBody, Skeleton, SkeletonBlock, StopRow, Text, type LucideIcon } from '../../ui';
 import { allStopsDone, currentStop, stopPhase, type TodayStop } from './arrival';
@@ -169,6 +169,9 @@ export function TodayView({
       <SheetBody>
         <Sections>
           {!verified ? <Banner kind="info" message={en.vendor.notVerifiedBanner} actionLabel={en.vendor.call} onAction={() => Linking.openURL(`tel:${SUPPORT_PHONE}`)} testID="not-verified" /> : null}
+          {vendor?.orders_paused_on && vendor.orders_paused_on === toIstDate(now) ? (
+            <Banner kind="pending" message={en.vendorItems.pausedBanner} actionLabel={actions.onOrders ? en.vendorItems.resume : undefined} onAction={actions.onOrders} testID="orders-paused" />
+          ) : null}
 
           {/* UX-31: one next-action card */}
           <View style={{ gap: t.spacing.xs }}>

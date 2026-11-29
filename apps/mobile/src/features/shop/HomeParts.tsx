@@ -189,13 +189,14 @@ export function VendorRailCard({ v, categories, onOpen, now }: { v: VendorRail; 
             {`${rating} · ${visit.text}`}
           </Text>
           {cats ? <Text variant="caption" weight="400" color="textSecondary" numberOfLines={1}>{cats}</Text> : null}
+          {v.orders_paused ? <Text variant="caption" color="dealAmberText" testID={`paused-${v.vendor_id}`}>{en.shop.ordersPausedShort}</Text> : null}
         </View>
         <Icon icon={ChevronRight} size={20} color="textSecondary" />
       </Pressable>
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.sm }} testID={`rail-${v.vendor_id}`}>
           {items.map((i) => (
-            <ProductCard key={i.item_id} item={i} vendor={ref} width={RAIL_CARD} showVendor={false} round />
+            <ProductCard key={i.item_id} item={i} vendor={ref} width={RAIL_CARD} showVendor={false} disabled={!!v.orders_paused} round />
           ))}
         </ScrollView>
       ) : (

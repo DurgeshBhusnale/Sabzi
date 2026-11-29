@@ -59,6 +59,11 @@ export function StoreView({
     const term = q.trim().toLowerCase();
     return allItems.filter((i) => (!cat || i.category_id === cat) && (!term || i.name.toLowerCase().includes(term)));
   }, [allItems, q, cat]);
+  // Vendor catalogue: daily items (today's or the last menu) and his own products at standing prices.
+  const daily = useMemo(() => allItems.filter((i) => i.kind !== 'own'), [allItems]);
+  const own = useMemo(() => allItems.filter((i) => i.kind === 'own'), [allItems]);
+  const dailyShown = items.filter((i) => i.kind !== 'own');
+  const ownShown = items.filter((i) => i.kind === 'own');
   const pad = { paddingHorizontal: t.spacing.screen };
   const bar = topBar ? <View style={[styles.topBar, { paddingHorizontal: t.spacing.md, paddingTop: t.spacing.xs }]}>{topBar}</View> : null;
 
@@ -99,6 +104,7 @@ export function StoreView({
   const visit = nextVisitLine({ today: page.today, next_visit: page.next_visit }, now);
   const avg = Number(v.avg_rating);
   const storeCats = categories.filter((c) => allItems.some((i) => i.category_id === c.id));
+  const canOrder = page.serves_society && !page.orders_paused;
   const ref = { vendor_id: v.id, display_name: v.display_name, avg_rating: v.avg_rating, rating_count: v.rating_count, delivery_available: v.delivery_available };
 
   return (
@@ -159,6 +165,13 @@ export function StoreView({
           </View>
         </View>
 
+        {page.serves_society && page.orders_paused ? (
+          <View testID="orders-paused" style={{ backgroundColor: t.colors.dealAmberTint, borderRadius: t.radius.button, padding: t.spacing.md, gap: t.spacing.xxs }}>
+            <Text variant="label" color="dealAmberText">{en.shop.ordersPausedTitle(first)}</Text>
+            <Text variant="caption" weight="400" color="dealAmberText">{en.shop.ordersPausedBody}</Text>
+          </View>
+        ) : null}
+
         {!page.serves_society ? (
           <View testID="not-serving" style={{ backgroundColor: t.colors.dealAmberTint, borderRadius: t.radius.button, padding: t.spacing.md, gap: t.spacing.xxs }}>
             <Text variant="label" color="dealAmberText">{en.shop.notServingTitle(societyName ?? '')}</Text>
@@ -183,17 +196,36 @@ export function StoreView({
                 ))}
               </View>
             ) : null}
-            <View style={{ gap: 2 }}>
-              <Text variant="sectionTitle" accessibilityRole="header">{en.shop.todaysMenu(allItems.length)}</Text>
-              <Text variant="caption" weight="400" color={menu.is_today ? 'textSecondary' : 'dealAmberText'} testID="menu-meta">
-                {menu.is_today ? en.shop.updatedAt(formatIstTime(menu.updated_at)) : `${en.shop.pricesFrom(menuWeekday(menu.date))} · ${en.shop.updatedAt(formatIstTime(menu.updated_at))}`}
-              </Text>
-            </View>
-            {items.length ? (
-              <ProductGrid testID="store-grid" items={items} width={w} vendorOf={() => ref} showVendor={false} disabled={!page.serves_society} />
-            ) : (
-              <Text variant="bodySmall" color="textSecondary" testID="no-items-match">{en.shop.noItemsMatch}</Text>
-            )}
+            {daily.length ? (
+              <View style={{ gap: t.spacing.sm }} testID="daily-section">
+                <View style={{ gap: 2 }}>
+                  <Text variant="sectionTitle" accessibilityRole="header">{en.shop.todaysMenu(daily.length)}</Text>
+                  {menu.updated_at ? (
+                    <Text variant="caption" weight="400" color={menu.is_today ? 'textSecondary' : 'dealAmberText'} testID="menu-meta">
+                      {menu.is_today || !menu.date ? en.shop.updatedAt(formatIstTime(menu.updated_at)) : `${en.shop.pricesFrom(menuWeekday(menu.date))} · ${en.shop.updatedAt(formatIstTime(menu.updated_at))}`}
+                    </Text>
+                  ) : null}
+                </View>
+                {dailyShown.length ? (
+                  <ProductGrid testID="store-grid" items={dailyShown} width={w} vendorOf={() => ref} showVendor={false} disabled={!canOrder} />
+                ) : (
+                  <Text variant="bodySmall" color="textSecondary" testID="no-items-match">{en.shop.noItemsMatch}</Text>
+                )}
+              </View>
+            ) : null}
+            {own.length ? (
+              <View style={{ gap: t.spacing.sm }} testID="own-section">
+                <View style={{ gap: 2 }}>
+                  <Text variant="sectionTitle" accessibilityRole="header">{en.shop.ownProducts(first, own.length)}</Text>
+                  <Text variant="caption" weight="400" color="textSecondary">{en.shop.ownProductsSub}</Text>
+                </View>
+                {ownShown.length ? (
+                  <ProductGrid testID="store-own-grid" items={ownShown} width={w} vendorOf={() => ref} showVendor={false} disabled={!canOrder} />
+                ) : (
+                  <Text variant="bodySmall" color="textSecondary" testID="no-own-match">{en.shop.noItemsMatch}</Text>
+                )}
+              </View>
+            ) : null}
           </View>
         )}
 

@@ -142,3 +142,22 @@ export function skipAllWarning(orders: VendorOrder[] | undefined, stopIds: strin
   const n = stopIds.reduce((sum, id) => sum + openOrdersForStop(orders ?? [], id, date), 0);
   return n ? en.vendorOrders.skipWarnRemaining(n) : null;
 }
+
+// ---------------------------------------------------------------- Past orders (vendor catalogue, 2026-11-29)
+export type PastDay = { date: string; orders: VendorOrder[]; delivered: number; total: number };
+
+const PAST_FINAL = new Set(['delivered', 'not_delivered', 'rejected', 'cancelled', 'expired']);
+
+/** Orders whose visit is before today, or that are closed: newest day first. Totals count delivered orders only. */
+export function pastDays(orders: VendorOrder[], today: string = toIstDate()): PastDay[] {
+  const past = orders.filter((o) => o.slot_date < today || (o.slot_date === today && PAST_FINAL.has(o.status)));
+  const days = new Map<string, VendorOrder[]>();
+  for (const o of past) days.set(o.slot_date, [...(days.get(o.slot_date) ?? []), o]);
+  return [...days.entries()]
+    .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+    .map(([date, os]) => {
+      const sorted = [...os].sort((a, b) => (a.slot_start < b.slot_start ? 1 : -1));
+      const done = sorted.filter((o) => o.status === 'delivered');
+      return { date, orders: sorted, delivered: done.length, total: done.reduce((n, o) => n + Number(o.final_amount ?? o.total), 0) };
+    });
+}

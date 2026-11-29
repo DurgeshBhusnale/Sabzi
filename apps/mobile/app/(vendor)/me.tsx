@@ -54,7 +54,7 @@ export default function VendorMe() {
       <Card>
         <LinkRow icon={Star} label={en.vendor.myReviews} onPress={() => router.push('/vendor/reviews')} />
         <LinkRow icon={Store} label={en.vendor.businessDetails} onPress={() => router.push('/vendor-setup/details')} />
-        <LinkRow icon={ListChecks} label={en.vendor.usualItems} onPress={() => router.push('/vendor-setup/items')} />
+        <LinkRow icon={ListChecks} label={en.vendorItems.meLink} onPress={() => router.push('/vendor/items')} testID="me-items" />
         <LinkRow icon={UserRound} label={en.vendor.profileLink} onPress={() => router.push('/account/profile')} testID="me-profile" />
         <LinkRow icon={Settings} label={en.profile.settings} onPress={() => router.push('/account/settings')} last />
       </Card>

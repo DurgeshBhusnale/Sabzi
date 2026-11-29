@@ -2,12 +2,14 @@ import { APP_NAME, LIMITS } from '@sabzi/shared';
 import { shopText } from './shop';
 import { accountText } from './account';
 import { vendorOrdersText } from './vendorOrders';
+import { vendorItemErrors, vendorItemsText } from './vendorItems';
 
 /** All user-facing strings. Short, friendly Indian English (design brief §2.8). */
 export const en = {
   shop: shopText,
   account: accountText,
   vendorOrders: vendorOrdersText,
+  vendorItems: vendorItemsText,
   splash: {
     tagline: 'Know when your sabziwala arrives',
     slow: 'Getting fresh things ready…',
@@ -271,7 +273,7 @@ export const en = {
     pickOne: 'Pick at least 1 item',
     noMatch: (q: string) => `No match for '${q}'`,
     noMatchBody: 'Add it as your own item. Our team checks new items within a day.',
-    addAsMine: (q: string) => `Add "${q}" as my item`,
+    addAsMine: (q: string) => `Add "${q}" as my product`,
     clearSearch: 'Clear search',
     pendingTitle: 'Our team will call you within 1 day to verify',
     pendingSteps: [`A ${APP_NAME} team member calls you`, 'They visit your tempo once', 'Buyers can find and follow you'],
@@ -421,7 +423,7 @@ export const en = {
     myQr: 'My QR',
     myReviews: 'My reviews',
     businessDetails: 'Business details',
-    usualItems: 'Usual items',
+    usualItems: 'My items',
     qrTitle: 'My QR',
     saveImage: 'Save image',
     askSticker: 'Ask the team for a printed sticker',
@@ -757,5 +759,6 @@ export const en = {
     already_left: "You've already left this stop.",
     already_sent: 'Already sent.',
     not_arrived: 'Tap “I’ve arrived” first.',
+    ...vendorItemErrors,
   },
 } as const;

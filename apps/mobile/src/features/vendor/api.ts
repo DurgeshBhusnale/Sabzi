@@ -1,4 +1,4 @@
-import { addDays, catalogItemSchema, toIstDate, type CatalogItemInput, type PriceUnit, type VendorProfileInput } from '@sabzi/shared';
+import { addDays, productSchema, toIstDate, type PriceUnit, type ProductInput, type VendorItem, type VendorProfileInput } from '@sabzi/shared';
 import { getSupabase, type Client } from '../../lib/supabase';
 import { raise } from '../../lib/errors';
 import { newClientId } from '../../lib/ids';
@@ -21,6 +21,8 @@ export type MyVendor = {
   status_reason: string | null;
   verified_seen_at: string | null;
   code: string;
+  /** IST date on which the vendor switched "Not taking orders today" on (only today counts). */
+  orders_paused_on?: string | null;
 };
 
 export async function getMyVendor(c: Client = getSupabase()): Promise<MyVendor | null> {
@@ -55,55 +57,84 @@ export type Item = { id: string; name: string; default_unit: PriceUnit; approved
 
 const ITEM_COLUMNS = 'id, name, default_unit, approved, image_path, category_id';
 
+/** V-02 picker: Pheri's list only (own products live in My items). */
 export async function listItems(c: Client = getSupabase()): Promise<Item[]> {
-  const { data, error } = await c.from('items').select(ITEM_COLUMNS).order('name');
+  const { data, error } = await c.from('items').select(ITEM_COLUMNS).eq('is_custom', false).is('archived_at', null).order('name');
   if (error) raise(error);
   return (data ?? []) as Item[];
 }
 
+/** Daily items only (own products are never on the daily menu), with their default price. */
 export async function getUsualItems(c: Client = getSupabase()): Promise<UsualItem[]> {
-  const { data, error } = await c.from('vendor_items').select('sort, items(id, name, default_unit, category_id)').order('sort');
+  const { data, error } = await c.from('vendor_items').select('sort, price, items(id, name, default_unit, category_id, is_custom)').order('sort');
   if (error) raise(error);
-  return (data ?? []).map((r) => {
-    const it = r.items as unknown as { id: string; name: string; default_unit: PriceUnit; category_id: string | null };
-    return { id: it.id, name: it.name, defaultUnit: it.default_unit, categoryId: it.category_id };
+  return (data ?? []).flatMap((r) => {
+    const it = r.items as unknown as { id: string; name: string; default_unit: PriceUnit; category_id: string | null; is_custom: boolean };
+    if (!it || it.is_custom) return [];
+    const price = (r as { price?: number | null }).price;
+    return [{ id: it.id, name: it.name, defaultUnit: it.default_unit, categoryId: it.category_id, defaultPrice: price == null ? null : Number(price) }];
   });
 }
 
-/** V-02: replace the usual items list. */
+/** V-02: replace the daily items list. The server keeps default prices and never touches own products. */
 export async function setUsualItems(ids: string[], c: Client = getSupabase()): Promise<void> {
-  const { data: u } = await c.auth.getUser();
-  const uid = u.user!.id;
-  const del = await c.from('vendor_items').delete().eq('vendor_id', uid);
-  if (del.error) raise(del.error);
-  if (ids.length === 0) return;
-  const { error } = await c.from('vendor_items').insert(ids.map((item_id, i) => ({ vendor_id: uid, item_id, sort: i + 1 })));
+  const { error } = await c.rpc('set_usual_items', { p_item_ids: ids });
   if (error) raise(error);
 }
 
-/**
- * V-02 "Add an item not listed": the team approves it into the master list later.
- * Shop revamp §7: category (required), description and an optional photo already uploaded to item-images/<uid>/.
- */
-export async function addCustomItem(input: CatalogItemInput & { image_path?: string | null }, c: Client = getSupabase()): Promise<Item> {
-  const parsed = catalogItemSchema.parse(input);
-  const { data: u } = await c.auth.getUser();
-  const { data, error } = await c
-    .from('items')
-    .insert({
-      name: parsed.name,
-      default_unit: parsed.default_unit,
-      category_id: parsed.category_id,
-      description: parsed.description ?? null,
-      image_path: input.image_path ?? null,
-      is_custom: true,
-      approved: false,
-      created_by: u.user!.id,
-    })
-    .select(ITEM_COLUMNS)
-    .single();
+// ---------------------------------------------------------------- My items (vendor catalogue)
+const num = (v: unknown) => (v == null ? null : Number(v));
+const toVendorItem = (r: VendorItem): VendorItem => ({ ...r, price: num(r.price), today_price: num(r.today_price) });
+
+export async function getMyItems(c: Client = getSupabase()): Promise<VendorItem[]> {
+  const { data, error } = await c.rpc('my_items');
   if (error) raise(error);
-  return data as Item;
+  return ((data ?? []) as VendorItem[]).map(toVendorItem);
+}
+
+/** Default price (daily item) or standing price (own product). Ownership is enforced by RLS. */
+export async function setItemPrice(itemId: string, price: number | null, c: Client = getSupabase()): Promise<void> {
+  const { error } = await c.from('vendor_items').update({ price }).eq('item_id', itemId);
+  if (error) raise(error);
+}
+
+export async function setProductPaused(itemId: string, paused: boolean, c: Client = getSupabase()): Promise<void> {
+  const { error } = await c.from('vendor_items').update({ paused }).eq('item_id', itemId);
+  if (error) raise(error);
+}
+
+export type ProductSave = ProductInput & { image_path: string | null };
+
+export async function addProduct(input: ProductSave, c: Client = getSupabase()): Promise<VendorItem> {
+  const p = productSchema.parse(input);
+  const { data, error } = await c.rpc('add_my_product', {
+    p_name: p.name, p_category_id: p.category_id, p_unit: p.default_unit, p_price: p.price,
+    p_description: p.description ?? undefined, p_image_path: input.image_path ?? undefined,
+  });
+  if (error) raise(error);
+  return toVendorItem(data as VendorItem);
+}
+
+export async function updateProduct(itemId: string, input: ProductSave, c: Client = getSupabase()): Promise<VendorItem> {
+  const p = productSchema.parse(input);
+  const { data, error } = await c.rpc('update_my_product', {
+    p_item_id: itemId, p_name: p.name, p_category_id: p.category_id, p_unit: p.default_unit, p_price: p.price,
+    p_description: p.description ?? undefined, p_image_path: input.image_path ?? undefined,
+  });
+  if (error) raise(error);
+  return toVendorItem(data as VendorItem);
+}
+
+/** 'removed' (daily item), 'deleted' or 'archived' (own product used by old menus or orders). */
+export async function removeMyItem(itemId: string, c: Client = getSupabase()): Promise<'removed' | 'deleted' | 'archived'> {
+  const { data, error } = await c.rpc('remove_my_item', { p_item_id: itemId });
+  if (error) raise(error);
+  return data as 'removed' | 'deleted' | 'archived';
+}
+
+export async function setOrdersPaused(paused: boolean, c: Client = getSupabase()): Promise<void> {
+  const { error } = await c.rpc('set_orders_paused', { p_paused: paused });
+  if (error) raise(error);
 }
 
 export type DayMenu = { id: string; date: string; publishedAt: string | null; updatedAt: string; stockPhotoPath: string | null; stockPhotoAt: string | null; lines: (MenuLine & { name: string; dealPrice: number | null })[] };
