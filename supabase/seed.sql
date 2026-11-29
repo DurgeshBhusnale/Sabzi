@@ -172,13 +172,13 @@ insert into public.menu_items (menu_id, item_id, price, unit, sort) values
   ('80000000-0000-4000-8000-000000000003', '70000000-0000-4000-8000-000000000006', 15, 'bunch', 3),
   ('80000000-0000-4000-8000-000000000003', '70000000-0000-4000-8000-000000000031', 5, 'bunch', 4);
 
--- Sunita also sells fruit and sprouts (shop categories); master items from migration 20261129000200.
+-- Sunita also sells fruit (shop categories); her sprouts are her own products (below). Sprouts left Pheri's list (20261201000200).
 insert into public.vendor_items (vendor_id, item_id, sort)
 select '10000000-0000-4000-8000-000000000002', i.id, 20 + row_number() over (order by i.name)
-  from public.items i where i.name in ('Banana', 'Papaya', 'Moong sprouts', 'Mixed sprouts') and i.approved;
+  from public.items i where i.name in ('Banana', 'Papaya') and i.approved and i.archived_at is null;
 insert into public.menu_items (menu_id, item_id, price, unit, sort)
 select '80000000-0000-4000-8000-000000000003', i.id, v.price, v.unit::public.price_unit, v.sort
-  from (values ('Banana', 6, 'piece', 5), ('Papaya', 45, 'piece', 6), ('Moong sprouts', 30, 'pack', 7), ('Mixed sprouts', 35, 'pack', 8))
+  from (values ('Banana', 6, 'piece', 5), ('Papaya', 45, 'piece', 6))
        as v(name, price, unit, sort)
   join public.items i on i.name = v.name and i.approved;
 

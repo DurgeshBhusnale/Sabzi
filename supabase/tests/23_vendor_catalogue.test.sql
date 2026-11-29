@@ -30,7 +30,7 @@ grant usage on schema tests to anon, authenticated;
 grant execute on all functions in schema tests to anon, authenticated;
 grant all on tests.ids to authenticated;
 
-select plan(66);
+select plan(71);
 \set owner '''30000000-0000-4000-8000-000000000001'''
 \set priya '''20000000-0000-4000-8000-000000000001'''
 \set meera '''20000000-0000-4000-8000-000000000003'''
@@ -51,6 +51,12 @@ select plan(66);
 insert into menu_items (menu_id, item_id, price, unit, sort) values ('80000000-0000-4000-8000-000000000001', :kantola, 60, 'kg', 99);
 select tests.login(:priya);
 select ok(not ('Kantola (spiny gourd)' = any(tests.shop_names(:ramesh))), 'a pending own product on the menu never reaches the shop');
+
+-- ---------------------------------------------------------------- sprouts left Pheri's list (owner, 2026-11-29)
+select is((select count(*)::int from items where not is_custom and archived_at is null and lower(name) in ('moong sprouts', 'mixed sprouts')), 0,
+  'Moong and Mixed sprouts are no longer on Pheri''s list');
+select is((select count(*)::int from vendor_items vi join items i on i.id = vi.item_id where i.archived_at is not null and not i.is_custom), 0,
+  'and no vendor lists them');
 
 -- ---------------------------------------------------------------- own products in the shop
 select tests.login(:meera);
@@ -114,20 +120,24 @@ select is((select count(*)::int from jsonb_array_elements(my_items()) e where e-
 select is((tests.my('Tomato')->>'price')::numeric, 40::numeric, 'the default price survives');
 select is((select count(*)::int from jsonb_array_elements(my_items()) e where e->>'kind' = 'own'), 2, 'his own products are untouched');
 
--- ---------------------------------------------------------------- not taking orders today
+-- ---------------------------------------------------------------- not taking orders today (today's visits only)
 select tests.login(:sunita);
 select lives_ok($$ select set_orders_paused(true) $$, 'vendor stops taking orders today');
 select tests.login(:meera);
-select is((shop_vendor(:sunita, :tv)->>'orders_paused')::boolean, true, 'buyers see he is not taking orders');
-select throws_ok(format($$ select place_order(%L, %L, %L, %L, 'pickup', %L) $$, :sunita, :tv, tests.slot(:sunita, :tv)->>'stop_id', tests.slot(:sunita, :tv)->>'date',
-  jsonb_build_array(jsonb_build_object('item_id', :mix, 'qty', 1))), 'P0001', 'orders_paused', 'no new orders while paused');
-select tests.login(:sunita);
-select lives_ok($$ select set_orders_paused(false) $$, 'vendor takes orders again');
-select tests.login(:meera);
+select is((shop_vendor(:sunita, :tv)->>'orders_paused')::boolean, true, 'buyers see he is not taking orders today');
+select ok(not exists (select 1 from jsonb_array_elements(order_slots(:sunita, :tv)) x where (x->>'date')::date = ist_today()),
+  'checkout offers no visit today while paused');
 select lives_ok(format($$ insert into tests.ids values ('o1', (place_order(%L, %L, %L, %L, 'pickup', %L)->>'order_id')::uuid) $$, :sunita, :tv,
   tests.slot(:sunita, :tv)->>'stop_id', tests.slot(:sunita, :tv)->>'date', jsonb_build_array(jsonb_build_object('item_id', :mix, 'qty', 2))),
-  'a buyer orders an own product');
+  'a buyer can still order an own product for a later visit');
 select is((select total from orders where id = (select v from tests.ids where k = 'o1')), 100::numeric, 'at its standing price (2 × ₹50)');
+select tests.logout();
+select throws_ok($$ insert into orders (number, buyer_id, vendor_id, society_id, stop_id, gate_name, slot_date, slot_start, slot_end, cutoff_at, fulfilment, total)
+  select 'ZZZZZZ', buyer_id, vendor_id, society_id, stop_id, gate_name, ist_today(), slot_start, slot_end, cutoff_at, fulfilment, total
+    from orders where id = (select v from tests.ids where k = 'o1') $$, 'P0001', 'orders_paused', 'no order for today''s visit can be written while paused');
+select tests.login(:sunita);
+select lives_ok($$ select set_orders_paused(false) $$, 'vendor takes orders again');
+select is((shop_vendor(:sunita, :tv)->>'orders_paused')::boolean, false, 'buyers see he takes orders again');
 
 -- ---------------------------------------------------------------- remove
 select tests.login(:sunita);
@@ -165,8 +175,9 @@ create table tests.phone as select public.user_phone('20000000-0000-4000-8000-00
 grant select on tests.phone to authenticated;
 select tests.login(:owner);
 select ok((select e->>'phone_masked' like '+91 ••••• •%' from jsonb_array_elements(admin_buyers()) e where (e->>'id')::uuid = :priya), 'buyer list shows a masked phone');
-select ok(jsonb_array_length(admin_buyer(:priya)->'addresses') >= 1 and admin_buyer(:priya)::text not like '%' || (select right(p, 10) from tests.phone) || '%',
-  'buyer page has addresses and never the full phone number');
+select ok(admin_buyers()::text not like '%' || (select right(p, 10) from tests.phone) || '%', 'the buyer list never shows a full phone number');
+select ok(jsonb_array_length(admin_buyer(:priya)->'addresses') >= 1 and admin_buyer(:priya)->'buyer'->>'phone' = (select p from tests.phone),
+  'buyer page has addresses and the full phone number for disputes (admins only)');
 select is(jsonb_array_length(admin_buyer(:meera)->'orders'), 1, 'buyer page lists her orders');
 select tests.login(:priya);
 select throws_ok($$ select admin_buyers() $$, 'P0001', 'admin_only', 'buyers cannot list buyers');

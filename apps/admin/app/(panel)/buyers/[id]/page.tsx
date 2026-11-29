@@ -13,7 +13,7 @@ import { useData } from '../../../../lib/hooks';
 import { BUYER_TABS, type BuyerTab } from '../../../../lib/people';
 
 type BuyerDetail = {
-  buyer: { id: string; name: string; deleted_at: string | null; created_at: string; phone_masked: string | null };
+  buyer: { id: string; name: string; deleted_at: string | null; created_at: string; phone_masked: string | null; phone: string | null };
   addresses: { society_id: string; society_name: string; area: string; label: AddressLabel | null; tower: string | null; flat_no: string | null; is_primary: boolean }[];
   following: { vendor_id: string; vendor_name: string; society_name: string; since: string }[];
   orders: OrderSummary[];
@@ -36,9 +36,12 @@ export default function BuyerDetailPage() {
       <div className="mb-lg grid grid-cols-3 gap-lg">
         <Card className="flex flex-col gap-xs">
           {b.deleted_at ? <Badge>{`Deleted ${formatIstRelative(b.deleted_at)}`}</Badge> : null}
-          <p><span className="text-text-secondary">Phone: </span><span className="tabular-nums">{b.phone_masked ?? '—'}</span></p>
+          <p>
+            <span className="text-text-secondary">Phone: </span>
+            {b.phone ? <a className="tabular-nums text-primary" href={`tel:${b.phone}`}>{b.phone}</a> : <span className="tabular-nums">{b.phone_masked ?? '—'}</span>}
+          </p>
           <p><span className="text-text-secondary">Joined: </span>{formatIstRelative(b.created_at)}</p>
-          <p className="text-xs text-text-muted">Buyer phone numbers stay private. Reach buyers through the vendor or the app.</p>
+          <p className="text-xs text-text-muted">For settling disputes only. Never share a buyer&apos;s number with a vendor.</p>
         </Card>
         <Card className="flex flex-col gap-xs">
           <h2 className="font-heading text-xl italic">Addresses</h2>

@@ -59,13 +59,13 @@ export const vendorItemsText = {
 
   // Not taking orders today
   takingOrders: 'Taking orders',
-  takingOrdersOn: 'Buyers can order from you.',
+  takingOrdersOn: 'Buyers can order for your visits today and later.',
   pausedOn: 'Not taking orders today',
-  pausedOnBody: 'Buyers can still see your items. Turns back on at midnight. Orders you already have stay.',
+  pausedOnBody: "No new orders for today's visits. Buyers can still order for tomorrow. Turns back on at midnight.",
   pauseConfirmTitle: 'Stop taking orders today?',
-  pauseConfirmBody: 'Buyers will not be able to place new orders until midnight. Orders you already have stay.',
+  pauseConfirmBody: "Buyers can't order for today's visits until midnight. They can still order for your later visits. Orders you already have stay.",
   pauseConfirm: 'Stop orders',
-  pausedBanner: "You're not taking orders today",
+  pausedBanner: "You're not taking orders for today's visits",
   resume: 'Take orders',
 
   // Past orders
@@ -96,5 +96,5 @@ export const vendorItemErrors = {
   item_not_found: 'This item has changed. Pull down to refresh.',
   invalid_item: 'One of these items is no longer on our list. Pull down to refresh.',
   invalid_unit: 'Pick how you sell it.',
-  orders_paused: 'This vendor is not taking orders today. Try again tomorrow.',
+  orders_paused: "This vendor isn't taking orders for today's visit. Pick a later visit.",
 } as const;

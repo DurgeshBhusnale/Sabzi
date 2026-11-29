@@ -196,7 +196,7 @@ export function VendorRailCard({ v, categories, onOpen, now }: { v: VendorRail; 
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.sm }} testID={`rail-${v.vendor_id}`}>
           {items.map((i) => (
-            <ProductCard key={i.item_id} item={i} vendor={ref} width={RAIL_CARD} showVendor={false} disabled={!!v.orders_paused} round />
+            <ProductCard key={i.item_id} item={i} vendor={ref} width={RAIL_CARD} showVendor={false} round />
           ))}
         </ScrollView>
       ) : (

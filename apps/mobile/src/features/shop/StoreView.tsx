@@ -104,7 +104,8 @@ export function StoreView({
   const visit = nextVisitLine({ today: page.today, next_visit: page.next_visit }, now);
   const avg = Number(v.avg_rating);
   const storeCats = categories.filter((c) => allItems.some((i) => i.category_id === c.id));
-  const canOrder = page.serves_society && !page.orders_paused;
+  // "Not taking orders today" blocks today's visits only; checkout offers his later visits.
+  const canOrder = page.serves_society;
   const ref = { vendor_id: v.id, display_name: v.display_name, avg_rating: v.avg_rating, rating_count: v.rating_count, delivery_available: v.delivery_available };
 
   return (

@@ -129,8 +129,9 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
   const how: Fulfilment = fulfilment === 'door' && deliveryAvailable ? 'door' : 'pickup';
   const needsFlat = how === 'door' && !address?.flat_no;
   const total = cartApi.total;
+  // Paused vendors: the server leaves today's visits out of the slots, so the buyer just picks a later one.
   const ordersPaused = !!page && page.available && !!page.orders_paused;
-  const canPlace = !!slot && !needsFlat && !otherSociety && !vendorGone && !ordersPaused && !submitting;
+  const canPlace = !!slot && !needsFlat && !otherSociety && !vendorGone && !submitting;
 
   const saveFlat = async () => {
     const parsed = doorAddressSchema.safeParse({ society_id: cart.societyId, label: address?.label ?? null, tower: tower.trim() || null, flat_no: flat });

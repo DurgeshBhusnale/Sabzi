@@ -44,8 +44,10 @@ describe('vendor page', () => {
     expect(parseAdminPrice('4.5', false).ok).toBe(false);
     expect(adminItemError('reason_required')).toBe('Please write a reason.');
   });
-  it('buyer pages never ask for a full phone number', () => {
-    const src = ['app/(panel)/buyers/page.tsx', 'app/(panel)/buyers/[id]/page.tsx'].map((f) => readFileSync(join(__dirname, '..', f), 'utf8')).join('\n');
-    expect(src).not.toMatch(/user_phone|profile_phones|tel:/);
+  it('the buyers list shows masked phones only; the buyer page shows the full number for disputes', () => {
+    const list = readFileSync(join(__dirname, '..', 'app/(panel)/buyers/page.tsx'), 'utf8');
+    const detail = readFileSync(join(__dirname, '..', 'app/(panel)/buyers/[id]/page.tsx'), 'utf8');
+    expect(list).not.toMatch(/user_phone|profile_phones|tel:|\.phone\b/);
+    expect(detail).toMatch(/href=\{`tel:\$\{b\.phone\}`\}/);
   });
 });

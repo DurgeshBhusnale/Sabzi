@@ -2,6 +2,11 @@
 
 Newest first. Short entries: date, decision, why. Do not reverse a decision without adding a new entry that explains why.
 
+## 2026-11-29 — Vendor catalogue: owner answers
+- **Sprouts leave Pheri's list.** "Moong sprouts" and "Mixed sprouts" are archived (old menus and orders keep them) and removed from every vendor's list (migration `20261201000200`). Pheri's list is vegetables and fruits; sprouts are vendors' own products.
+- **Admins see a buyer's full phone number** on the buyer page, to settle disputes. The buyers list stays masked; vendors still never see buyer numbers. This replaces the masked-only call below.
+- **"Not taking orders today" blocks today's visits only.** Checkout leaves out today's visits and the database refuses an order for today; buyers can still order for a later visit (ADD stays on, with a "No orders for today" notice). This replaces the "any visit" call below.
+
 ## 2026-11-29 — Vendor catalogue, admin vendor and buyer pages (spec `docs/superpowers/specs/2026-11-29-vendor-catalogue-admin-360-design.md`)
 - **Two kinds of item (owner).** *Daily items* are Pheri's list (vegetables and fruits), priced every day on the menu. *Own products* (sprouts, pickles…) are added once by one vendor with a standing price and stay on sale until he pauses or removes them; they never go on the daily menu, sold-out list or evening deals.
 - **"Hers only" (owner).** Approving an own product keeps it that vendor's (`is_custom` stays true); other vendors cannot list it. Names are unique on Pheri's list and per vendor among own products. `approve_item` no longer moves items to the master list.

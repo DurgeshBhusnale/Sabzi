@@ -244,13 +244,14 @@ describe('buyer store: own products and paused orders', () => {
     expect(screen.getByTestId('own-section')).toBeTruthy();
   });
 
-  it('not taking orders today: notice and ADD disabled on the store and the Home rail', async () => {
+  it('not taking orders today: notice on the store and Home rail; ADD stays on for later visits', async () => {
     const page = { ...storePage(), orders_paused: true } as ReturnType<typeof storePage>;
     await renderShop(<StoreView page={page} loading={false} error={false} societyName="Green Park Residency" categories={shopCategories} actions={storeActions()} onRetry={jest.fn()} now={NOW} />);
-    expect(screen.getByText('Ramesh is not taking orders today')).toBeTruthy();
-    expect(screen.getByTestId(`product-${ID.ramesh}-${ID.tomato}-add`).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText("Ramesh isn't taking orders for today")).toBeTruthy();
+    expect(screen.getByText('You can still order for his next visit.')).toBeTruthy();
+    expect(screen.getByTestId(`product-${ID.ramesh}-${ID.tomato}-add`).props.accessibilityState.disabled).toBe(false);
 
     await renderShop(<VendorRailCard v={rail({ orders_paused: true })} categories={shopCategories} onOpen={jest.fn()} now={NOW} />);
-    expect(screen.getByTestId(`paused-${ID.ramesh}`)).toBeTruthy();
+    expect(screen.getByTestId(`paused-${ID.ramesh}`).props.children).toBe('No orders for today');
   });
 });
