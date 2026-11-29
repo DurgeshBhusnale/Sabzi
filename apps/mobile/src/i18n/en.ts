@@ -1,7 +1,13 @@
 import { APP_NAME, LIMITS } from '@sabzi/shared';
+import { shopText } from './shop';
+import { accountText } from './account';
+import { vendorOrdersText } from './vendorOrders';
 
 /** All user-facing strings. Short, friendly Indian English (design brief §2.8). */
 export const en = {
+  shop: shopText,
+  account: accountText,
+  vendorOrders: vendorOrdersText,
   splash: {
     tagline: 'Know when your sabziwala arrives',
     slow: 'Getting fresh things ready…',
