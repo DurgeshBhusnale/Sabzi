@@ -3,9 +3,9 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '../../src/theme/ThemeProvider';
-import { Button, EmptyState, ItemTile, Screen, SkeletonBlock, Text, TextInput, TopAppBar } from '../../src/ui';
-import { useAllItems, useInvalidateVendor, useMyVendor, useUsualItems, vendorKeys } from '../../src/features/vendor/hooks';
-import { addCustomItem, setUsualItems } from '../../src/features/vendor/api';
+import { Banner, Button, EmptyState, ItemTile, Screen, SkeletonBlock, Text, TextInput, TopAppBar } from '../../src/ui';
+import { useAllItems, useInvalidateVendor, useMyItems, useMyVendor, useUsualItems, vendorKeys } from '../../src/features/vendor/hooks';
+import { addProduct, setUsualItems } from '../../src/features/vendor/api';
 import { en } from '../../src/i18n/en';
 import { CustomItemSheet } from '../../src/features/vendor/CustomItemSheet';
 import { captureCompressed } from '../../src/features/vendor/photos';
@@ -13,7 +13,7 @@ import { categoriesList, shopKeys } from '../../src/features/shop/api';
 import { uploadImage } from '../../src/lib/storage';
 import { useSession } from '../../src/features/auth/session';
 
-/** V-02: 3-column picture grid with search; custom item when nothing matches. */
+/** V-02: Pheri's list as a 3-column picture grid with search; an own product (My items) when nothing matches. */
 export default function UsualItems() {
   const usual = useUsualItems();
   if (usual.isLoading) return <Screen><SkeletonBlock kind="list" count={4} /></Screen>;
@@ -29,6 +29,9 @@ function ItemsPicker({ initial }: { initial: string[] }) {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [custom, setCustom] = useState<string | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+  const mine = useMyItems();
+  const ownCount = (mine.data ?? []).filter((i) => i.kind === 'own').length;
   const { account } = useSession();
   const categories = useQuery({ queryKey: shopKeys.categories, queryFn: () => categoriesList(), staleTime: 3_600_000 });
 
@@ -47,7 +50,8 @@ function ItemsPicker({ initial }: { initial: string[] }) {
           <Button
             size="xl"
             label={en.common.continue}
-            disabled={selected.length === 0}
+            // A vendor who sells only his own products (a sprouts seller) may continue without daily items.
+            disabled={selected.length === 0 && ownCount === 0}
             loading={busy}
             testID="items-continue"
             onPress={async () => {
@@ -66,6 +70,7 @@ function ItemsPicker({ initial }: { initial: string[] }) {
       }
     >
       <Text color="textSecondary">{en.vendor.itemsBody}</Text>
+      {added ? <Banner kind="success" message={en.vendorItems.addedProduct(added)} testID="product-added" /> : null}
       <TextInput kind="search" placeholder={en.vendor.searchItems} value={q} onChangeText={setQ} testID="item-search" />
       {q && filtered.length === 0 ? (
         <EmptyState
@@ -103,12 +108,12 @@ function ItemsPicker({ initial }: { initial: string[] }) {
               await uploadImage('item-images', path, uri);
               return path;
             },
-            save: (input) => addCustomItem(input),
+            save: (input) => addProduct(input),
           }}
-          onSaved={async (it) => {
+          onSaved={async () => {
+            setAdded(custom);
             setCustom(null);
-            await invalidate(vendorKeys.items);
-            setSelected((s) => [...s, it.id]);
+            await invalidate(vendorKeys.myItems);
             setQ('');
           }}
         />

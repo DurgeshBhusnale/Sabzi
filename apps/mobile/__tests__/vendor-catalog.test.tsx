@@ -59,11 +59,12 @@ describe('custom item: category, photo, description, unit incl. pack/box (spec Â
   });
 
   it('validation: category required, description â‰¤ 200', () => {
-    const base = { name: 'Kokum', default_unit: 'pack' as const, description: '' };
+    const base = { name: 'Kokum', default_unit: 'pack' as const, description: '', price: 40 };
     expect(validateCustomItem({ ...base, category_id: null })).toEqual({ ok: false, errors: { category_id: 'Pick a category' } });
     expect(validateCustomItem({ ...base, category_id: HERBS, description: 'x'.repeat(201) })).toEqual({ ok: false, errors: { description: 'Keep it under 200 characters' } });
     expect(validateCustomItem({ ...base, name: 'K', category_id: HERBS }).ok).toBe(false);
-    expect(validateCustomItem({ ...base, category_id: HERBS, default_unit: 'box' })).toEqual({ ok: true, data: { name: 'Kokum', default_unit: 'box', category_id: HERBS, description: null } });
+    expect(validateCustomItem({ ...base, category_id: HERBS, default_unit: 'box' })).toEqual({ ok: true, data: { name: 'Kokum', default_unit: 'box', category_id: HERBS, description: null, price: 40 } });
+    expect(validateCustomItem({ ...base, category_id: HERBS, price: null })).toEqual({ ok: false, errors: { price: 'Add a price' } });
   });
 
   it('save without a category shows the error and saves nothing', async () => {
@@ -83,11 +84,13 @@ describe('custom item: category, photo, description, unit incl. pack/box (spec Â
     await fireEvent.press(screen.getByTestId('custom-cat-herbs-others'));
     await fireEvent.press(screen.getByTestId('custom-unit-pack'));
     await fireEvent.changeText(screen.getByTestId('custom-item-description'), 'Dried kokum for solkadhi');
+    await fireEvent.press(screen.getByTestId('price-value'));
+    await fireEvent.changeText(screen.getByTestId('price-typing'), '45');
     await fireEvent.press(screen.getByTestId('custom-photo'));
     await waitFor(() => expect(d.upload).toHaveBeenCalledWith('file:///kokum.jpg'));
     expect(screen.getByTestId('custom-photo-preview')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('custom-item-save'));
-    expect(d.save).toHaveBeenCalledWith({ name: 'Kokum', default_unit: 'pack', category_id: HERBS, description: 'Dried kokum for solkadhi', image_path: 'vendor-id/custom-1.jpg' });
+    expect(d.save).toHaveBeenCalledWith({ name: 'Kokum', default_unit: 'pack', category_id: HERBS, description: 'Dried kokum for solkadhi', price: 45, image_path: 'vendor-id/custom-1.jpg' });
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(item));
   });
 
@@ -98,7 +101,11 @@ describe('custom item: category, photo, description, unit incl. pack/box (spec Â
     expect(await screen.findByTestId('custom-photo-denied')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('custom-cat-vegetables'));
     await fireEvent.press(screen.getByTestId('custom-item-save'));
-    expect(d.save).toHaveBeenCalledWith({ name: 'Kokum', default_unit: 'kg', category_id: VEG, description: null, image_path: null });
+    expect(screen.getByTestId('custom-price-error').props.children).toBe('Add a price');
+    await fireEvent.press(screen.getByTestId('price-value'));
+    await fireEvent.changeText(screen.getByTestId('price-typing'), '30');
+    await fireEvent.press(screen.getByTestId('custom-item-save'));
+    expect(d.save).toHaveBeenCalledWith({ name: 'Kokum', default_unit: 'kg', category_id: VEG, description: null, price: 30, image_path: null });
 
     const f = deps({ upload: jest.fn(async () => { throw new Error('net'); }) });
     await renderUi(<CustomItemSheet visible initialName="Kokum" categories={categories} onClose={jest.fn()} onSaved={jest.fn()} deps={f} />, { mode: 'vendor' });

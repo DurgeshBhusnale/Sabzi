@@ -32,7 +32,7 @@ export default function SetMenu() {
       {loading ? (
         <SkeletonBlock kind="menuRow" count={4} />
       ) : !usual.data?.length ? (
-        <EmptyState title={en.vendor.noUsualItems} actionLabel={en.vendor.editUsual} onAction={() => router.push('/vendor-setup/items')} />
+        <EmptyState title={en.vendor.noUsualItems} actionLabel={en.vendor.editUsual} onAction={() => router.push('/vendor/items')} />
       ) : (
         <MenuEditor
           initial={buildDraft(usual.data, today.data?.lines ?? null, last.data?.lines ?? null)}
@@ -61,7 +61,7 @@ export default function SetMenu() {
           }}
         />
       )}
-      {!loading && usual.data?.length ? <Button label={en.vendor.editUsual} variant="tertiary" onPress={() => router.push('/vendor-setup/items')} /> : null}
+      {!loading && usual.data?.length ? <Button label={en.vendorItems.meLink} variant="tertiary" onPress={() => router.push('/vendor/items')} /> : null}
     </Screen>
   );
 }

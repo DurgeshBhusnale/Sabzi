@@ -3,11 +3,12 @@ import { LIMITS, type Category, type PriceUnit } from '@sabzi/shared';
 export type DraftItem = { itemId: string; name: string; selected: boolean; price: number | null; unit: PriceUnit; wasPrice: number | null; soldOut?: boolean; categoryId?: string | null };
 export type Draft = Record<string, DraftItem>;
 
-export type UsualItem = { id: string; name: string; defaultUnit: PriceUnit; categoryId?: string | null };
+export type UsualItem = { id: string; name: string; defaultUnit: PriceUnit; categoryId?: string | null; /** Fills the price when the item is not on today's menu yet. */ defaultPrice?: number | null };
 export type MenuLine = { itemId: string; price: number; unit: PriceUnit; soldOut?: boolean; categoryId?: string | null };
 
 /**
- * V-05: usual items as tiles; today's published menu (if any) pre-selects; the last menu gives "was" prices.
+ * V-05: usual items as tiles; today's published menu (if any) pre-selects; the last menu gives "was" prices;
+ * a default price (My items) fills the price of items not on today's menu.
  * Items from the last menu that are no longer in the usual list still get a tile, so "Last menu" copies them all.
  */
 export function buildDraft(usual: UsualItem[], today: MenuLine[] | null, last: (MenuLine & { name?: string })[] | null): Draft {
@@ -23,7 +24,7 @@ export function buildDraft(usual: UsualItem[], today: MenuLine[] | null, last: (
       itemId: u.id,
       name: u.name,
       selected: !!cur,
-      price: cur?.price ?? null,
+      price: cur?.price ?? u.defaultPrice ?? null,
       unit: cur?.unit ?? prev?.unit ?? u.defaultUnit,
       wasPrice: prev?.price ?? null,
       soldOut: cur?.soldOut,

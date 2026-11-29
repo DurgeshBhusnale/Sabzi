@@ -1,21 +1,21 @@
 import { useState } from 'react';
 import { Image, View } from 'react-native';
-import { catalogItemSchema, PRICE_UNITS, UNIT_LABELS, type CatalogItemInput, type Category, type PriceUnit } from '@sabzi/shared';
+import { editNeedsReview, PRICE_UNITS, productSchema, UNIT_LABELS, type Category, type PriceUnit, type ProductInput, type VendorItem } from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
-import { Banner, BottomSheet, Button, Chip, Text, TextInput } from '../../ui';
+import { Banner, BottomSheet, Button, Chip, PriceStepper, Text, TextInput } from '../../ui';
 import { AppErrorException } from '../../lib/errors';
 import { en } from '../../i18n/en';
 import type { CaptureResult } from './photos';
-import type { Item } from './api';
 
 const s = en.vendorOrders;
+const p = en.vendorItems;
 
-export type CustomItemForm = { name: string; category_id: string | null; default_unit: PriceUnit; description: string };
-export type CustomItemErrors = Partial<Record<'name' | 'category_id' | 'description', string>>;
+export type CustomItemForm = { name: string; category_id: string | null; default_unit: PriceUnit; description: string; price: number | null };
+export type CustomItemErrors = Partial<Record<'name' | 'category_id' | 'description' | 'price', string>>;
 
-/** Zod-checked custom item (spec §7): category required, description ≤ 200, any unit including pack and box. */
-export function validateCustomItem(f: CustomItemForm): { ok: true; data: CatalogItemInput } | { ok: false; errors: CustomItemErrors } {
-  const r = catalogItemSchema.safeParse({ ...f, category_id: f.category_id ?? undefined });
+/** Zod-checked own product: category required, description ≤ 200, any unit incl. pack and box, a standing price. */
+export function validateCustomItem(f: CustomItemForm): { ok: true; data: ProductInput } | { ok: false; errors: CustomItemErrors } {
+  const r = productSchema.safeParse({ ...f, category_id: f.category_id ?? undefined, price: f.price ?? undefined });
   if (r.success) return { ok: true, data: r.data };
   const errors: CustomItemErrors = {};
   for (const i of r.error.issues) {
@@ -29,35 +29,55 @@ export type CustomItemDeps = {
   takePhoto: () => Promise<CaptureResult>;
   /** Uploads to item-images/<vendor id>/… and returns the storage path. */
   upload: (uri: string) => Promise<string>;
-  save: (input: CatalogItemInput & { image_path?: string | null }) => Promise<Item>;
+  save: (input: ProductInput & { image_path: string | null }) => Promise<unknown>;
+  /** Public URL of an already uploaded photo (edit mode). */
+  photoUrl?: (path: string) => string | null;
 };
 
-type PhotoState = { kind: 'none' } | { kind: 'uploading'; uri: string } | { kind: 'done'; uri: string; path: string } | { kind: 'failed'; uri: string } | { kind: 'denied' };
+type PhotoState =
+  | { kind: 'none' }
+  | { kind: 'kept'; path: string }
+  | { kind: 'uploading'; uri: string }
+  | { kind: 'done'; uri: string; path: string }
+  | { kind: 'failed'; uri: string }
+  | { kind: 'denied' };
 
-/** V-02 custom item: name, category, unit, description and photo. Goes live after the team approves it. */
+const photoPath = (ph: PhotoState) => (ph.kind === 'done' || ph.kind === 'kept' ? ph.path : null);
+
+/**
+ * Own product form (vendor catalogue): name, category, unit, standing price, description and photo.
+ * New products go to the team; editing name, photo or description of an approved one sends it back.
+ */
 export function CustomItemSheet({
   visible,
-  initialName,
+  initialName = '',
+  initial,
   categories,
   onClose,
   onSaved,
   deps,
 }: {
   visible: boolean;
-  initialName: string;
+  initialName?: string;
+  /** Edit mode: the product as it is now. */
+  initial?: VendorItem;
   categories: Category[] | undefined;
   onClose: () => void;
-  onSaved: (item: Item) => void;
+  onSaved: (item: unknown) => void;
   deps: CustomItemDeps;
 }) {
   const t = useTheme();
-  const [form, setForm] = useState<CustomItemForm>({ name: initialName, category_id: null, default_unit: 'kg', description: '' });
+  const [form, setForm] = useState<CustomItemForm>(
+    initial
+      ? { name: initial.name, category_id: initial.category_id, default_unit: initial.unit, description: initial.description ?? '', price: initial.price }
+      : { name: initialName, category_id: null, default_unit: 'kg', description: '', price: null },
+  );
   const [errors, setErrors] = useState<CustomItemErrors>({});
-  const [photo, setPhoto] = useState<PhotoState>({ kind: 'none' });
+  const [photo, setPhoto] = useState<PhotoState>(initial?.image_path ? { kind: 'kept', path: initial.image_path } : { kind: 'none' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const set = (p: Partial<CustomItemForm>) => {
-    setForm({ ...form, ...p });
+  const set = (patch: Partial<CustomItemForm>) => {
+    setForm({ ...form, ...patch });
     setErrors({});
   };
 
@@ -75,6 +95,10 @@ export function CustomItemSheet({
     else if (r.kind === 'ok') await upload(r.uri);
   };
 
+  const backToReview = initial
+    ? initial.review_status !== 'pending' && editNeedsReview(initial, { name: form.name, description: form.description, image_path: photoPath(photo) ?? (photo.kind === 'none' ? null : initial.image_path) })
+    : false;
+
   const save = async () => {
     const v = validateCustomItem(form);
     if (!v.ok) {
@@ -84,7 +108,7 @@ export function CustomItemSheet({
     setBusy(true);
     setError(null);
     try {
-      onSaved(await deps.save({ ...v.data, image_path: photo.kind === 'done' ? photo.path : null }));
+      onSaved(await deps.save({ ...v.data, image_path: photoPath(photo) }));
     } catch (e) {
       setError(e instanceof AppErrorException ? e.message : en.errors.unknown);
     } finally {
@@ -92,12 +116,18 @@ export function CustomItemSheet({
     }
   };
 
-  const preview = photo.kind === 'uploading' || photo.kind === 'done' || photo.kind === 'failed' ? photo.uri : null;
+  const preview =
+    photo.kind === 'uploading' || photo.kind === 'done' || photo.kind === 'failed' ? photo.uri : photo.kind === 'kept' ? (deps.photoUrl?.(photo.path) ?? null) : null;
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={s.customTitle} testID="custom-item-sheet"
-      footer={<Button size="xl" label={s.save} loading={busy} disabled={busy || photo.kind === 'uploading'} onPress={save} testID="custom-item-save" />}>
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={initial ? p.editTitle : p.addTitle}
+      testID="custom-item-sheet"
+      footer={<Button size="xl" label={initial ? p.saveEdit : p.saveNew} loading={busy} disabled={busy || photo.kind === 'uploading'} onPress={save} testID="custom-item-save" />}
+    >
       <View style={{ gap: t.spacing.md }}>
-        <Text variant="bodySmall" color="textSecondary">{s.customSub}</Text>
+        <Text variant="bodySmall" color="textSecondary">{p.formSub}</Text>
         <TextInput label={s.nameLabel} value={form.name} onChangeText={(name) => set({ name })} maxChars={40} error={errors.name} testID="custom-item-name" />
 
         <View style={{ gap: t.spacing.xs }}>
@@ -123,6 +153,12 @@ export function CustomItemSheet({
           </View>
         </View>
 
+        <View style={{ gap: t.spacing.xs }}>
+          <Text variant="label" weight="600">{p.priceLabel}</Text>
+          <PriceStepper price={form.price ?? 0} unit={form.default_unit} onChange={(price) => set({ price })} testID="custom-price" />
+          {errors.price ? <Text variant="caption" color="error" testID="custom-price-error">{errors.price}</Text> : null}
+        </View>
+
         <TextInput kind="multiline" label={s.descriptionLabel} placeholder={s.descriptionPh} value={form.description} onChangeText={(description) => set({ description })} maxChars={200} error={errors.description} testID="custom-item-description" />
 
         <View style={{ gap: t.spacing.xs }}>
@@ -139,6 +175,7 @@ export function CustomItemSheet({
             testID="custom-photo"
           />
         </View>
+        {backToReview ? <Banner kind="info" message={p.reviewAgain} testID="custom-review-again" /> : null}
         {error ? <Banner kind="error" message={error} /> : null}
       </View>
     </BottomSheet>

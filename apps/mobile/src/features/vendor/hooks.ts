@@ -14,9 +14,11 @@ export const vendorKeys = {
   stats: ['vendor', 'stats'] as const,
   followers: ['vendor', 'followers'] as const,
   reviews: ['vendor', 'reviews'] as const,
+  myItems: ['vendor', 'my-items'] as const,
 };
 
 export const useMyVendor = () => useQuery({ queryKey: vendorKeys.me, queryFn: () => api.getMyVendor() });
+export const useMyItems = () => useQuery({ queryKey: vendorKeys.myItems, queryFn: () => api.getMyItems() });
 export const useUsualItems = () => useQuery({ queryKey: vendorKeys.usual, queryFn: () => api.getUsualItems() });
 export const useAllItems = () => useQuery({ queryKey: vendorKeys.items, queryFn: () => api.listItems() });
 export const useTodayMenu = () => useQuery({ queryKey: vendorKeys.today, queryFn: () => api.getMenu(api.todayIst()) });

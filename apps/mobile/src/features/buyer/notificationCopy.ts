@@ -27,6 +27,9 @@ export function notificationTarget(n: NotificationRow): { pathname: string; para
       return { pathname: '/(vendor)/orders' };
     case 'vendor_new_rating':
       return { pathname: '/vendor/reviews' };
+    case 'vendor_item_review':
+      // Vendor catalogue: the team approved or turned down one of his own products.
+      return { pathname: '/vendor/items', params: { tab: 'own' } };
     case 'society_added':
       // The society the buyer asked for is on the app: open the picker so they can add it.
       return { pathname: '/buyer-setup/society' };

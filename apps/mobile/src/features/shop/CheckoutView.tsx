@@ -129,6 +129,8 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
   const how: Fulfilment = fulfilment === 'door' && deliveryAvailable ? 'door' : 'pickup';
   const needsFlat = how === 'door' && !address?.flat_no;
   const total = cartApi.total;
+  // Paused vendors: the server leaves today's visits out of the slots, so the buyer just picks a later one.
+  const ordersPaused = !!page && page.available && !!page.orders_paused;
   const canPlace = !!slot && !needsFlat && !otherSociety && !vendorGone && !submitting;
 
   const saveFlat = async () => {
@@ -240,6 +242,12 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
           <Text variant="label" color="dealAmberText">{en.shop.otherSocietyTitle}</Text>
           <Text variant="caption" weight="400" color="dealAmberText">{en.shop.otherSocietyBody}</Text>
           <Button label={en.shop.clearCart} variant="secondary" fullWidth={false} onPress={cartApi.clear} testID="clear-cart" />
+        </View>
+      ) : null}
+      {ordersPaused && !vendorGone && !otherSociety ? (
+        <View testID="checkout-paused" style={[{ backgroundColor: t.colors.dealAmberTint, borderRadius: t.radius.button, padding: t.spacing.md, gap: t.spacing.xxs }]}>
+          <Text variant="label" color="dealAmberText">{en.shop.ordersPausedTitle(first)}</Text>
+          <Text variant="caption" weight="400" color="dealAmberText">{en.shop.ordersPausedBody}</Text>
         </View>
       ) : null}
       {vendorGone && !otherSociety ? (

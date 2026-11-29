@@ -38,3 +38,13 @@ Claude adds questions here when something is unclear, notes the default it chose
 | Support email | `tusharbusnaye@gmail.com` (now `SUPPORT_EMAIL`). |
 | Support WhatsApp | The number given (85518740001) has 11 digits; an Indian mobile number has 10. **Open:** please confirm. `SUPPORT_PHONE` is still the placeholder. |
 | Website contact form: store messages or email them? | Default: email (no admin inbox). |
+
+
+## 2026-11-29 — Vendor catalogue and admin pages
+
+**Answered by the owner (2026-11-29):** 1 — remove both sprouts from Pheri's list (done); 2 — yes, admins see the full number (done); 3 — the simpler rule is fine; 4 — block today's visits only (done).
+
+1. **Sprouts on Pheri's list.** You said Pheri's list is vegetables and fruits for now, but the shop revamp added "Moong sprouts" and "Mixed sprouts" as master (daily) items, and Sunita sells them from her daily menu in the test data. Keep them, or retire them so sprouts are only vendors' own products? (Kept for now.)
+2. **Buyer phone numbers in admin.** Buyer pages show a masked number only, like the vendor list. Should owners be able to see a buyer's full number for disputes? (Default: no.)
+3. **Editing a live product.** A new name, photo or description takes the product off sale until the team approves it again. Zomato instead keeps the old version live until the new one is approved. Is the simpler rule fine for the pilot? (Default: yes.)
+4. **"Not taking orders today"** blocks orders for every visit, including tomorrow's, until midnight. Should it block only today's visits? (Default: all, the safer reading of "today".)

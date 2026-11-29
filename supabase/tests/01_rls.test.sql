@@ -90,12 +90,12 @@ select is((select count(*)::int from items where not approved), 1, 'vendor sees 
 select lives_ok($$ insert into items (name, default_unit, is_custom, approved, created_by) values ('Kohlrabi', 'kg', true, false, '10000000-0000-4000-8000-000000000001') $$, 'vendor adds a custom item (unapproved)');
 select throws_ok($$ insert into items (name, default_unit, is_custom, approved, created_by) values ('Kale', 'kg', false, true, '10000000-0000-4000-8000-000000000001') $$, '42501', null, 'vendor cannot add an approved master item');
 select tests.login(:sunita);
-select is((select count(*)::int from items where not approved), 0, 'vendor cannot see another vendor''s custom item');
+select is((select count(*)::int from items where not approved and created_by <> auth.uid()), 0, 'vendor cannot see another vendor''s custom item');
 select tests.logout();
 
 -- ================= vendor_items
 select tests.login(:ramesh);
-select is((select count(*)::int from vendor_items), 12, 'vendor sees own usual items');
+select is((select count(*)::int from vendor_items), 13, 'vendor sees own usual items (12 daily + his own product)');
 select lives_ok($$ insert into vendor_items (vendor_id, item_id) values ('10000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000016') $$, 'vendor adds a usual item');
 select throws_ok($$ insert into vendor_items (vendor_id, item_id) values ('10000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000016') $$, '42501', null, 'vendor cannot edit another vendor''s items');
 select tests.login(:priya);

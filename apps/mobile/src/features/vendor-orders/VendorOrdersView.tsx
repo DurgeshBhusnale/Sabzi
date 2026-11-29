@@ -7,10 +7,11 @@ import { en } from '../../i18n/en';
 import { NewOrderCard, type AnswerFn } from './OrderCard';
 import { DeliveryList, type MarkOrderFn } from './DeliveryList';
 import { acceptedOrders, groupByVisit, newOrders, societiesLabel, toAnswerCount, whatToCarry, type Visit } from './logic';
+import { PastOrders, TakingOrdersSwitch } from './PastOrders';
 
 const s = en.vendorOrders;
 
-export type OrdersSegment = 'new' | 'confirmed';
+export type OrdersSegment = 'new' | 'confirmed' | 'past';
 
 function VisitHeader({ v, now, sub }: { v: Visit; now: Date; sub?: string }) {
   const t = useTheme();
@@ -124,6 +125,11 @@ export function VendorOrdersView({
   onMark,
   onRetry,
   onShareQr,
+  past,
+  pastLoading = false,
+  ordersPaused,
+  pauseBusy,
+  onSetTakingOrders,
 }: {
   orders: VendorOrder[] | undefined;
   loading: boolean;
@@ -136,6 +142,13 @@ export function VendorOrdersView({
   onMark: MarkOrderFn;
   onRetry?: () => void;
   onShareQr: () => void;
+  /** Past segment (last 30 days). */
+  past?: VendorOrder[];
+  pastLoading?: boolean;
+  /** "Not taking orders today"; the switch is hidden when undefined. */
+  ordersPaused?: boolean;
+  pauseBusy?: boolean;
+  onSetTakingOrders?: (takeOrders: boolean) => void;
 }) {
   const t = useTheme();
   const [toast, setToast] = useState<string | null>(null);
@@ -164,10 +177,16 @@ export function VendorOrdersView({
         options={[
           { value: 'new', label: s.segCount(s.segNew, toAnswer) },
           { value: 'confirmed', label: toMark ? `${s.segConfirmed} (${s.toMark(toMark)})` : s.segConfirmed },
+          { value: 'past', label: en.vendorItems.segPast },
         ]}
       />
+      {ordersPaused !== undefined && onSetTakingOrders && segment !== 'past' ? (
+        <TakingOrdersSwitch paused={ordersPaused} busy={pauseBusy} onChange={onSetTakingOrders} />
+      ) : null}
       {offline ? <Banner kind="offline" message={en.system.offlineBannerNoTime} testID="vo-offline-banner" /> : error ? <Banner kind="error" message={s.loadError} testID="vo-error-banner" /> : null}
-      {segment === 'confirmed' ? (
+      {segment === 'past' ? (
+        <PastOrders orders={past} loading={pastLoading} now={now} />
+      ) : segment === 'confirmed' ? (
         <ConfirmedList orders={orders} now={now} onMark={onMark} />
       ) : (
         <NewList orders={orders} now={now} onAnswer={onAnswer} onShareQr={onShareQr} onDone={setToast} />

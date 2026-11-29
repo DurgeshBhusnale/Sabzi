@@ -189,6 +189,7 @@ export function VendorRailCard({ v, categories, onOpen, now }: { v: VendorRail; 
             {`${rating} · ${visit.text}`}
           </Text>
           {cats ? <Text variant="caption" weight="400" color="textSecondary" numberOfLines={1}>{cats}</Text> : null}
+          {v.orders_paused ? <Text variant="caption" color="dealAmberText" testID={`paused-${v.vendor_id}`}>{en.shop.ordersPausedShort}</Text> : null}
         </View>
         <Icon icon={ChevronRight} size={20} color="textSecondary" />
       </Pressable>
