@@ -107,3 +107,35 @@ export const answerOrder = (id: string, action: 'accept' | 'reject' | 'reprice',
 export const markOrders = (ids: string[], outcome: 'delivered' | 'not_delivered' | 'reset', opts: { reason?: string; finalAmount?: number } = {}) =>
   call<number>('mark_order_delivery', { p_order_ids: ids, p_outcome: outcome, p_reason: opts.reason ?? null, p_final_amount: opts.finalAmount ?? null });
 export const setOrdersPaused = (paused: boolean) => call('set_orders_paused', { p_paused: paused });
+
+// ---------------------------------------------------------------- Today's menu and the evening deal
+export type MenuData = { id: string; date: string; published_at: string | null; updated_at: string; stock_photo_path: string | null; lines: (import('./menu').MenuLine & { name: string })[] };
+const MENU_SELECT = 'id, date, published_at, updated_at, stock_photo_path, menu_items(item_id, price, unit, is_sold_out, deal_price, sort, items(name, category_id))';
+type MenuRowDb = { id: string; date: string; published_at: string | null; updated_at: string; stock_photo_path: string | null; menu_items: { item_id: string; price: number; unit: import('@sabzi/shared/constants').PriceUnit; is_sold_out: boolean; deal_price: number | null; sort: number; items: { name: string; category_id: string | null } }[] };
+const toMenu = (d: MenuRowDb | null): MenuData | null =>
+  d && {
+    id: d.id, date: d.date, published_at: d.published_at, updated_at: d.updated_at, stock_photo_path: d.stock_photo_path,
+    lines: [...d.menu_items].sort((a, b) => a.sort - b.sort).map((m) => ({ itemId: m.item_id, price: Number(m.price), unit: m.unit, soldOut: m.is_sold_out, dealPrice: m.deal_price == null ? null : Number(m.deal_price), name: m.items.name, categoryId: m.items.category_id })),
+  };
+export async function getMenu(uid: string, date: string): Promise<MenuData | null> {
+  const { data, error } = await sb().from('daily_menus').select(MENU_SELECT).eq('vendor_id', uid).eq('date', date).maybeSingle();
+  fail(error);
+  return toMenu(data as unknown as MenuRowDb | null);
+}
+export async function getLastMenu(uid: string, today: string): Promise<MenuData | null> {
+  const { data, error } = await sb().from('daily_menus').select(MENU_SELECT).eq('vendor_id', uid).lt('date', today).not('published_at', 'is', null).order('date', { ascending: false }).limit(1).maybeSingle();
+  fail(error);
+  return toMenu(data as unknown as MenuRowDb | null);
+}
+export async function getUsualDaily(): Promise<import('./menu').UsualDaily[]> {
+  const { data, error } = await sb().from('vendor_items').select('sort, price, items(id, name, default_unit, category_id, is_custom, archived_at)').order('sort');
+  fail(error);
+  type R = { price: number | null; items: { id: string; name: string; default_unit: import('@sabzi/shared/constants').PriceUnit; category_id: string | null; is_custom: boolean; archived_at: string | null } | null };
+  return ((data ?? []) as unknown as R[]).flatMap((r) => (r.items && !r.items.is_custom && !r.items.archived_at ? [{ itemId: r.items.id, name: r.items.name, unit: r.items.default_unit, categoryId: r.items.category_id, defaultPrice: r.price == null ? null : Number(r.price) }] : []));
+}
+export const getCategories = async () => (await call<import('@sabzi/shared/orders').Category[] | null>('item_categories_list')) ?? [];
+const cid = () => crypto.randomUUID();
+export const publishMenu = (date: string, items: { item_id: string; price: number; unit: string }[]) => call<{ menu_id: string; items: number; followers: number }>('publish_menu', { p_date: date, p_items: items, p_client_id: cid() });
+export const setSoldOut = (itemId: string, soldOut: boolean) => call('set_sold_out', { p_item_id: itemId, p_sold_out: soldOut, p_client_id: cid() });
+export const myDealToday = async () => (await call<{ sent_at: string; followers: number } | null>('my_deal_today').catch(() => null)) ?? null;
+export const sendDeal = (items: { item_id: string; deal_price: number }[]) => call<{ deal_id: string; followers: number }>('send_deal', { p_items: items, p_client_id: cid() });
