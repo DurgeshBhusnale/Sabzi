@@ -182,6 +182,33 @@ select '80000000-0000-4000-8000-000000000003', i.id, v.price, v.unit::public.pri
        as v(name, price, unit, sort)
   join public.items i on i.name = v.name and i.approved;
 
+-- ---------------------------------------------------------------- own products (vendor catalogue, 2026-11-29)
+-- Sunita's own sprouts: two live (one paused), one waiting for the team, one not approved. Ramesh's Kantola waits.
+-- Inserted as pending (the items trigger forces that for own products) and then reviewed.
+insert into public.items (id, name, default_unit, is_custom, created_by, approved, category_id, description) values
+  ('70000000-0000-4000-8000-0000000000a1', 'Sunita''s sprouts mix', 'pack', true, '10000000-0000-4000-8000-000000000002', false,
+   'a0000000-0000-4000-8000-000000000005', 'Moong, matki and chana, sprouted at home this morning. 250 g pack.'),
+  ('70000000-0000-4000-8000-0000000000a2', 'Matki sprouts', 'g250', true, '10000000-0000-4000-8000-000000000002', false,
+   'a0000000-0000-4000-8000-000000000005', 'Moth bean sprouts for usal.'),
+  ('70000000-0000-4000-8000-0000000000a3', 'Chana sprouts', 'g250', true, '10000000-0000-4000-8000-000000000002', false,
+   'a0000000-0000-4000-8000-000000000005', 'Black chana, soaked overnight.'),
+  ('70000000-0000-4000-8000-0000000000a4', 'Sprouts chaat', 'box', true, '10000000-0000-4000-8000-000000000002', false,
+   'a0000000-0000-4000-8000-000000000005', 'Ready to eat with onion, tomato and lemon.');
+update public.items set review_status = 'approved', reviewed_at = now() - interval '3 days', reviewed_by = '30000000-0000-4000-8000-000000000001'
+ where id in ('70000000-0000-4000-8000-0000000000a1', '70000000-0000-4000-8000-0000000000a2');
+update public.items set review_status = 'rejected', review_reason = 'Ready-to-eat food needs an FSSAI licence. Please call us.',
+       reviewed_at = now() - interval '2 days', reviewed_by = '30000000-0000-4000-8000-000000000001'
+ where id = '70000000-0000-4000-8000-0000000000a4';
+insert into public.vendor_items (vendor_id, item_id, sort, price, paused) values
+  ('10000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-0000000000a1', 40, 45, false),
+  ('10000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-0000000000a2', 41, 25, true),
+  ('10000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-0000000000a3', 42, 30, false),
+  ('10000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-0000000000a4', 43, 60, false),
+  ('10000000-0000-4000-8000-000000000001', '70000000-0000-4000-8000-000000000099', 13, 60, false);
+-- Default prices on a few of Ramesh's daily items (they fill his menu editor).
+update public.vendor_items set price = 40 where vendor_id = '10000000-0000-4000-8000-000000000001' and item_id = '70000000-0000-4000-8000-000000000001';
+update public.vendor_items set price = 30 where vendor_id = '10000000-0000-4000-8000-000000000001' and item_id = '70000000-0000-4000-8000-000000000002';
+
 -- ---------------------------------------------------------------- buyers: societies and follows
 insert into public.buyer_societies (buyer_id, society_id, is_primary) values
   ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', true),

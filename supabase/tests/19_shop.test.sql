@@ -62,7 +62,7 @@ select ok(shop_vendor(:ramesh, :gp)::text not like '%9999900001%', 'no phone num
 
 -- ---------------------------------------------------------------- search and categories
 select tests.login(:meera);
-select is((select count(*)::int from jsonb_array_elements(shop_search(:tv, 'sprouts')) e), 2, 'search "sprouts" finds Sunita''s two sprout packs');
+select is((select count(*)::int from jsonb_array_elements(shop_search(:tv, 'sprouts')) e), 3, 'search "sprouts" finds Sunita''s two sprout packs and her live own product');
 select is((select count(*)::int from jsonb_array_elements(shop_search(:tv, null, 'a0000000-0000-4000-8000-000000000003')) e), 2, 'fruits category: banana and papaya');
 select is((select e->>'vendor_name' from jsonb_array_elements(shop_search(:tv, 'banana')) e limit 1), 'Sunita Fresh', 'results carry the vendor name');
 

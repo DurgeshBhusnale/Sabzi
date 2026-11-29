@@ -1,4 +1,3 @@
-
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -38,6 +37,58 @@ export type Database = {
                     {
       foreignKeyName: "action_log_user_id_fkey"
       columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"admin_actions": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"created_at": string,"detail": NonNullable<Json>,"id": string,"subject_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"created_at"?: string,"detail"?: NonNullable<Json>,"id"?: string,"subject_id": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"detail"?: NonNullable<Json>,"id"?: string,"subject_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_actions_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "admin_actions_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"admin_notes": {
+                  Row: {
+                    "author_id": string | null,"created_at": string,"id": string,"subject_id": string,"text": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"created_at"?: string,"id"?: string,"subject_id": string,"text": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"created_at"?: string,"id"?: string,"subject_id"?: string,"text"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_notes_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "admin_notes_subject_id_fkey"
+      columns: ["subject_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["user_id"]
@@ -247,14 +298,14 @@ isOneToOne: false
                   ]
                 },"items": {
                   Row: {
-                    "approved": boolean,"category_id": string,"created_at": string,"created_by": string | null,"default_unit": Database["public"]['Enums']["price_unit"],"description": string | null,"id": string,"image_path": string | null,"is_custom": boolean,"name": string
+                    "approved": boolean,"archived_at": string | null,"category_id": string,"created_at": string,"created_by": string | null,"default_unit": Database["public"]['Enums']["price_unit"],"description": string | null,"id": string,"image_path": string | null,"is_custom": boolean,"name": string,"review_reason": string | null,"review_status": Database["public"]['Enums']["item_review_status"],"reviewed_at": string | null,"reviewed_by": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved"?: boolean,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"default_unit"?: Database["public"]['Enums']["price_unit"],"description"?: string | null,"id"?: string,"image_path"?: string | null,"is_custom"?: boolean,"name": string
+                    "approved"?: boolean,"archived_at"?: string | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"default_unit"?: Database["public"]['Enums']["price_unit"],"description"?: string | null,"id"?: string,"image_path"?: string | null,"is_custom"?: boolean,"name": string,"review_reason"?: string | null,"review_status"?: Database["public"]['Enums']["item_review_status"],"reviewed_at"?: string | null,"reviewed_by"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "approved"?: boolean,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"default_unit"?: Database["public"]['Enums']["price_unit"],"description"?: string | null,"id"?: string,"image_path"?: string | null,"is_custom"?: boolean,"name"?: string
+                    "approved"?: boolean,"archived_at"?: string | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"default_unit"?: Database["public"]['Enums']["price_unit"],"description"?: string | null,"id"?: string,"image_path"?: string | null,"is_custom"?: boolean,"name"?: string,"review_reason"?: string | null,"review_status"?: Database["public"]['Enums']["item_review_status"],"reviewed_at"?: string | null,"reviewed_by"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -266,6 +317,12 @@ isOneToOne: false
     },{
       foreignKeyName: "items_created_by_fkey"
       columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "items_reviewed_by_fkey"
+      columns: ["reviewed_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["user_id"]
@@ -679,16 +736,54 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
-                },"vendor_items": {
+                },"vendor_item_hides": {
                   Row: {
-                    "created_at": string,"item_id": string,"sort": number,"vendor_id": string
+                    "created_at": string,"hidden_by": string | null,"item_id": string,"reason": string,"vendor_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"item_id": string,"sort"?: number,"vendor_id": string
+                    "created_at"?: string,"hidden_by"?: string | null,"item_id": string,"reason": string,"vendor_id": string
                   }
                   Update: {
-                    "created_at"?: string,"item_id"?: string,"sort"?: number,"vendor_id"?: string
+                    "created_at"?: string,"hidden_by"?: string | null,"item_id"?: string,"reason"?: string,"vendor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vendor_item_hides_hidden_by_fkey"
+      columns: ["hidden_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "vendor_item_hides_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vendor_item_hides_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "v_vendor_public"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "vendor_item_hides_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"vendor_items": {
+                  Row: {
+                    "created_at": string,"item_id": string,"paused": boolean,"price": number | null,"sort": number,"updated_at": string,"vendor_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"item_id": string,"paused"?: boolean,"price"?: number | null,"sort"?: number,"updated_at"?: string,"vendor_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"item_id"?: string,"paused"?: boolean,"price"?: number | null,"sort"?: number,"updated_at"?: string,"vendor_id"?: string
                   }
                   Relationships: [
                     {
@@ -745,14 +840,14 @@ isOneToOne: false
                   ]
                 },"vendors": {
                   Row: {
-                    "allow_calls": boolean,"code": string,"created_at": string,"delivery_available": boolean,"display_name": string,"photo_path": string | null,"pmc_doc_path": string | null,"pmc_vendor_id": string | null,"status": Database["public"]['Enums']["vendor_status"],"status_reason": string | null,"updated_at": string,"user_id": string,"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_no": string | null,"verified_at": string | null,"verified_by": string | null,"verified_seen_at": string | null
+                    "allow_calls": boolean,"code": string,"created_at": string,"delivery_available": boolean,"display_name": string,"orders_paused_on": string | null,"photo_path": string | null,"pmc_doc_path": string | null,"pmc_vendor_id": string | null,"status": Database["public"]['Enums']["vendor_status"],"status_reason": string | null,"updated_at": string,"user_id": string,"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_no": string | null,"verified_at": string | null,"verified_by": string | null,"verified_seen_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "allow_calls"?: boolean,"code"?: string,"created_at"?: string,"delivery_available"?: boolean,"display_name": string,"photo_path"?: string | null,"pmc_doc_path"?: string | null,"pmc_vendor_id"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"status_reason"?: string | null,"updated_at"?: string,"user_id": string,"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_no"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_seen_at"?: string | null
+                    "allow_calls"?: boolean,"code"?: string,"created_at"?: string,"delivery_available"?: boolean,"display_name": string,"orders_paused_on"?: string | null,"photo_path"?: string | null,"pmc_doc_path"?: string | null,"pmc_vendor_id"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"status_reason"?: string | null,"updated_at"?: string,"user_id": string,"vehicle": Database["public"]['Enums']["vehicle_type"],"vehicle_no"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_seen_at"?: string | null
                   }
                   Update: {
-                    "allow_calls"?: boolean,"code"?: string,"created_at"?: string,"delivery_available"?: boolean,"display_name"?: string,"photo_path"?: string | null,"pmc_doc_path"?: string | null,"pmc_vendor_id"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"status_reason"?: string | null,"updated_at"?: string,"user_id"?: string,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_no"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_seen_at"?: string | null
+                    "allow_calls"?: boolean,"code"?: string,"created_at"?: string,"delivery_available"?: boolean,"display_name"?: string,"orders_paused_on"?: string | null,"photo_path"?: string | null,"pmc_doc_path"?: string | null,"pmc_vendor_id"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"status_reason"?: string | null,"updated_at"?: string,"user_id"?: string,"vehicle"?: Database["public"]['Enums']["vehicle_type"],"vehicle_no"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null,"verified_seen_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -907,6 +1002,27 @@ isOneToOne: false
 "action_seen":
 { Args: { "p_client_id": string }; Returns: Json
                            },
+"add_my_product":
+{ Args: { "p_category_id": string,"p_description"?: string,"p_image_path"?: string,"p_name": string,"p_price": number,"p_unit": Database["public"]['Enums']["price_unit"] }; Returns: Json
+                           },
+"admin_add_note":
+{ Args: { "p_subject": string,"p_text": string }; Returns: Json
+                           },
+"admin_add_vendor_item":
+{ Args: { "p_item_id": string,"p_price"?: number,"p_vendor": string }; Returns: undefined
+                           },
+"admin_buyer":
+{ Args: { "p_buyer_id": string }; Returns: Json
+                           },
+"admin_buyers":
+{ Args: { "p_q"?: string }; Returns: Json
+                           },
+"admin_hide_vendor_item":
+{ Args: { "p_item_id": string,"p_reason": string,"p_vendor": string }; Returns: undefined
+                           },
+"admin_history":
+{ Args: { "p_subject": string }; Returns: Json
+                           },
 "admin_items":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -922,6 +1038,15 @@ isOneToOne: false
 "admin_orders":
 { Args: { "p_from"?: string,"p_society"?: string,"p_status"?: string,"p_to"?: string,"p_vendor"?: string }; Returns: Json
                            },
+"admin_remove_vendor_item":
+{ Args: { "p_item_id": string,"p_vendor": string }; Returns: string
+                           },
+"admin_set_menu_price":
+{ Args: { "p_item_id": string,"p_price": number,"p_vendor": string }; Returns: undefined
+                           },
+"admin_set_vendor_item":
+{ Args: { "p_item_id": string,"p_paused"?: boolean,"p_price": number,"p_vendor": string }; Returns: undefined
+                           },
 "admin_societies":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -931,8 +1056,14 @@ isOneToOne: false
 "admin_team":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_unhide_vendor_item":
+{ Args: { "p_item_id": string,"p_vendor": string }; Returns: undefined
+                           },
 "admin_vendor":
 { Args: { "p_vendor_id": string }; Returns: Json
+                           },
+"admin_vendor_items":
+{ Args: { "p_vendor": string }; Returns: Json
                            },
 "admin_vendors":
 { Args: { "p_status"?: Database["public"]['Enums']["vendor_status"] }; Returns: Json
@@ -1068,6 +1199,9 @@ isOneToOne: false
 "my_following":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_items":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_orders":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1141,8 +1275,14 @@ isOneToOne: false
 "record_vendor_view":
 { Args: { "p_vendor_id": string }; Returns: undefined
                            },
+"reject_item":
+{ Args: { "p_item_id": string,"p_reason": string }; Returns: undefined
+                           },
 "remove_address":
 { Args: { "p_society_id": string }; Returns: undefined
+                           },
+"remove_my_item":
+{ Args: { "p_item_id": string }; Returns: string
                            },
 "reply_review":
 { Args: { "p_review_id": string,"p_text": string }; Returns: undefined
@@ -1204,6 +1344,9 @@ isOneToOne: false
 "set_notify_pref":
 { Args: { "p_key": string,"p_value": boolean }; Returns: Json
                            },
+"set_orders_paused":
+{ Args: { "p_paused": boolean }; Returns: Json
+                           },
 "set_primary_society":
 { Args: { "p_society_id": string }; Returns: undefined
                            },
@@ -1218,6 +1361,9 @@ isOneToOne: false
                            },
 "set_stock_photo":
 { Args: { "p_client_id"?: string,"p_path": string }; Returns: Json
+                           },
+"set_usual_items":
+{ Args: { "p_item_ids": (string)[] }; Returns: undefined
                            },
 "set_vendor_status":
 { Args: { "p_reason"?: string,"p_status": Database["public"]['Enums']["vendor_status"],"p_vendor_id": string }; Returns: undefined
@@ -1243,6 +1389,9 @@ isOneToOne: false
 "shop_vendors_for":
 { Args: { "p_society_id": string }; Returns: string[]
                            },
+"show_review":
+{ Args: { "p_review_id": string }; Returns: undefined
+                           },
 "skip_stop":
 { Args: { "p_date"?: string,"p_stop_id": string }; Returns: Json
                            },
@@ -1260,6 +1409,9 @@ isOneToOne: false
                            },
 "unskip_stop":
 { Args: { "p_date"?: string,"p_stop_id": string }; Returns: undefined
+                           },
+"update_my_product":
+{ Args: { "p_category_id": string,"p_description"?: string,"p_image_path"?: string,"p_item_id": string,"p_name": string,"p_price": number,"p_unit": Database["public"]['Enums']["price_unit"] }; Returns: Json
                            },
 "upsert_stop":
 { Args: { "p_active"?: boolean,"p_days": (number)[],"p_end": string,"p_gate_id": string,"p_id": string,"p_start": string,"p_vendor_id": string }; Returns: string
@@ -1293,6 +1445,9 @@ isOneToOne: false
 "vendor_orders":
 { Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
                            },
+"vendor_orders_paused":
+{ Args: { "p_vendor": string }; Returns: boolean
+                           },
 "vendor_page":
 { Args: { "p_society_id"?: string,"p_vendor_id": string }; Returns: Json
                            },
@@ -1321,7 +1476,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "admin_level": "owner"|"field_staff","notif_type": "arrival"|"leaving_soon"|"deal"|"not_coming"|"request_reply"|"vendor_new_requests"|"vendor_new_rating"|"society_added","order_fulfilment": "pickup"|"door","order_status": "placed"|"price_changed"|"confirmed"|"rejected"|"cancelled"|"expired"|"delivered"|"not_delivered","pilot_area": "karve_nagar"|"sus_pashan","price_unit": "kg"|"g500"|"g250"|"bunch"|"piece"|"pack"|"box","report_reason": "wrong_weight"|"bad_quality"|"rude"|"fake_listing"|"other","report_status": "open"|"actioned"|"dismissed","request_miss_reason": "buyer_not_there"|"vendor_unavailable"|"other","review_status": "visible"|"hidden","stop_event_type": "arrived"|"leaving_soon"|"left"|"not_going","user_role": "buyer"|"vendor"|"admin","vehicle_type": "tempo"|"thela","vendor_status": "pending"|"needs_info"|"verified"|"rejected"|"suspended"
+            "admin_level": "owner"|"field_staff","item_review_status": "pending"|"approved"|"rejected","notif_type": "arrival"|"leaving_soon"|"deal"|"not_coming"|"request_reply"|"vendor_new_requests"|"vendor_new_rating"|"society_added"|"vendor_item_review","order_fulfilment": "pickup"|"door","order_status": "placed"|"price_changed"|"confirmed"|"rejected"|"cancelled"|"expired"|"delivered"|"not_delivered","pilot_area": "karve_nagar"|"sus_pashan","price_unit": "kg"|"g500"|"g250"|"bunch"|"piece"|"pack"|"box","report_reason": "wrong_weight"|"bad_quality"|"rude"|"fake_listing"|"other","report_status": "open"|"actioned"|"dismissed","request_miss_reason": "buyer_not_there"|"vendor_unavailable"|"other","review_status": "visible"|"hidden","stop_event_type": "arrived"|"leaving_soon"|"left"|"not_going","user_role": "buyer"|"vendor"|"admin","vehicle_type": "tempo"|"thela","vendor_status": "pending"|"needs_info"|"verified"|"rejected"|"suspended"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1441,7 +1596,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "admin_level": ["owner", "field_staff"],"notif_type": ["arrival", "leaving_soon", "deal", "not_coming", "request_reply", "vendor_new_requests", "vendor_new_rating", "society_added"],"order_fulfilment": ["pickup", "door"],"order_status": ["placed", "price_changed", "confirmed", "rejected", "cancelled", "expired", "delivered", "not_delivered"],"pilot_area": ["karve_nagar", "sus_pashan"],"price_unit": ["kg", "g500", "g250", "bunch", "piece", "pack", "box"],"report_reason": ["wrong_weight", "bad_quality", "rude", "fake_listing", "other"],"report_status": ["open", "actioned", "dismissed"],"request_miss_reason": ["buyer_not_there", "vendor_unavailable", "other"],"review_status": ["visible", "hidden"],"stop_event_type": ["arrived", "leaving_soon", "left", "not_going"],"user_role": ["buyer", "vendor", "admin"],"vehicle_type": ["tempo", "thela"],"vendor_status": ["pending", "needs_info", "verified", "rejected", "suspended"]
+            "admin_level": ["owner", "field_staff"],"item_review_status": ["pending", "approved", "rejected"],"notif_type": ["arrival", "leaving_soon", "deal", "not_coming", "request_reply", "vendor_new_requests", "vendor_new_rating", "society_added", "vendor_item_review"],"order_fulfilment": ["pickup", "door"],"order_status": ["placed", "price_changed", "confirmed", "rejected", "cancelled", "expired", "delivered", "not_delivered"],"pilot_area": ["karve_nagar", "sus_pashan"],"price_unit": ["kg", "g500", "g250", "bunch", "piece", "pack", "box"],"report_reason": ["wrong_weight", "bad_quality", "rude", "fake_listing", "other"],"report_status": ["open", "actioned", "dismissed"],"request_miss_reason": ["buyer_not_there", "vendor_unavailable", "other"],"review_status": ["visible", "hidden"],"stop_event_type": ["arrived", "leaving_soon", "left", "not_going"],"user_role": ["buyer", "vendor", "admin"],"vehicle_type": ["tempo", "thela"],"vendor_status": ["pending", "needs_info", "verified", "rejected", "suspended"]
           }
         }
 } as const
