@@ -1184,6 +1184,9 @@ isOneToOne: false
 "metrics_daily":
 { Args: { "p_area"?: Database["public"]['Enums']["pilot_area"],"p_from"?: string,"p_to"?: string }; Returns: Json
                            },
+"metrics_orders":
+{ Args: { "p_area"?: Database["public"]['Enums']["pilot_area"],"p_from"?: string,"p_to"?: string }; Returns: Json
+                           },
 "metrics_societies":
 { Args: { "p_area"?: Database["public"]['Enums']["pilot_area"] }; Returns: Json
                            },
