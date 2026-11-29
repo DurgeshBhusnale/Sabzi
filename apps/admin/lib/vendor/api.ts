@@ -3,6 +3,11 @@ import { toE164, vendorProfileSchema, type VendorProfileInput } from '@sabzi/sha
 import type { VendorOrder } from '@sabzi/shared/orders';
 import { sb } from '../supabase';
 import type { StopRow } from './today';
+import type { VendorItem } from '@sabzi/shared/catalogue';
+import type { ProductInput } from '@sabzi/shared/schemas';
+import type { WeekStop } from '../../components/vendor/StopsView';
+import type { MyReview } from '../../components/vendor/ReviewsView';
+import type { NotifyPrefs } from '../../components/vendor/ProfileView';
 
 /**
  * Vendor web portal data calls. Same RPCs and tables as the vendor app (`apps/mobile/src/features/vendor/api.ts`);
@@ -139,3 +144,72 @@ export const publishMenu = (date: string, items: { item_id: string; price: numbe
 export const setSoldOut = (itemId: string, soldOut: boolean) => call('set_sold_out', { p_item_id: itemId, p_sold_out: soldOut, p_client_id: cid() });
 export const myDealToday = async () => (await call<{ sent_at: string; followers: number } | null>('my_deal_today').catch(() => null)) ?? null;
 export const sendDeal = (items: { item_id: string; deal_price: number }[]) => call<{ deal_id: string; followers: number }>('send_deal', { p_items: items, p_client_id: cid() });
+
+// ---------------------------------------------------------------- My items
+const num = (v: unknown) => (v == null ? null : Number(v));
+export const getMyItems = async () => ((await call<VendorItem[] | null>('my_items')) ?? []).map((i) => ({ ...i, price: num(i.price), today_price: num(i.today_price) }));
+export async function setItemPrice(itemId: string, price: number | null) {
+  const { error } = await sb().from('vendor_items').update({ price }).eq('item_id', itemId);
+  fail(error);
+}
+export async function setProductPaused(itemId: string, paused: boolean) {
+  const { error } = await sb().from('vendor_items').update({ paused }).eq('item_id', itemId);
+  fail(error);
+}
+export const removeMyItem = (itemId: string) => call<'removed' | 'deleted' | 'archived'>('remove_my_item', { p_item_id: itemId });
+export const saveProduct = (existingId: string | null, p: ProductInput, imagePath: string | null) =>
+  existingId
+    ? call('update_my_product', { p_item_id: existingId, p_name: p.name, p_category_id: p.category_id, p_unit: p.default_unit, p_price: p.price, p_description: p.description ?? null, p_image_path: imagePath })
+    : call('add_my_product', { p_name: p.name, p_category_id: p.category_id, p_unit: p.default_unit, p_price: p.price, p_description: p.description ?? null, p_image_path: imagePath });
+export async function listMasterItems(): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await sb().from('items').select('id, name').eq('is_custom', false).eq('approved', true).is('archived_at', null).order('name');
+  fail(error);
+  return (data ?? []) as { id: string; name: string }[];
+}
+export const setUsualItems = (ids: string[]) => call('set_usual_items', { p_item_ids: ids });
+
+// ---------------------------------------------------------------- Stops and reviews
+export const getStopsWeek = async () => (await call<WeekStop[] | null>('my_stops_week')) ?? [];
+export const skipStop = async (id: string) => { await call('skip_stop', { p_stop_id: id }); };
+export const unskipStop = async (id: string) => { await call('unskip_stop', { p_stop_id: id }); };
+export async function getMyReviews(uid: string): Promise<MyReview[]> {
+  const { data, error } = await sb().from('v_review_public').select('id, reviewer_name, society_name, stars, tags, text, vendor_reply, created_at').eq('vendor_id', uid).order('created_at', { ascending: false });
+  fail(error);
+  return (data ?? []) as MyReview[];
+}
+export const replyReview = async (id: string, text: string) => { await call('reply_review', { p_review_id: id, p_text: text }); };
+export const flagReview = async (id: string, reason: string) => { await call('flag_review', { p_review_id: id, p_reason: reason }); };
+
+// ---------------------------------------------------------------- Profile
+export async function saveName(uid: string, name: string) {
+  const { error } = await sb().from('profiles').update({ name: name.trim() }).eq('user_id', uid);
+  fail(error);
+}
+export const setMyPhone = async (local: string) => { await call('set_my_phone', { p_phone: toE164(local) }); };
+export async function requestEmailChange(email: string) {
+  const { error } = await sb().auth.updateUser({ email });
+  if (error) throw new Error(/already/i.test(error.message) ? 'email_taken' : error.message);
+}
+export async function verifyEmailChange(email: string, token: string) {
+  const { error } = await sb().auth.verifyOtp({ email, token, type: 'email_change' });
+  if (error) throw new Error('otp_invalid');
+}
+export async function getNotifyPrefs(uid: string): Promise<NotifyPrefs | null> {
+  const { data } = await sb().from('profiles').select('notify_prefs').eq('user_id', uid).maybeSingle();
+  return ((data as { notify_prefs?: NotifyPrefs } | null)?.notify_prefs as NotifyPrefs) ?? null;
+}
+export const setNotifyPref = async (key: keyof NotifyPrefs, value: boolean) => { await call('set_notify_pref', { p_key: key, p_value: value }); };
+/** Same as the app: files under "<uid>/" first (best effort), then the account, then sign out. */
+export async function deleteMyAccount(uid: string) {
+  for (const bucket of ['vendor-photos', 'stock-photos', 'pmc-docs', 'report-photos', 'item-images']) {
+    try {
+      const { data } = await sb().storage.from(bucket).list(uid, { limit: 1000 });
+      const paths = (data ?? []).filter((f) => f.name).map((f) => `${uid}/${f.name}`);
+      if (paths.length) await sb().storage.from(bucket).remove(paths);
+    } catch {
+      // keep going: the account delete matters more than one bucket
+    }
+  }
+  await call('delete_my_account');
+  await sb().auth.signOut({ scope: 'local' });
+}
