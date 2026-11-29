@@ -1,6 +1,8 @@
 'use client';
 import { toE164, vendorProfileSchema, type VendorProfileInput } from '@sabzi/shared/schemas';
+import type { VendorOrder } from '@sabzi/shared/orders';
 import { sb } from '../supabase';
+import type { StopRow } from './today';
 
 /**
  * Vendor web portal data calls. Same RPCs and tables as the vendor app (`apps/mobile/src/features/vendor/api.ts`);
@@ -87,3 +89,15 @@ export async function uploadFile(bucket: 'pmc-docs' | 'vendor-photos' | 'item-im
 }
 export const publicImage = (bucket: 'vendor-photos' | 'stock-photos' | 'item-images', path: string | null | undefined) =>
   path ? sb().storage.from(bucket).getPublicUrl(path).data.publicUrl : null;
+
+// ---------------------------------------------------------------- Today, stats, orders
+export type VendorStats = { followers: number; followers_week_change: number; alert_opens_today: number; profile_views_week: number; avg_rating: number; rating_count: number };
+export const getStopsToday = async () => (await call<StopRow[] | null>('my_stops_today')) ?? [];
+export const getStats = () => call<VendorStats>('my_vendor_stats');
+export const vendorOrders = async (range: { from?: string; to?: string } = {}) => (await call<VendorOrder[] | null>('vendor_orders', { p_from: range.from ?? null, p_to: range.to ?? null })) ?? [];
+
+export async function isMenuPublishedToday(today: string): Promise<boolean> {
+  const { data, error } = await sb().from('daily_menus').select('published_at').eq('date', today).not('published_at', 'is', null).maybeSingle();
+  fail(error);
+  return !!data;
+}
