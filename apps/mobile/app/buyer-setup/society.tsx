@@ -5,7 +5,7 @@ import { Screen, Text, TopAppBar } from '../../src/ui';
 import { SocietyPicker } from '../../src/features/buyer/SocietyPicker';
 import { buyerKeys, useSocieties } from '../../src/features/buyer/hooks';
 import { saveSociety, societyServed } from '../../src/features/buyer/api';
-import { currentPosition, locationPermission } from '../../src/lib/permissions';
+import { currentPosition, locationPermission, requestLocationPermission } from '../../src/lib/permissions';
 import { AppErrorException } from '../../src/lib/errors';
 import { track } from '../../src/lib/analytics';
 import { en } from '../../src/i18n/en';
@@ -52,6 +52,14 @@ export default function PickSociety() {
         locating={locating}
         locationOff={locOff}
         busyId={busy}
+        onUseLocation={async () => {
+          if ((await requestLocationPermission()) !== 'granted') return;
+          setLocating(true);
+          const p = await currentPosition();
+          setPos(p);
+          setLocOff(!p);
+          setLocating(false);
+        }}
         onNotListed={(q) => router.push({ pathname: '/buyer-setup/not-served', params: { name: q } })}
         onPick={async (s) => {
           setBusy(s.id);

@@ -1,5 +1,4 @@
 import { Redirect, Tabs } from 'expo-router';
-import { ClipboardList, Heart, House, User } from 'lucide-react-native';
 import { useSession } from '../../src/features/auth/session';
 import { TypeModeScope } from '../../src/theme/ThemeProvider';
 import { makeTabBar } from '../../src/ui/TabBar';
@@ -7,14 +6,9 @@ import { Screen, SkeletonBlock } from '../../src/ui';
 import { BottomInsetContext } from '../../src/ui/Screen';
 import { usePrimarySociety, useLiveStopEvents } from '../../src/features/buyer/hooks';
 import { BuyerProvider } from '../../src/features/buyer/BuyerContext';
-import { en } from '../../src/i18n/en';
+import { BUYER_TABS } from '../../src/features/account-shop/tabs';
 
-const TabBar = makeTabBar([
-  { key: 'home', label: en.nav.buyerTabs.home, icon: House },
-  { key: 'following', label: en.nav.buyerTabs.following, icon: Heart },
-  { key: 'requests', label: en.nav.buyerTabs.requests, icon: ClipboardList },
-  { key: 'profile', label: en.nav.buyerTabs.profile, icon: User },
-]);
+const TabBar = makeTabBar(BUYER_TABS);
 
 /** TECH-06: a crash in one tab shows a retry screen, not a blank app. */
 export { AppErrorBoundary as ErrorBoundary } from '../../src/features/system/AppErrorBoundary';
@@ -34,8 +28,8 @@ export default function BuyerLayout() {
         <BottomInsetContext.Provider value={false}>
           <Tabs tabBar={TabBar} screenOptions={{ headerShown: false }}>
             <Tabs.Screen name="home" />
-            <Tabs.Screen name="following" />
-            <Tabs.Screen name="requests" />
+            <Tabs.Screen name="categories" />
+            <Tabs.Screen name="orders" />
             <Tabs.Screen name="profile" />
           </Tabs>
         </BottomInsetContext.Provider>
