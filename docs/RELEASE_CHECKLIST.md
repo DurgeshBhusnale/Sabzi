@@ -67,7 +67,7 @@ For the owner. Do these in order. Nothing here needs code changes unless noted.
 - [ ] PostHog project (EU Cloud), "Discard client IP data" on; key in `EXPO_PUBLIC_POSTHOG_KEY` (EAS) and `NEXT_PUBLIC_POSTHOG_KEY` (website). Dashboard numbers in the admin panel do not depend on PostHog.
 - [ ] Build the "Pilot" dashboard from `docs/ANALYTICS.md` §5; filter on `environment = production`.
 - [ ] Sentry: React Native project (DSN → `EXPO_PUBLIC_SENTRY_DSN`), Next.js project (DSN → `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_WEB_PROJECT`), `SENTRY_DSN` as a Supabase function secret, `SENTRY_AUTH_TOKEN` in EAS secrets and the website's build env. Alerts: new issue, issue frequency, crash-free sessions.
-- [ ] After `eas update`: `npx sentry-expo-upload-sourcemaps dist` (in `apps/mobile`) so OTA stack traces are readable.
+- [ ] After **every** `eas update`: `npx sentry-expo-upload-sourcemaps dist` (in `apps/mobile`, with `SENTRY_AUTH_TOKEN` in the shell or in `apps/mobile/.env.sentry-build-plugin`) so OTA stack traces are readable. See CLAUDE.md §3.1.
 
 ## 8. Before each release
 - [ ] `pnpm verify`, `npx supabase db reset && npx supabase test db`, `cd supabase/functions && deno test --allow-env --allow-read --allow-net`, integration tests (`pnpm --filter @sabzi/integration test:integration`) — all green in CI.
