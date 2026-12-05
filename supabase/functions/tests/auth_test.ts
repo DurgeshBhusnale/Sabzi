@@ -102,6 +102,7 @@ Deno.test('send-sms-hook: stub when MSG91 missing, 429 when blocked, sends when 
     env: (k) => ({ SEND_SMS_HOOK_SECRET: HOOK_SECRET } as Record<string, string>)[k],
     fetch: () => Promise.reject(new Error('should not call')),
     blockedUntil: () => Promise.resolve(null),
+    firstSeen: () => Promise.resolve(true),
     log: (m) => logs.push(m),
   });
   assertEquals(stub.status, 200);
@@ -112,6 +113,7 @@ Deno.test('send-sms-hook: stub when MSG91 missing, 429 when blocked, sends when 
     env: (k) => ({ SEND_SMS_HOOK_SECRET: HOOK_SECRET } as Record<string, string>)[k],
     fetch,
     blockedUntil: () => Promise.resolve('2026-11-05T02:00:00Z'),
+    firstSeen: () => Promise.resolve(true),
   });
   assertEquals(blocked.status, 429);
 
@@ -124,6 +126,7 @@ Deno.test('send-sms-hook: stub when MSG91 missing, 429 when blocked, sends when 
       return Promise.resolve(new Response('{}', { status: 200 }));
     },
     blockedUntil: () => Promise.resolve(null),
+    firstSeen: () => Promise.resolve(true),
   });
   assertEquals(sent.status, 200);
   assertEquals(called, 1);
@@ -135,6 +138,7 @@ Deno.test('send-sms-hook: rejects bad signatures when a secret is set', async ()
     env,
     fetch,
     blockedUntil: () => Promise.resolve(null),
+    firstSeen: () => Promise.resolve(true),
   });
   assertEquals(res.status, 401);
 });
@@ -149,6 +153,7 @@ Deno.test('send-sms-hook: fails closed when no secret is configured (SEC-12)', a
       return Promise.resolve(new Response('{}'));
     },
     blockedUntil: () => Promise.resolve(null),
+    firstSeen: () => Promise.resolve(true),
   });
   assertEquals(res.status, 401);
   assertEquals(called, 0);

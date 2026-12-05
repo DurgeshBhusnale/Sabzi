@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { corsHeaders, json } from '../_shared/http.ts';
+import { json } from '../_shared/http.ts';
 
 const bodySchema = z.object({
   phone: z.string().regex(/^\+91[6-9]\d{9}$/),
@@ -21,7 +21,6 @@ export type OtpVerifyDeps = {
  * The app calls this instead of supabase.auth.verifyOtp, then stores the returned session.
  */
 export async function handleOtpVerify(req: Request, deps: OtpVerifyDeps): Promise<Response> {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: 'invalid_input' }, 400);

@@ -9,6 +9,10 @@ Deno.serve((req) =>
     env: denoEnv,
     fetch,
     log: console.log,
+    firstSeen: async (id) => {
+      const { data, error } = await admin.rpc('webhook_first_seen', { p_id: id });
+      return !error && data === true;
+    },
     blockedUntil: async (phone) => {
       const { data } = await admin.rpc('otp_blocked_until', { p_phone: phone });
       return (data as string | null) ?? null;

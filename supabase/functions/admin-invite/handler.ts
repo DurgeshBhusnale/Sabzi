@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { corsHeaders, json } from '../_shared/http.ts';
+import { json } from '../_shared/http.ts';
 
 const bodySchema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -16,7 +16,6 @@ export type InviteDeps = {
 
 /** A-10: owner invites a team member by email (service role stays inside this function). */
 export async function handleInvite(req: Request, deps: InviteDeps): Promise<Response> {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   const auth = req.headers.get('Authorization') ?? '';
   if (!auth.startsWith('Bearer ') || !(await deps.callerIsOwner(auth))) return json({ error: 'owner_only' }, 403);
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
