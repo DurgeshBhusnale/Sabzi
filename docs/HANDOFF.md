@@ -84,3 +84,10 @@ Full steps are in `docs/RELEASE_CHECKLIST.md`. In short:
 8. **PostHog** key (optional for the pilot).
 9. **EAS builds**: preview APK on a 2 GB phone with 3G throttling, then production AAB to the internal testing track.
 10. Answer the open questions in `docs/QUESTIONS.md`.
+11. **Security fixes (2026-12-05, `docs/audit/SECURITY_FIX_LIST.md`)**, after merging:
+    - `npx supabase db push` (migration `20261205000100_security_hardening`).
+    - Deploy functions: `npx supabase functions deploy admin-invite otp-verify send-sms-hook storage-sweep --project-ref <ref>`.
+    - `npx supabase secrets set ALLOWED_ORIGINS=https://pheri.anchorlit.in --project-ref <ref>`. Without it the admin site can't call `admin-invite` (only localhost is allowed).
+    - Supabase → Authentication: password minimum **12** with *lowercase, uppercase and digits*; *Secure password change* **on**; *Email OTP Expiration* **300**; leaked-password protection on (Pro).
+    - Do the hosted checks HOST-01…05 in the fix list.
+

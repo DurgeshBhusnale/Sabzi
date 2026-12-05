@@ -1,6 +1,6 @@
 # Security Fix List
 
-Things that need fixing, found in the security review that started 2026-12-05. Nothing here is implemented yet.
+Things that need fixing, found in the security review that started 2026-12-05. Fixes landed on branch `fix/security-audit-2026-12` (2026-12-05); see each Status.
 Each item: what's wrong, where, the fix, severity (Critical / High / Medium / Low) and effort (S < 1h, M = half a day, L = a day or more).
 Status is `Pending` unless noted. Items marked **Unverified** can only be checked in the hosted Supabase or Vercel dashboard.
 
@@ -13,11 +13,11 @@ No Critical or High issue was found in the code. Prices, quantities and order ow
 
 | ID | Issue | Severity | Effort | Status |
 |---|---|---|---|---|
-| AUTH-01 | Phone OTP lockout can be bypassed | Medium | S (dashboard) + S (app) | Pending |
-| AUTH-02 | Email OTP has no per-account lockout | Low | covered by AUTH-01 | Pending |
-| AUTH-03 | Weak admin password policy | Low | S | Pending |
-| AUTH-04 | Password change doesn't need a recent sign-in | Low | S | Pending |
-| AUTH-05 | Google sign-in users' phone number is never verified or unique | Medium | M | Pending |
+| AUTH-01 | Phone OTP lockout can be bypassed | Medium | S (dashboard) + S (app) | Skipped (owner: needs SMS provider) |
+| AUTH-02 | Email OTP has no per-account lockout | Low | covered by AUTH-01 | Fixed (expiry 300 s; CAPTCHA skipped with AUTH-01) |
+| AUTH-03 | Weak admin password policy | Low | S | Fixed (config; mirror on hosted) |
+| AUTH-04 | Password change doesn't need a recent sign-in | Low | S | Fixed (config; mirror on hosted) |
+| AUTH-05 | Google sign-in users' phone number is never verified or unique | Medium | M | Skipped (owner: needs SMS provider) |
 
 ### AUTH-01: Phone OTP lockout can be bypassed
 - **Where:** [supabase/functions/otp-verify/handler.ts](../../supabase/functions/otp-verify/handler.ts), [apps/mobile/src/features/auth/api.ts:67](../../apps/mobile/src/features/auth/api.ts#L67)
@@ -50,8 +50,8 @@ No Critical or High issue was found in the code. Prices, quantities and order ow
 
 | ID | Issue | Severity | Effort | Status |
 |---|---|---|---|---|
-| SESS-01 | Admin/vendor web session in `localStorage`, no CSP | Medium | M | Pending |
-| SESS-02 | Web Google sign-in uses the implicit flow | Low | S | Pending |
+| SESS-01 | Admin/vendor web session in `localStorage`, no CSP | Medium | M | Fixed |
+| SESS-02 | Web Google sign-in uses the implicit flow | Low | S | Fixed |
 
 ### SESS-01: Admin and vendor web session in `localStorage`, no CSP
 - **Where:** [apps/admin/lib/supabase.ts:13](../../apps/admin/lib/supabase.ts#L13), [apps/admin/next.config.ts](../../apps/admin/next.config.ts)
@@ -69,8 +69,8 @@ No Critical or High issue was found in the code. Prices, quantities and order ow
 
 | ID | Issue | Severity | Effort | Status |
 |---|---|---|---|---|
-| CONF-01 | Edge functions allow CORS from any origin | Low | S | Pending |
-| CONF-02 | SMS hook signature check isn't constant-time and allows replays | Low | S | Pending |
+| CONF-01 | Edge functions allow CORS from any origin | Low | S | Fixed (set `ALLOWED_ORIGINS` on hosted) |
+| CONF-02 | SMS hook signature check isn't constant-time and allows replays | Low | S | Fixed |
 
 ### CONF-01: Edge functions allow CORS from any origin
 - **Where:** [supabase/functions/_shared/http.ts:1-5](../../supabase/functions/_shared/http.ts#L1)
@@ -88,9 +88,9 @@ No Critical or High issue was found in the code. Prices, quantities and order ow
 
 | ID | Issue | Severity | Effort | Status |
 |---|---|---|---|---|
-| ABUSE-01 | Logged-out callers can insert unlimited QR scan rows | Medium | S | Pending |
-| ABUSE-02 | No limit on reports a user can file | Low | S | Pending |
-| ABUSE-03 | No per-vendor cap on uploaded files | Low | M | Pending |
+| ABUSE-01 | Logged-out callers can insert unlimited QR scan rows | Medium | S | Fixed |
+| ABUSE-02 | No limit on reports a user can file | Low | S | Fixed |
+| ABUSE-03 | No per-vendor cap on uploaded files | Low | M | Fixed (30/day, 1000 total per bucket) |
 
 ### ABUSE-01: Logged-out callers can insert unlimited QR scan rows
 - **Where:** [supabase/migrations/20261105001200_qr.sql:46-54](../../supabase/migrations/20261105001200_qr.sql#L46)
@@ -113,7 +113,7 @@ No Critical or High issue was found in the code. Prices, quantities and order ow
 
 | ID | Issue | Severity | Effort | Status |
 |---|---|---|---|---|
-| UPLOAD-01 | File type check trusts the client's Content-Type | Low | M | Pending |
+| UPLOAD-01 | File type check trusts the client's Content-Type | Low | M | Fixed (`storage-sweep`, every 10 min) |
 
 ### UPLOAD-01: File type check trusts the client's Content-Type
 - **Where:** bucket `allowed_mime_types` in [20261105000400_storage_settings.sql:3-9](../../supabase/migrations/20261105000400_storage_settings.sql#L3); uploads in [apps/mobile/src/lib/storage.ts:12](../../apps/mobile/src/lib/storage.ts#L12)
@@ -126,7 +126,7 @@ No Critical or High issue was found in the code. Prices, quantities and order ow
 
 | ID | Issue | Severity | Effort | Status |
 |---|---|---|---|---|
-| DEP-01 | 16 known advisories in build and test tooling | Low | S | Pending |
+| DEP-01 | 16 known advisories in build and test tooling | Low | S | Fixed (critical/high); 6 moderate left in Jest tooling |
 
 ### DEP-01: 16 known advisories in build and test tooling
 - **Where:** `pnpm-lock.yaml` (`pnpm audit --prod`, 2026-12-05: 1 critical, 4 high, 10 moderate, 1 low)
