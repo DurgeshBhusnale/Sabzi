@@ -752,6 +752,8 @@ export const en = {
     reason_required: 'Pick why it wasn’t delivered.',
     delivery_window_closed: 'It’s too late to change this order now.',
     dispute_closed: 'You can only report this within 24 hours of delivery.',
+    too_many_reports: "You've sent a lot of reports. Our team is looking at them; try again tomorrow.",
+    invalid_photo: 'That photo could not be attached. Take it again.',
     society_limit: 'You can save up to 3 societies.',
     invalid_price: 'Enter a price between ₹1 and ₹999.',
     menu_empty: 'Pick at least one item for today.',

@@ -483,3 +483,9 @@ import_map = "./functions/deno.json"
 enabled = true
 verify_jwt = true
 import_map = "./functions/deno.json"
+
+# UPLOAD-01: called every 10 minutes by pg_cron (private.enqueue_storage_sweep) with the notify shared secret.
+[functions.storage-sweep]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
