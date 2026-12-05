@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { slotDayLabel, slotWindowLabel } from '@sabzi/shared/visits';
 import { toIstDate } from '@sabzi/shared/format';
 import type { VendorOrder } from '@sabzi/shared/orders';
-import { acceptedOrders, groupByVisit, newOrders, pastDays, toAnswerCount, unmarkedCount } from '@sabzi/shared/vendorOrders';
+import { canUndoMark, groupByVisit, newOrders, pastDays, replyRequired, toAnswerCount, toDeliverOrders, unmarkedCount } from '@sabzi/shared/vendorOrders';
 import { Badge, Button, Confirm, Empty, Skeleton, Tabs } from '../../ui';
 import { Notice } from '../ui';
 import { VisitTable, type RowActions } from './VisitTable';
@@ -20,8 +20,11 @@ export type OrdersDeps = {
   refresh: () => Promise<void>;
 };
 
+const skippedNotice = (n: number) =>
+  `${n === 1 ? '1 order has' : `${n} orders have`} a note from the buyer. Accept ${n === 1 ? 'it' : 'them'} one by one with a reply.`;
+
 type Dialog =
-  | { kind: 'answer'; action: 'accept' | 'reject'; ids: string[] }
+  | { kind: 'answer'; action: 'accept' | 'reject'; ids: string[]; skipped?: string[] }
   | { kind: 'reprice'; order: VendorOrder }
   | { kind: 'miss'; ids: string[] }
   | { kind: 'final'; order: VendorOrder }
@@ -41,7 +44,7 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
   const [help, setHelp] = useState(false);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const list = useMemo(() => (tab === 'new' ? newOrders(orders, now) : tab === 'confirmed' ? acceptedOrders(orders) : []), [orders, now, tab]);
+  const list = useMemo(() => (tab === 'new' ? newOrders(orders, now) : tab === 'confirmed' ? toDeliverOrders(orders, now) : []), [orders, now, tab]);
   const visits = useMemo(() => groupByVisit(list), [list]);
   const shown = visitKey === 'all' ? visits : visits.filter((v) => v.key === visitKey);
   const rows = shown.flatMap((v) => v.orders);
@@ -52,15 +55,16 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
     if (undoTimer.current) clearTimeout(undoTimer.current);
   }, []);
 
-  const done = async (text: string, failed: number) => {
-    setSelected(new Set());
-    setMessage({ text, tone: failed ? 'amber' : 'green' });
+  /** `keep`: orders still waiting (left out of a bulk accept), kept selected and named in the message. */
+  const done = async (text: string, failed: number, keep: string[] = []) => {
+    setSelected(new Set(keep));
+    setMessage({ text: keep.length ? `${text} ${skippedNotice(keep.length)}` : text, tone: failed || keep.length ? 'amber' : 'green' });
     await deps.refresh();
   };
-  const answerMany = async (action: 'accept' | 'reject', ids: string[], note: string) => {
+  const answerMany = async (action: 'accept' | 'reject', ids: string[], note: string, skipped: string[] = []) => {
     const r = await runBulk(ids, (id) => deps.answer(id, action, note || undefined, undefined));
     setDialog(null);
-    await done(bulkMessage(action === 'accept' ? 'accepted' : 'rejected', r), r.failed.length);
+    await done(bulkMessage(action === 'accept' ? 'accepted' : 'rejected', r), r.failed.length, skipped);
   };
   const mark = async (ids: string[], outcome: 'delivered' | 'not_delivered', opts: { reason?: string; finalAmount?: number } = {}) => {
     setDialog(null);
@@ -90,8 +94,26 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
   };
 
   const targets = () => (sel.length ? sel : focusedId ? [focusedId] : []);
+  // Orders with a buyer note need their own reply, so bulk accept leaves them out.
+  const openAccept = (ids: string[]) => {
+    if (ids.length === 1) return setDialog({ kind: 'answer', action: 'accept', ids });
+    const byId = new Map(orders.map((o) => [o.id, o]));
+    const plain = ids.filter((id) => !replyRequired(byId.get(id) ?? { buyer_note: null }));
+    const skipped = ids.filter((id) => !plain.includes(id));
+    if (skipped.length) setMessage({ text: skippedNotice(skipped.length), tone: 'amber' });
+    if (plain.length) setDialog({ kind: 'answer', action: 'accept', ids: plain, skipped });
+  };
+  const undoPast = async (o: VendorOrder) => {
+    try {
+      await deps.mark([o.id], 'reset', {});
+      setMessage({ text: `#${o.number} moved back to Confirmed. Mark it again when you hand it over.`, tone: 'green' });
+      await deps.refresh();
+    } catch (e) {
+      setMessage({ text: friendly(e), tone: 'red' });
+    }
+  };
   const actions: RowActions = {
-    accept: (o) => setDialog({ kind: 'answer', action: 'accept', ids: [o.id] }),
+    accept: (o) => openAccept([o.id]),
     reject: (o) => setDialog({ kind: 'answer', action: 'reject', ids: [o.id] }),
     reprice: (o) => setDialog({ kind: 'reprice', order: o }),
     delivered: (o) => void mark([o.id], 'delivered'),
@@ -122,7 +144,8 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
       else {
         const ids = s.targets();
         if (!ids.length) return;
-        if (s.tab === 'new' && (a === 'accept' || a === 'reject')) setDialog({ kind: 'answer', action: a, ids });
+        if (s.tab === 'new' && a === 'accept') openAccept(ids);
+        if (s.tab === 'new' && a === 'reject') setDialog({ kind: 'answer', action: a, ids });
         if (s.tab === 'confirmed' && a === 'delivered') void mark(ids, 'delivered');
       }
       e.preventDefault();
@@ -136,7 +159,7 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
   const toggleAll = (ids: string[], on: boolean) => setSelected((cur) => { const n = new Set(cur); ids.forEach((id) => (on ? n.add(id) : n.delete(id))); return n; });
 
   const today = toIstDate(now);
-  const days = tab === 'past' && past ? pastDays(past, today) : [];
+  const days = tab === 'past' && past ? pastDays(past, today, now) : [];
   return (
     <div className="flex flex-col gap-md">
       <div className="flex flex-wrap items-center justify-between gap-sm print:hidden">
@@ -172,7 +195,7 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
           <span className="flex-1" />
           {tab === 'new' ? (
             <>
-              <Button onClick={() => setDialog({ kind: 'answer', action: 'accept', ids: sel })}>{`Accept ${sel.length}`}</Button>
+              <Button onClick={() => openAccept(sel)}>{`Accept ${sel.length}`}</Button>
               <Button variant="secondary" onClick={() => setDialog({ kind: 'answer', action: 'reject', ids: sel })}>Reject</Button>
             </>
           ) : (
@@ -193,11 +216,16 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
                 <header className="flex justify-between border-b border-divider px-md py-sm"><b>{new Date(`${d.date}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}</b><span className="text-sm">{`${d.delivered} delivered · ₹${d.total}`}</span></header>
                 <div className="divide-y divide-divider">
                   {d.orders.map((o) => (
-                    <div key={o.id} className="grid grid-cols-[120px_minmax(0,1fr)_minmax(0,2fr)_90px_120px] gap-sm px-md py-xs text-sm">
+                    <div key={o.id} className="grid grid-cols-[120px_minmax(0,1fr)_minmax(0,2fr)_90px_120px_170px] items-center gap-sm px-md py-xs text-sm">
                       <span className="font-semibold tabular-nums">{`#${o.number}`}</span><span>{o.buyer_name}</span>
                       <span className="text-text-secondary">{`${o.lines.map(lineLabel).join(', ')} · ${handover(o)}`}</span>
                       <span className="tabular-nums">{`₹${Number(o.final_amount ?? o.total)}`}</span>
                       <span><Badge tone={o.status === 'delivered' ? 'green' : o.status === 'not_delivered' || o.status === 'rejected' ? 'red' : 'neutral'}>{o.status.replace('_', ' ')}</Badge></span>
+                      <span>{canUndoMark(o, now) ? (
+                        <Button variant="secondary" onClick={() => void undoPast(o)} title="Marked by mistake? You can undo for 24 hours.">
+                          {o.status === 'delivered' ? 'Not yet delivered' : 'Undo “Not delivered”'}
+                        </Button>
+                      ) : null}</span>
                     </div>
                   ))}
                 </div>
@@ -221,11 +249,11 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
         </div>
       ) : null}
 
-      {dialog?.kind === 'answer' ? <AnswerDialog action={dialog.action} count={dialog.ids.length} onCancel={() => setDialog(null)} onConfirm={(note) => answerMany(dialog.action, dialog.ids, note)} /> : null}
+      {dialog?.kind === 'answer' ? <AnswerDialog action={dialog.action} count={dialog.ids.length} order={dialog.ids.length === 1 ? orders.find((o) => o.id === dialog.ids[0]) : undefined} onCancel={() => setDialog(null)} onConfirm={(note) => answerMany(dialog.action, dialog.ids, note, dialog.skipped)} /> : null}
       {dialog?.kind === 'reprice' ? (
-        <RepriceDialog order={dialog.order} onCancel={() => setDialog(null)} onConfirm={async (prices) => {
+        <RepriceDialog order={dialog.order} onCancel={() => setDialog(null)} onConfirm={async (prices, note) => {
           try {
-            await deps.answer(dialog.order.id, 'reprice', undefined, prices);
+            await deps.answer(dialog.order.id, 'reprice', note || undefined, prices);
             setDialog(null);
             await done('New price sent.', 0);
           } catch (e) {

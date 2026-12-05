@@ -66,7 +66,7 @@ describe('New orders', () => {
       return { status: 'confirmed' };
     });
     const d = deps({ answer: answer as never });
-    view([order({ id: 'o1x' }), order({ id: 'o2x' }), order({ id: 'o3x' })], d);
+    view([order({ id: 'o1x', buyer_note: null }), order({ id: 'o2x', buyer_note: null }), order({ id: 'o3x', buyer_note: null })], d);
     fireEvent.click(screen.getByLabelText('Select all orders in this visit'));
     fireEvent.click(screen.getByRole('button', { name: 'Accept 3' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Accept orders' }));
@@ -86,12 +86,38 @@ describe('New orders', () => {
   });
   it('change price: a raise asks the buyer again', async () => {
     const d = deps();
-    view([order({ id: 'p1' })], d);
+    view([order({ id: 'p1', buyer_note: null })], d);
     fireEvent.click(screen.getByRole('button', { name: /Change price/ }));
     fireEvent.change(await screen.findByLabelText('New price for Tomato'), { target: { value: '45' } });
     expect(screen.getByText(/asks the buyer to accept/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Send new price' }));
     await waitFor(() => expect(d.answer).toHaveBeenCalledWith('p1', 'reprice', undefined, [{ item_id: 't', price: 45 }]));
+  });
+  it('a buyer note shows in accept and change price, and needs a reply', async () => {
+    const d = deps();
+    view([order({ id: 'n1' })], d);
+    fireEvent.click(screen.getByRole('button', { name: /Change price/ }));
+    expect(await screen.findByTestId('buyer-note')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('New price for Tomato'), { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send new price' }));
+    expect(await screen.findByText('The buyer asked something. Write a reply first.')).toBeTruthy();
+    expect(d.answer).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Will ring the bell' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send new price' }));
+    await waitFor(() => expect(d.answer).toHaveBeenCalledWith('n1', 'reprice', 'Will ring the bell', [{ item_id: 't', price: 45 }]));
+  });
+  it('bulk accept leaves out orders with a buyer note', async () => {
+    const d = deps();
+    view([order({ id: 'b1', buyer_note: null }), order({ id: 'b2' })], d);
+    fireEvent.click(screen.getByLabelText('Select all orders in this visit'));
+    fireEvent.click(screen.getByRole('button', { name: 'Accept 2' }));
+    expect(await screen.findByText('1 order has a note from the buyer. Accept it one by one with a reply.')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept orders' }));
+    await waitFor(() => expect(d.answer).toHaveBeenCalledTimes(1));
+    expect(d.answer).toHaveBeenCalledWith('b1', 'accept', undefined, undefined);
+    // After the accept, the left-out order is still selected and still named.
+    expect(await screen.findByText(/accepted\. 1 order has a note from the buyer/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Accept 1' })).toBeTruthy();
   });
   it('keyboard: J moves, X selects, A opens accept for the selection', async () => {
     view([order({ id: 'k1' }), order({ id: 'k2' })], deps());
@@ -121,6 +147,19 @@ describe('Confirmed orders', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Not delivered' }));
     fireEvent.click(await screen.findByRole('button', { name: "Buyer wasn't there" }));
     await waitFor(() => expect(d.mark).toHaveBeenCalledWith(['n1'], 'not_delivered', { reason: 'buyer_not_there' }));
+  });
+  it('a marked order leaves Confirmed; Past offers "Not yet delivered" for 24 hours', async () => {
+    const d = deps();
+    const now = new Date('2026-11-29T13:00:00Z');
+    const delivered = order({ id: 'd1', status: 'delivered', delivered_at: '2026-11-29T12:45:00Z', buyer_name: 'Arjun Mehta' });
+    view([order({ id: 'c2', status: 'confirmed' }), delivered], d, { tab: 'confirmed', now });
+    expect(screen.queryByText('Arjun Mehta')).toBeNull();
+    cleanup();
+    view([], d, { tab: 'past', past: [delivered, order({ id: 'd2', status: 'delivered', delivered_at: '2026-11-28T12:00:00Z', slot_date: '2026-11-28' })], now });
+    expect(screen.getAllByRole('button', { name: 'Not yet delivered' })).toHaveLength(1); // the older one is past 24 h
+    fireEvent.click(screen.getByRole('button', { name: 'Not yet delivered' }));
+    await waitFor(() => expect(d.mark).toHaveBeenCalledWith(['d1'], 'reset', {}));
+    expect(await screen.findByText(/moved back to Confirmed/)).toBeTruthy();
   });
   it('what to carry and printable packing list and slips', () => {
     view([order({ status: 'confirmed', lines: [line({ qty: 2 })] }), order({ status: 'confirmed', lines: [line({ qty: 1 })] })], deps(), { tab: 'confirmed' });

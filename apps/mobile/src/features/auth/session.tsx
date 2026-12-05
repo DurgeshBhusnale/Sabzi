@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { getSupabase } from '../../lib/supabase';
 import { hasSeenOnboarding, markOnboardingSeen } from '../../lib/onboarding';
 import { runSignOutCleanup } from '../../lib/signOutCleanup';
+import { hasAcceptedTerms, recordTermsOnProfile } from '../../lib/terms';
 import { getMyAccount, nextAuthStep, type MyAccount } from './api';
 
 /** TECH-04: last good account, used when my_account fails on a weak network at start. */
@@ -55,6 +56,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [onboardingSeen, setOnboardingSeen] = useState(false);
 
   const lastUser = useRef<string | null>(null);
+  const termsRecordedFor = useRef<string | null>(null);
 
   const load = useCallback(async (s: Session | null) => {
     setSession(s);
@@ -70,6 +72,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const acc = await getMyAccount();
       setAccount(acc);
+      // DPDP: record the terms accepted on this device on the profile, once per user per app start.
+      if (acc && termsRecordedFor.current !== s.user.id && (await hasAcceptedTerms())) {
+        termsRecordedFor.current = s.user.id;
+        void recordTermsOnProfile();
+      }
       if (acc) await AsyncStorage.setItem(ACCOUNT_KEY, JSON.stringify(acc)).catch(() => undefined);
       setStatus('signedIn');
     } catch {

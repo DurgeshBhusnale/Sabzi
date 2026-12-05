@@ -9,6 +9,7 @@ import type { Client } from '../src/lib/supabase';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
+  useLocalSearchParams: () => ({}),
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
 }));
@@ -26,6 +27,11 @@ import SignIn from '../app/(auth)/signin';
 import ProfileStep from '../app/(auth)/name';
 // eslint-disable-next-line import/first
 import EmailLogin from '../app/(auth)/email';
+// eslint-disable-next-line import/first
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// The terms checkbox is remembered on the device: every test starts on a fresh device.
+beforeEach(() => AsyncStorage.clear());
 
 function fakeAuth(over: Record<string, unknown> = {}) {
   const auth = {
@@ -101,6 +107,54 @@ describe('email sign-in / sign-up', () => {
     expect(signInWithOtp).toHaveBeenCalledWith({ email: 'riya@example.com', options: { shouldCreateUser: true } });
     expect((c as unknown as { rpc: jest.Mock }).rpc).not.toHaveBeenCalled();
   });
+  it('Create account: an email that already has an account is not sent a code', async () => {
+    const signInWithOtp = jest.fn(async () => ({ error: null }));
+    const rpc = jest.fn(async () => ({ data: true, error: null }));
+    const c = { rpc, auth: { signInWithOtp } } as unknown as Client;
+    expect(await sendEmailOtp('riya@example.com', c, { mode: 'signup' })).toEqual({ ok: false, code: 'email_account_exists' });
+    expect(rpc).toHaveBeenCalledWith('email_account_exists', { p_email: 'riya@example.com' });
+    expect(signInWithOtp).not.toHaveBeenCalled();
+  });
+  it('Create account, Resend code: no account check (the first send already made the account)', async () => {
+    const signInWithOtp = jest.fn(async () => ({ error: null }));
+    const rpc = jest.fn(async () => ({ data: true, error: null }));
+    const c = { rpc, auth: { signInWithOtp } } as unknown as Client;
+    expect(await sendEmailOtp('riya@example.com', c, { mode: 'signup', resend: true })).toEqual({ ok: true });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(signInWithOtp).toHaveBeenCalledWith({ email: 'riya@example.com', options: { shouldCreateUser: true } });
+  });
+  it('Sign in: an email without an account is not sent a code, and sign-in never creates one', async () => {
+    const signInWithOtp = jest.fn(async () => ({ error: null }));
+    const none = { rpc: jest.fn(async () => ({ data: false, error: null })), auth: { signInWithOtp } } as unknown as Client;
+    expect(await sendEmailOtp('new@example.com', none, { mode: 'signin' })).toEqual({ ok: false, code: 'email_no_account' });
+    const known = { rpc: jest.fn(async () => ({ data: true, error: null })), auth: { signInWithOtp } } as unknown as Client;
+    expect(await sendEmailOtp('riya@example.com', known, { mode: 'signin' })).toEqual({ ok: true });
+    expect(signInWithOtp).toHaveBeenCalledWith({ email: 'riya@example.com', options: { shouldCreateUser: false } });
+  });
+  it('screen, Create account: an existing email offers Sign in instead with the email kept', async () => {
+    const { router } = jest.requireMock('expo-router');
+    const send = jest.fn(async () => ({ ok: false as const, code: 'email_account_exists' }));
+    await renderUi(<EmailLogin send={send} verify={jest.fn()} mode="signup" />);
+    expect(screen.getByText('Create your account')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('email-input'), 'riya@example.com');
+    await fireEvent.press(screen.getByTestId('send-email-code'));
+    expect(send).toHaveBeenCalledWith('riya@example.com', undefined, { mode: 'signup', resend: false });
+    await waitFor(() => expect(screen.getByText('An account with this email already exists.')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('email-switch-mode'));
+    expect(router.replace).toHaveBeenLastCalledWith({ pathname: '/(auth)/email', params: { mode: 'signin', email: 'riya@example.com' } });
+    // the message stays until the email changes
+    await fireEvent.changeText(screen.getByTestId('email-input'), 'riya2@example.com');
+    expect(screen.queryByTestId('email-exists')).toBeNull();
+  });
+  it('screen, Sign in: an unknown email offers Create an account', async () => {
+    const send = jest.fn(async () => ({ ok: false as const, code: 'email_no_account' }));
+    await renderUi(<EmailLogin send={send} verify={jest.fn()} mode="signin" />);
+    expect(screen.getByText('Sign in with email')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('email-input'), 'new@example.com');
+    await fireEvent.press(screen.getByTestId('send-email-code'));
+    await waitFor(() => expect(screen.getByText("There's no account with this email yet.")).toBeTruthy());
+    expect(screen.getByText('Create an account')).toBeTruthy();
+  });
   it('rate limits and bad emails are reported', async () => {
     const c = { rpc: jest.fn(), auth: { signInWithOtp: jest.fn(async () => ({ error: { status: 429, message: 'rate limit' } })) } } as unknown as Client;
     expect(await sendEmailOtp('a@b.co', c)).toEqual({ ok: false, code: 'too_many_requests' });
@@ -162,5 +216,25 @@ describe('email sign-in / sign-up', () => {
     await fireEvent.press(screen.getByTestId('consent'));
     expect(screen.getByTestId('email-signin').props.accessibilityState.disabled).toBe(false);
     expect(screen.getByText('Continue with Google')).toBeTruthy();
+    expect(screen.getByText('Sign in with email')).toBeTruthy();
+    expect(screen.getByText('Create account with email')).toBeTruthy();
+    const { router } = jest.requireMock('expo-router');
+    await fireEvent.press(screen.getByTestId('email-signup'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(auth)/email', params: { mode: 'signup' } });
+  });
+  it('the terms checkbox shows once per device, not after every log out', async () => {
+    await renderUi(<SignIn google={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId('consent'));
+    // signed out and back on the sign-in screen
+    await renderUi(<SignIn google={jest.fn()} />);
+    await waitFor(() => expect(screen.getByTestId('consent-given')).toBeTruthy());
+    expect(screen.queryByTestId('consent')).toBeNull();
+    expect(screen.getByText('By continuing you agree to our Terms and Privacy Policy.')).toBeTruthy();
+    expect(screen.getByTestId('email-signin').props.accessibilityState.disabled).toBe(false);
+    expect(screen.getByText('Terms')).toBeTruthy();
+  });
+  it('logging out keeps the terms acceptance on the device', async () => {
+    const { USER_STORAGE_KEYS } = jest.requireActual('../src/lib/signOutCleanup');
+    expect(USER_STORAGE_KEYS.some((k: string) => k.startsWith('sabzi.termsAccepted'))).toBe(false);
   });
 });

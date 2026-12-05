@@ -24,6 +24,11 @@ import PhoneScreen from '../app/(auth)/phone';
 import RoleScreen from '../app/(auth)/role';
 // eslint-disable-next-line import/first
 import Welcome from '../app/(auth)/welcome';
+// eslint-disable-next-line import/first
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// The terms checkbox is remembered on the device: every test starts on a fresh device.
+beforeEach(() => AsyncStorage.clear());
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -76,6 +81,13 @@ describe('S-03 phone', () => {
     await fireEvent.press(screen.getByTestId('send-otp'));
     await waitFor(() => expect(screen.getByTestId('otp-blocked')).toBeTruthy());
     expect(screen.getByText(/Too many tries. Try again in 5\d min/)).toBeTruthy();
+  });
+  it('unticking the terms box takes the consent back on this device', async () => {
+    await renderUi(<PhoneScreen />);
+    await fireEvent.press(screen.getByTestId('consent'));
+    await waitFor(async () => expect(await AsyncStorage.getItem('sabzi.termsAccepted.v1')).toBe('1'));
+    await fireEvent.press(screen.getByTestId('consent'));
+    await waitFor(async () => expect(await AsyncStorage.getItem('sabzi.termsAccepted.v1')).toBeNull());
   });
   it('flags an invalid number', async () => {
     await renderUi(<PhoneScreen />);

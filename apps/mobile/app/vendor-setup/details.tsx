@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Truck, ShoppingCart } from 'lucide-react-native';
 import { vendorProfileSchema } from '@sabzi/shared';
 import { useTheme } from '../../src/theme/ThemeProvider';
-import { Banner, Button, Card, Checkbox, Icon, PhotoUploader, Screen, SkeletonBlock, Text, TextInput, Toggle, TopAppBar, VENDOR_ART, type PhotoUploaderState } from '../../src/ui';
+import { Banner, Button, Card, Icon, PhotoUploader, Screen, SkeletonBlock, Text, TextInput, Toggle, TopAppBar, VENDOR_ART, type PhotoUploaderState } from '../../src/ui';
 import { useMyVendor, useInvalidateVendor, vendorKeys } from '../../src/features/vendor/hooks';
 import { saveVendorProfile, type MyVendor } from '../../src/features/vendor/api';
 import { captureCompressed } from '../../src/features/vendor/photos';
@@ -131,9 +131,11 @@ function DetailsForm({ v }: { v: MyVendor | null }) {
       </View>
       <TextInput label={en.vendor.vehicleNo} placeholder="MH 12 AB 4521" value={vehicleNo} onChangeText={setVehicleNo} autoCapitalize="characters" />
       <TextInput label={en.vendor.pmcId} placeholder="PMC/HWK/2023/0000" value={pmcId} onChangeText={setPmcId} autoCapitalize="characters" />
-      <Card>
-        <Checkbox label={en.vendor.canDeliver} value={delivery} onChange={setDelivery} />
-        <Toggle label={en.vendor.allowCalls} description={en.vendor.allowCallsHint} value={calls} onChange={setCalls} />
+      {/* Both settings as switches, one per row, with a divider between them. */}
+      <Card style={{ gap: t.spacing.xs }}>
+        <Toggle label={en.vendor.canDeliver} description={en.vendor.canDeliverHint} value={delivery} onChange={setDelivery} testID="toggle-delivery" />
+        <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider }} />
+        <Toggle label={en.vendor.allowCalls} description={en.vendor.allowCallsHint} value={calls} onChange={setCalls} testID="toggle-calls" />
       </Card>
       {error ? <Text color="error">{error}</Text> : null}
     </Screen>

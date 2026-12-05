@@ -16,6 +16,17 @@ export async function captureCompressed(maxBytes: number = LIMITS.stockPhotoMaxB
   return compressUnder(shot.assets[0].uri, maxBytes);
 }
 
+/**
+ * Own products (owner, 2026-12-05): a photo from the gallery as well as the camera. Uses the system photo picker
+ * (no storage permission). Same compression, so the upload is always a JPEG under the limit. Today's stock photo
+ * stays camera-only (VEN-4: it must be live).
+ */
+export async function pickCompressed(maxBytes: number = LIMITS.stockPhotoMaxBytes): Promise<CaptureResult> {
+  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: false, allowsMultipleSelection: false, exif: false });
+  if (picked.canceled || !picked.assets?.[0]) return { kind: 'cancelled' };
+  return compressUnder(picked.assets[0].uri, maxBytes);
+}
+
 export async function compressUnder(uri: string, maxBytes: number): Promise<CaptureResult> {
   const steps: [number, number][] = [
     [1280, 0.7],

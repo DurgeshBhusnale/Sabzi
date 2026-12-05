@@ -179,9 +179,9 @@ describe('V-13 Orders: New', () => {
     expect(flat(screen.getByTestId(`accept-${U(1)}`).props.style).minHeight).toBeGreaterThanOrEqual(56);
   });
 
-  it('accept with an optional note', async () => {
+  it('accept with an optional note (no buyer note)', async () => {
     const onAnswer = jest.fn(async () => ({ status: 'confirmed' }));
-    await renderUi(view([order()], { onAnswer }), { mode: 'vendor' });
+    await renderUi(view([order({ buyer_note: null })], { onAnswer }), { mode: 'vendor' });
     await fireEvent.press(screen.getByTestId(`accept-${U(1)}`));
     expect(screen.getByText("Accept Priya's order?")).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId(`accept-note-${U(1)}`), 'Coriander is small today');
@@ -190,12 +190,45 @@ describe('V-13 Orders: New', () => {
     expect(await screen.findByText('Order accepted. Priya has been told.')).toBeTruthy();
   });
 
-  it('accept without a note sends no note', async () => {
+  it('accept without a note sends no note (no buyer note)', async () => {
     const onAnswer = jest.fn(async () => ({ status: 'confirmed' }));
-    await renderUi(view([order()], { onAnswer }), { mode: 'vendor' });
+    await renderUi(view([order({ buyer_note: null })], { onAnswer }), { mode: 'vendor' });
     await fireEvent.press(screen.getByTestId(`accept-${U(1)}`));
+    expect(screen.queryByTestId(`buyer-note-${U(1)}`)).toBeNull();
     await fireEvent.press(screen.getByTestId(`accept-send-${U(1)}`));
     expect(onAnswer).toHaveBeenCalledWith({ order_id: U(1), action: 'accept', note: null });
+  });
+
+  it('a buyer note shows in the accept sheet and needs a reply', async () => {
+    const onAnswer = jest.fn(async () => ({ status: 'confirmed' }));
+    await renderUi(view([order({ buyer_note: 'Is the spinach fresh?' })], { onAnswer }), { mode: 'vendor' });
+    await fireEvent.press(screen.getByTestId(`accept-${U(1)}`));
+    expect(within(screen.getByTestId(`buyer-note-${U(1)}`)).getByText('“Is the spinach fresh?”')).toBeTruthy();
+    expect(screen.getByText('Reply to the buyer')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId(`accept-send-${U(1)}`));
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(screen.getByText('The buyer asked something. Write a reply first.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId(`accept-note-${U(1)}`), 'Yes, picked this morning');
+    await fireEvent.press(screen.getByTestId(`accept-send-${U(1)}`));
+    expect(onAnswer).toHaveBeenCalledWith({ order_id: U(1), action: 'accept', note: 'Yes, picked this morning' });
+  });
+
+  it('a buyer note shows in the reject and change price sheets; change price needs a reply too', async () => {
+    const onAnswer = jest.fn(async () => ({ status: 'confirmed' }));
+    await renderUi(view([order()], { onAnswer }), { mode: 'vendor' });
+    await fireEvent.press(screen.getByTestId(`reject-${U(1)}`));
+    expect(screen.getByTestId(`buyer-note-${U(1)}`)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId(`reprice-${U(1)}`));
+    expect(screen.getByTestId(`buyer-note-${U(1)}`)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('reprice-open-Tomato'));
+    await fireEvent.press(screen.getByTestId('reprice-stepper-wheel-row-30'));
+    await fireEvent.press(screen.getByTestId('reprice-use'));
+    await fireEvent.press(screen.getByTestId(`reprice-send-${U(1)}`));
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(screen.getByText('The buyer asked something. Write a reply first.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId(`reprice-note-${U(1)}`), 'Will ring the bell');
+    await fireEvent.press(screen.getByTestId(`reprice-send-${U(1)}`));
+    expect(onAnswer).toHaveBeenCalledWith({ order_id: U(1), action: 'reprice', note: 'Will ring the bell', prices: [{ item_id: T, price: 30 }, { item_id: C, price: 10 }] });
   });
 
   it('reject needs a note; a quick chip fills it', async () => {
@@ -227,7 +260,7 @@ describe('V-13 Orders: New', () => {
 
   it('change price: raising a price says the buyer must accept it again', async () => {
     const onAnswer = jest.fn(async () => ({ status: 'price_changed' }));
-    await renderUi(view([order()], { onAnswer }), { mode: 'vendor' });
+    await renderUi(view([order({ buyer_note: null })], { onAnswer }), { mode: 'vendor' });
     await fireEvent.press(screen.getByTestId(`reprice-${U(1)}`));
     expect(screen.getByText('Tomato · 1.5 kg')).toBeTruthy();
     expect(screen.getByText('Listed at ₹40 / kg')).toBeTruthy();
@@ -239,13 +272,13 @@ describe('V-13 Orders: New', () => {
     expect(screen.getByText('You raised a price, so Priya must accept the new price before the order is confirmed.')).toBeTruthy();
     expect(screen.getByText('Ask buyer · ₹88')).toBeTruthy();
     await fireEvent.press(screen.getByTestId(`reprice-send-${U(1)}`));
-    expect(onAnswer).toHaveBeenCalledWith({ order_id: U(1), action: 'reprice', prices: [{ item_id: T, price: 45 }, { item_id: C, price: 10 }] });
+    expect(onAnswer).toHaveBeenCalledWith({ order_id: U(1), action: 'reprice', note: null, prices: [{ item_id: T, price: 45 }, { item_id: C, price: 10 }] });
     expect(await screen.findByText('New price sent. Waiting for Priya to accept.')).toBeTruthy();
   });
 
-  it('change price: lowering confirms straight away', async () => {
+  it('change price: lowering confirms straight away, with an optional note', async () => {
     const onAnswer = jest.fn(async () => ({ status: 'confirmed' }));
-    await renderUi(view([order()], { onAnswer }), { mode: 'vendor' });
+    await renderUi(view([order({ buyer_note: null })], { onAnswer }), { mode: 'vendor' });
     await fireEvent.press(screen.getByTestId(`reprice-${U(1)}`));
     await fireEvent.press(screen.getByTestId('reprice-open-Tomato'));
     await fireEvent.press(screen.getByTestId('reprice-stepper-wheel-row-30'));
@@ -253,8 +286,10 @@ describe('V-13 Orders: New', () => {
     expect(screen.getByTestId('reprice-lower')).toBeTruthy();
     expect(screen.queryByTestId('reprice-raise')).toBeNull();
     expect(screen.getByText('Accept at ₹65')).toBeTruthy();
+    expect(screen.getByText('Note for the buyer (optional)')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId(`reprice-note-${U(1)}`), 'Tomatoes are cheaper today');
     await fireEvent.press(screen.getByTestId(`reprice-send-${U(1)}`));
-    expect(onAnswer).toHaveBeenCalledWith({ order_id: U(1), action: 'reprice', prices: [{ item_id: T, price: 30 }, { item_id: C, price: 10 }] });
+    expect(onAnswer).toHaveBeenCalledWith({ order_id: U(1), action: 'reprice', note: 'Tomatoes are cheaper today', prices: [{ item_id: T, price: 30 }, { item_id: C, price: 10 }] });
     expect(await screen.findByText('Order accepted at the new price.')).toBeTruthy();
   });
 });
@@ -307,16 +342,25 @@ describe('V-13 Orders: Confirmed', () => {
     expect(await screen.findByText('2 orders marked delivered')).toBeTruthy();
   });
 
-  it('recorded results show with Change; weighed orders take an optional final amount', async () => {
+  it('marked orders leave Confirmed straight away', async () => {
+    const orders = [order({ status: 'confirmed' }), order({ status: 'delivered', delivered_at: '2026-11-22T02:50:00Z', buyer_name: 'Arjun Mehta' }),
+      order({ status: 'not_delivered', delivered_at: '2026-11-22T02:50:00Z', missed_reason: 'other', buyer_name: 'Meera Joshi' })];
+    await renderUi(view(orders, { segment: 'confirmed', now: duringVisit }), { mode: 'vendor' });
+    expect(screen.getByTestId(`deliver-row-${U(1)}`)).toBeTruthy();
+    expect(screen.queryByText('Arjun Mehta')).toBeNull();
+    expect(screen.queryByText('Meera Joshi')).toBeNull();
+  });
+
+  it('Past: marked orders show at once, can be undone for 24 h, and weighed ones take a final amount', async () => {
     const onMark = jest.fn(async () => undefined);
-    const orders = [
+    const past = [
       order({ status: 'delivered', delivered_at: '2026-11-22T02:50:00Z' }),
-      order({ status: 'not_delivered', missed_reason: 'buyer_not_there', buyer_name: 'Arjun Mehta' }),
+      order({ status: 'not_delivered', delivered_at: '2026-11-22T02:55:00Z', missed_reason: 'buyer_not_there', buyer_name: 'Arjun Mehta' }),
       order({ status: 'delivered', delivered_at: '2026-11-22T02:50:00Z', buyer_name: 'Meera Joshi', lines: [coriander(2)] }),
     ];
-    await renderUi(view(orders, { segment: 'confirmed', now: duringVisit, onMark }), { mode: 'vendor' });
-    expect(screen.getAllByText('Delivered · 8:20 AM')).toHaveLength(2);
-    expect(screen.getByText("Not delivered · Buyer wasn't there")).toBeTruthy();
+    await renderUi(view([], { segment: 'past', past, now: duringVisit, onMark }), { mode: 'vendor' });
+    expect(screen.getByTestId(`past-${U(1)}`)).toBeTruthy();
+    expect(screen.getByTestId(`past-${U(2)}`)).toBeTruthy();
     expect(screen.queryByTestId(`final-open-${U(3)}`)).toBeNull(); // bunches only: nothing to weigh
     await fireEvent.press(screen.getByTestId(`final-open-${U(1)}`));
     await fireEvent.changeText(screen.getByTestId(`final-input-${U(1)}`), 'abc');
@@ -326,13 +370,23 @@ describe('V-13 Orders: Confirmed', () => {
     await fireEvent.changeText(screen.getByTestId(`final-input-${U(1)}`), '112');
     await fireEvent.press(screen.getByTestId(`final-save-${U(1)}`));
     expect(onMark).toHaveBeenCalledWith([U(1)], 'delivered', { finalAmount: 112 });
-    await fireEvent.press(screen.getByTestId(`change-${U(2)}`));
-    expect(onMark).toHaveBeenLastCalledWith([U(2)], 'reset', undefined);
+    expect(within(screen.getByTestId(`past-${U(1)}`)).getByText('Not yet delivered')).toBeTruthy();
+    expect(within(screen.getByTestId(`past-${U(2)}`)).getByText('Undo “Not delivered”')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId(`past-undo-btn-${U(2)}`));
+    expect(onMark).toHaveBeenLastCalledWith([U(2)], 'reset');
+    expect(await screen.findByText('Moved back to Confirmed. Mark it again when you hand it over.')).toBeTruthy();
+  });
+
+  it('Past: no undo after 24 hours', async () => {
+    const past = [order({ status: 'delivered', delivered_at: '2026-11-22T02:50:00Z' })];
+    await renderUi(view([], { segment: 'past', past, now: new Date('2026-11-23T03:00:00Z') }), { mode: 'vendor' });
+    expect(screen.getByTestId(`past-${U(1)}`)).toBeTruthy();
+    expect(screen.queryByTestId(`past-undo-btn-${U(1)}`)).toBeNull();
   });
 
   it('before the delivery window: no buttons, a "from" note', async () => {
     await renderUi(view(confirmed(), { segment: 'confirmed', now: evening }), { mode: 'vendor' });
-    expect(screen.getByText('You can mark these from 7:00 AM.')).toBeTruthy();
+    expect(screen.getByText('You can mark these from 7:30 AM.')).toBeTruthy(); // 30 min before the 8:00 AM visit
     expect(screen.queryByTestId(`deliver-${U(1)}`)).toBeNull();
   });
 

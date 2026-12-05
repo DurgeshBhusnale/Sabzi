@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupByVisit, newOrders, pastDays, repriceEffect, repriceTotal, toAnswerCount, unmarkedCount, whatToCarry, type OrderLine, type VendorOrder } from '../src/index.ts';
+import { canUndoMark, groupByVisit, newOrders, pastDays, replyRequired, toDeliverOrders, repriceEffect, repriceTotal, toAnswerCount, unmarkedCount, whatToCarry, type OrderLine, type VendorOrder } from '../src/index.ts';
 
 // Vendor order rules shared by the app and the vendor web portal (2026-11-29).
 let seq = 0;
@@ -34,5 +34,32 @@ describe('shared vendor order rules', () => {
   it('pastDays: newest first with delivered money', () => {
     const d = pastDays([order({ status: 'delivered', slot_date: '2026-11-27', final_amount: 38 }), order({ status: 'rejected', slot_date: '2026-11-27' })], '2026-11-29');
     expect(d.map((x) => [x.date, x.delivered, x.total])).toEqual([['2026-11-27', 1, 38]]);
+  });
+  it('a marked order leaves Confirmed and shows in Past straight away', () => {
+    const now = new Date('2026-11-29T13:00:00Z');
+    const delivered = order({ status: 'delivered', delivered_at: '2026-11-29T12:50:00Z' });
+    const os = [order(), delivered, order({ status: 'not_delivered', delivered_at: '2026-11-29T12:55:00Z' })];
+    expect(toDeliverOrders(os, now)).toHaveLength(1);
+    expect(pastDays(os, '2026-11-29', now)[0]!.orders).toHaveLength(2);
+  });
+  it('an unmarked order leaves Confirmed when its window closes; an undone one stays until mark_until', () => {
+    const later = new Date('2026-12-01T05:00:00Z');
+    expect(toDeliverOrders([order()], later)).toHaveLength(0);
+    expect(pastDays([order()], '2026-12-01', later)).toHaveLength(1);
+    const undone = order({ mark_until: '2026-12-01T10:00:00Z' });
+    expect(toDeliverOrders([undone], later)).toHaveLength(1);
+    expect(pastDays([undone], '2026-12-01', later)).toHaveLength(0);
+  });
+  it('undo ("Not yet delivered") for 24 hours after marking', () => {
+    const o = order({ status: 'delivered', delivered_at: '2026-11-29T13:00:00Z' });
+    expect(canUndoMark(o, new Date('2026-11-30T12:59:00Z'))).toBe(true);
+    expect(canUndoMark(o, new Date('2026-11-30T13:01:00Z'))).toBe(false);
+    expect(canUndoMark(order({ status: 'not_delivered', undo_until: '2026-11-30T13:00:00Z' }), new Date('2026-11-30T12:00:00Z'))).toBe(true);
+    expect(canUndoMark(order(), new Date('2026-11-29T13:00:00Z'))).toBe(false);
+  });
+  it('a buyer note needs a reply', () => {
+    expect(replyRequired(order({ buyer_note: 'Is the spinach fresh?' }))).toBe(true);
+    expect(replyRequired(order({ buyer_note: '   ' }))).toBe(false);
+    expect(replyRequired(order())).toBe(false);
   });
 });

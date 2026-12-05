@@ -218,6 +218,10 @@ export type VendorOrder = {
   missed_reason: MissReason | null;
   last_actor: 'buyer' | 'vendor' | 'system';
   lines: OrderLine[];
+  /** When marking closes (end of the next day, or 24 h after an undo). */
+  mark_until?: string | null;
+  /** Marked orders: when "Not yet delivered" / undo closes (24 h after marking). */
+  undo_until?: string | null;
 };
 
 export type AdminOrder = OrderSummary & { buyer_name: string };

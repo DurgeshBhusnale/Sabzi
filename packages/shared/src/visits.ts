@@ -78,7 +78,18 @@ export function deliveryDeadline(slotStart: string | Date): Date {
   return new Date(`${addDays(d, 2)}T00:00:00+05:30`);
 }
 
-export function canMarkDelivery(slotStart: string, now: Date = new Date()): boolean {
+/** Marking opens this long before the visit starts (same rule as public.mark_order_delivery). */
+export const MARK_OPENS_BEFORE_MS = 30 * 60_000;
+
+/** When the vendor can start marking a visit's orders. */
+export const markOpensAt = (slotStart: string): Date => new Date(Date.parse(slotStart) - MARK_OPENS_BEFORE_MS);
+
+/**
+ * Delivered / Not delivered can be marked from 30 min before the visit until the end of the next day (IST).
+ * After an undo the order stays markable until `markUntil` (24 h from the undo) if that is later.
+ */
+export function canMarkDelivery(slotStart: string, now: Date = new Date(), markUntil?: string | null): boolean {
   const t = now.getTime();
-  return t >= Date.parse(slotStart) - 3_600_000 && t < deliveryDeadline(slotStart).getTime();
+  const closes = Math.max(deliveryDeadline(slotStart).getTime(), markUntil ? Date.parse(markUntil) : 0);
+  return t >= markOpensAt(slotStart).getTime() && t < closes;
 }

@@ -90,18 +90,35 @@ export async function verifyPhoneOtp(localNumber: string, token: string, c: Clie
  * Email sign-in / sign-up with a 6-digit code (no password). New emails get a new account, like Google.
  * `allowSignUp: false` restores the old S-05 rule (only emails already verified on an account).
  */
-export async function sendEmailOtp(email: string, c: Client = getSupabase(), opts: { allowSignUp?: boolean } = {}): Promise<OtpResult> {
-  const allowSignUp = opts.allowSignUp ?? true;
+export type EmailMode = 'signin' | 'signup';
+
+/** Is there a live account with this email (email code or Google)? null when the check itself failed. */
+export async function emailAccountExists(email: string, c: Client = getSupabase()): Promise<boolean | null> {
+  const { data, error } = await c.rpc('email_account_exists', { p_email: email });
+  return error ? null : data === true;
+}
+
+/** `resend`: a code was already sent to this email on this screen, so skip the account check (the first send of a
+ * sign-up has already created the account). */
+export async function sendEmailOtp(email: string, c: Client = getSupabase(), opts: { allowSignUp?: boolean; mode?: EmailMode; resend?: boolean } = {}): Promise<OtpResult> {
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return { ok: false, code: 'invalid_email' };
-  if (!allowSignUp) {
+  // Create account: an email that already has an account is sent to Sign in instead (and the other way round).
+  // If the check fails (offline) we carry on as before: Supabase signs in an existing email either way.
+  if (opts.mode && !opts.resend) {
+    const exists = await emailAccountExists(parsed.data, c);
+    if (opts.mode === 'signup' && exists === true) return { ok: false, code: 'email_account_exists' };
+    if (opts.mode === 'signin' && exists === false) return { ok: false, code: 'email_no_account' };
+  }
+  const allowSignUp = opts.mode === 'signin' ? false : (opts.allowSignUp ?? true);
+  if (!opts.mode && !allowSignUp) {
     const avail = await c.rpc('email_login_available', { p_email: parsed.data });
     if (!avail.data) return { ok: false, code: 'email_not_linked' };
   }
   const { error } = await c.auth.signInWithOtp({ email: parsed.data, options: { shouldCreateUser: allowSignUp } });
   if (error) {
     if (error.status === 429 || /rate|seconds/i.test(error.message)) return { ok: false, code: 'too_many_requests' };
-    return { ok: false, code: allowSignUp ? 'email_failed' : 'email_not_linked' };
+    return { ok: false, code: allowSignUp || opts.mode ? 'email_failed' : 'email_not_linked' };
   }
   return { ok: true };
 }

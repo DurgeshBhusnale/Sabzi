@@ -24,3 +24,19 @@ describe('SEC-10: verified vendor renaming', () => {
     expect(screen.getByTestId('recheck-warning')).toBeTruthy();
   });
 });
+
+describe('business details: delivery and calls', () => {
+  it('both are switches with a hint, on separate rows', async () => {
+    await renderUi(<Details />);
+    for (const id of ['toggle-delivery', 'toggle-calls']) {
+      const row = screen.getByTestId(id);
+      expect(row.props.accessibilityRole).toBe('switch');
+      expect(row.props.accessibilityState.checked).toBe(true);
+    }
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByText('Buyers can choose delivery to their door when they order.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('toggle-delivery'));
+    expect(screen.getByTestId('toggle-delivery').props.accessibilityState.checked).toBe(false);
+    expect(screen.getByTestId('toggle-calls').props.accessibilityState.checked).toBe(true);
+  });
+});

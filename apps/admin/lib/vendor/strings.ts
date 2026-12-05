@@ -8,6 +8,7 @@ export const ERRORS: Record<string, string> = {
   order_closed: 'This order changed meanwhile. It was left as it is.',
   order_not_found: 'This order changed. Refresh the list.',
   note_required: 'Tell the buyer why.',
+  reply_required: 'The buyer asked something. Write a reply first.',
   note_too_long: 'Keep the note under 140 characters.',
   reason_required: 'Pick why it wasn’t delivered.',
   delivery_window_closed: 'It’s too late to change this order now.',

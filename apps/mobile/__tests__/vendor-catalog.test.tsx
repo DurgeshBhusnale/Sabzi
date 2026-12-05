@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
 import type { Category } from '@sabzi/shared';
 import { renderUi } from '../src/test/render';
 import { MenuEditor } from '../src/features/vendor/MenuEditor';
@@ -73,6 +74,58 @@ describe('custom item: category, photo, description, unit incl. pack/box (spec Â
     await fireEvent.press(screen.getByTestId('custom-item-save'));
     expect(screen.getByTestId('custom-cat-error').props.children).toBe('Pick a category');
     expect(d.save).not.toHaveBeenCalled();
+  });
+
+  it('an error stays until its field is fixed, not when something else is tapped', async () => {
+    const d = deps();
+    await renderUi(<CustomItemSheet visible initialName="Kokum" categories={categories} onClose={jest.fn()} onSaved={jest.fn()} deps={d} />, { mode: 'vendor' });
+    await fireEvent.press(screen.getByTestId('custom-item-save'));
+    expect(screen.getByTestId('custom-cat-error')).toBeTruthy();
+    expect(screen.getByTestId('custom-price-error')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('custom-item-description'), 'Dried kokum');
+    await fireEvent.press(screen.getByTestId('custom-unit-pack'));
+    expect(screen.getByTestId('custom-cat-error')).toBeTruthy(); // still there
+    await fireEvent.press(screen.getByTestId('custom-cat-herbs-others'));
+    expect(screen.queryByTestId('custom-cat-error')).toBeNull(); // fixed: gone
+    expect(screen.getByTestId('custom-price-error')).toBeTruthy(); // price still missing
+  });
+
+  it('a failed save scrolls up to the first field with an error', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
+    await renderUi(<CustomItemSheet visible initialName="Kokum" categories={categories} onClose={jest.fn()} onSaved={jest.fn()} deps={deps()} />, { mode: 'vendor' });
+    await fireEvent(screen.getByTestId('custom-field-category'), 'layout', { nativeEvent: { layout: { x: 0, y: 320, width: 300, height: 120 } } });
+    await fireEvent.press(screen.getByTestId('custom-item-save'));
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: expect.any(Number), animated: true }));
+    expect((scrollTo.mock.calls[0]![0] as { y: number }).y).toBeLessThanOrEqual(320);
+    scrollTo.mockRestore();
+  });
+
+  it('photo from the gallery as well as the camera', async () => {
+    const d = deps({ pickPhoto: jest.fn(async () => ({ kind: 'ok' as const, uri: 'file:///gallery.jpg', bytes: 900 })) });
+    await renderUi(<CustomItemSheet visible initialName="Kokum" categories={categories} onClose={jest.fn()} onSaved={jest.fn()} deps={d} />, { mode: 'vendor' });
+    expect(screen.getByText('Take a photo')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('custom-photo-gallery'));
+    await waitFor(() => expect(d.upload).toHaveBeenCalledWith('file:///gallery.jpg'));
+    expect(d.takePhoto).not.toHaveBeenCalled();
+    expect(screen.getByTestId('custom-photo-preview')).toBeTruthy();
+  });
+
+  it('a too big or unreadable gallery photo keeps the photo already there', async () => {
+    const pickPhoto = jest.fn().mockResolvedValueOnce({ kind: 'too_big' }).mockRejectedValueOnce(new Error('cloud-only photo'));
+    const d = deps({ pickPhoto });
+    await renderUi(<CustomItemSheet visible initialName="Kokum" categories={categories} onClose={jest.fn()} onSaved={jest.fn()} deps={d} />, { mode: 'vendor' });
+    await fireEvent.press(screen.getByTestId('custom-photo'));
+    await waitFor(() => expect(d.upload).toHaveBeenCalledWith('file:///kokum.jpg'));
+    await fireEvent.press(screen.getByTestId('custom-photo-gallery'));
+    expect(await screen.findByTestId('custom-photo-too-big')).toBeTruthy();
+    expect(screen.getByTestId('custom-photo-preview')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('custom-photo-gallery'));
+    expect(await screen.findByTestId('custom-photo-open-failed')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('custom-cat-vegetables'));
+    await fireEvent.press(screen.getByTestId('price-value'));
+    await fireEvent.changeText(screen.getByTestId('price-typing'), '30');
+    await fireEvent.press(screen.getByTestId('custom-item-save'));
+    expect(d.save).toHaveBeenCalledWith(expect.objectContaining({ image_path: 'vendor-id/custom-1.jpg' }));
   });
 
   it('category + pack unit + description + photo', async () => {

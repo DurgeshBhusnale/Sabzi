@@ -46,13 +46,15 @@ update menu_items set deal_price = 30, deal_at = now() where menu_id = '80000000
 select tests.login(:priya);
 select is((select (d->>'deal_price')::numeric from jsonb_array_elements(shop_home(:gp)->'deals') d where d->>'name' = 'Tomato'), 30::numeric, 'deal listed with its price');
 
--- ---------------------------------------------------------------- fallback to the last published menu
+-- ---------------------------------------------------------------- no menu today: no old menu either (2026-12-05)
 select tests.logout();
 update daily_menus set published_at = null where id = '80000000-0000-4000-8000-000000000001';
 select tests.login(:priya);
-select is((shop_menu(:ramesh)->>'is_today')::boolean, false, 'no menu today: the last published menu is used');
-select is((select (e->>'price')::numeric from jsonb_array_elements(shop_menu(:ramesh)->'items') e where e->>'name' = 'Tomato'), 35::numeric, 'with yesterday''s prices');
-select ok((select bool_and(not (e->>'sold_out')::boolean and e->>'deal_price' is null) from jsonb_array_elements(shop_menu(:ramesh)->'items') e), 'old menus never show sold out or deals');
+select ok(not exists (select 1 from jsonb_array_elements(coalesce(shop_menu(:ramesh)->'items', '[]')) e where e->>'kind' = 'daily'),
+  'no menu today: yesterday''s menu is not shown');
+select throws_ok(format($$ select place_order(%L, %L, %L, %L, 'pickup', '[{"item_id":"70000000-0000-4000-8000-000000000001","qty":1}]') $$,
+  :ramesh, :gp, order_slots(:ramesh, :gp)->0->>'stop_id', order_slots(:ramesh, :gp)->0->>'date'), 'P0001', 'item_unavailable', 'and its items cannot be ordered');
+select ok(shop_menu(:ramesh) is null or jsonb_array_length(shop_menu(:ramesh)->'items') > 0, 'nothing to show reads as no menu');
 
 -- ---------------------------------------------------------------- vendor store
 select is((shop_vendor(:ramesh, :gp)->>'serves_society')::boolean, true, 'Ramesh serves Green Park');

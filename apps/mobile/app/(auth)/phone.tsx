@@ -2,10 +2,12 @@
 // (SMS needs DLT registration). Sign-in currently goes through app/(auth)/signin.tsx (Google).
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
-import { formatDuration, PUBLIC_BASE_URL } from '@sabzi/shared';
+import { View } from 'react-native';
+import { formatDuration } from '@sabzi/shared';
 import { useTheme } from '../../src/theme/ThemeProvider';
-import { Banner, Button, Checkbox, Screen, Text, TextInput, TopAppBar } from '../../src/ui';
+import { Banner, Button, Screen, Text, TextInput, TopAppBar } from '../../src/ui';
+import { TermsConsent } from '../../src/features/auth/TermsConsent';
+import { useTermsConsent } from '../../src/lib/terms';
 import { sendPhoneOtp } from '../../src/features/auth/api';
 import { useSession } from '../../src/features/auth/session';
 import { en } from '../../src/i18n/en';
@@ -16,7 +18,7 @@ export default function PhoneScreen() {
   const params = useLocalSearchParams<{ expired?: string }>();
   const { lastPhone, setLastPhone } = useSession();
   const [phone, setPhone] = useState(lastPhone);
-  const [consent, setConsent] = useState(false);
+  const { alreadyAccepted, consent, setConsent } = useTermsConsent();
   const [error, setError] = useState<string | null>(null);
   const [blockedUntil, setBlockedUntilRaw] = useState<string | null>(null);
   const [minutesLeft, setMinutesLeft] = useState(0);
@@ -69,11 +71,7 @@ export default function PhoneScreen() {
           <Button label={en.auth.useEmail} variant="secondary" onPress={() => router.push('/(auth)/email')} />
         </View>
       ) : null}
-      <Checkbox label={en.auth.consent} value={consent} onChange={setConsent} testID="consent" />
-      <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
-        <Button label={en.auth.termsLink} variant="tertiary" fullWidth={false} onPress={() => Linking.openURL(`${PUBLIC_BASE_URL}/terms`)} />
-        <Button label={en.auth.privacyLink} variant="tertiary" fullWidth={false} onPress={() => Linking.openURL(`${PUBLIC_BASE_URL}/privacy`)} />
-      </View>
+      <TermsConsent alreadyAccepted={alreadyAccepted} consent={consent} onChange={setConsent} />
       <Button label={en.auth.useEmail} variant="tertiary" onPress={() => router.push('/(auth)/email')} />
     </Screen>
   );

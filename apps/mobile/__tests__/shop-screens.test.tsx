@@ -119,7 +119,7 @@ describe('Home (spec §4.2)', () => {
     );
     expect(screen.getByTestId(`visit-${ID.ramesh}`).props.children).toBe('4.6 ★ · At the gate now');
     expect(screen.getByTestId(`visit-${ID.sunita}`).props.children).toBe('3.9 ★ · Not coming today');
-    expect(screen.getByTestId(`no-menu-${ID.sunita}`).props.children).toBe('No menu yet');
+    expect(screen.getByTestId(`no-menu-${ID.sunita}`).props.children).toBe('Menu not out yet');
   });
   it('filter chips: Home delivery, 4★ & above, Under ₹30, and clear', async () => {
     await renderShop(<ShopHomeView home={home()} loading={false} error={false} actions={homeActions()} now={NOW} />);
@@ -314,13 +314,20 @@ describe('vendor store page (spec §4.5)', () => {
     await fireEvent.changeText(screen.getByTestId('store-search'), 'okra');
     expect(screen.getByTestId('no-items-match')).toBeTruthy();
   });
-  it('"Prices from Mon" when today\'s menu is not out yet', async () => {
-    await renderShop(<StoreView page={storePage({ is_today: false, date: '2026-11-23' })} loading={false} error={false} actions={storeActions()} onRetry={jest.fn()} />);
-    expect(screen.getByTestId('menu-meta').props.children).toBe('Prices from Mon · Updated 6:40 AM');
+  it('today\'s menu shows when it was updated', async () => {
+    await renderShop(<StoreView page={storePage()} loading={false} error={false} actions={storeActions()} onRetry={jest.fn()} />);
+    expect(screen.getByTestId('menu-meta').props.children).toBe('Updated 6:40 AM');
   });
-  it('no menu yet', async () => {
+  it('menu not out yet', async () => {
     await renderShop(<StoreView page={storePage({ items: null })} loading={false} error={false} actions={storeActions()} onRetry={jest.fn()} />);
     expect(screen.getByTestId('no-menu')).toBeTruthy();
+    expect(screen.getByText('Menu not out yet')).toBeTruthy();
+  });
+  it('menu not out yet but own products: own products show, no "not out" message', async () => {
+    await renderShop(<StoreView page={storePage({ items: [item('Banana', { kind: 'own' })] })} loading={false} error={false} actions={storeActions()} onRetry={jest.fn()} />);
+    expect(screen.getByTestId('own-section')).toBeTruthy();
+    expect(screen.queryByTestId('daily-section')).toBeNull();
+    expect(screen.queryByTestId('no-menu')).toBeNull();
   });
   it('not serving this society: a notice, and ADD is off', async () => {
     await renderShop(<StoreView page={storePage({ serves_society: false })} loading={false} error={false} societyName="Sai Residency" actions={storeActions()} onRetry={jest.fn()} />);
