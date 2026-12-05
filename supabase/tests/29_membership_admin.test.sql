@@ -17,7 +17,7 @@ end $$;
 grant usage on schema tests to authenticated;
 grant execute on all functions in schema tests to authenticated;
 
-select plan(20);
+select plan(22);
 \set owner '''30000000-0000-4000-8000-000000000001'''
 \set field '''30000000-0000-4000-8000-000000000002'''
 \set priya '''20000000-0000-4000-8000-000000000001'''
@@ -42,6 +42,8 @@ select is((select value from app_settings where key = 'grace_days'), '{"buyer": 
 select is((select value from app_settings where key = 'free_until'), '"2027-01-31"'::jsonb, 'free until stored');
 select lives_ok($$ select admin_set_plan('vendor', 'Pheri Vendor', 14900, 30, array['Publish your menu'], true) $$, 'plan saved');
 select is((select price_paise from membership_plans where role = 'vendor'), 14900, 'new vendor price');
+select lives_ok($$ select admin_set_plan('buyer', 'Pheri Membership', 9900, 30, array['Order'], false) $$, 'owner takes the buyer plan off sale');
+select is((select count(*)::int from membership_plans), 2, 'admins still see a plan that is off sale');
 select throws_ok($$ select admin_set_plan('vendor', 'Pheri Vendor', 50, 30, array[]::text[], true) $$, 'P0001', 'invalid_plan', 'price under ₹1 refused');
 
 -- ---------------------------------------------------------------- grant, cancel, members

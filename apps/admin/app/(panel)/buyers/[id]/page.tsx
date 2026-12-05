@@ -6,6 +6,7 @@ import { ADDRESS_LABEL_NAMES, addressLine, type AddressLabel, type OrderSummary 
 import { formatIstRelative } from '@sabzi/shared/format';
 import { REPORT_REASON_LABELS, type ReportReason } from '@sabzi/shared/constants';
 import { Badge, Card, Empty, PageTitle, Skeleton, Table, Tabs } from '../../../../components/ui';
+import { MembershipCard } from '../../../../components/membership';
 import { OrdersPanel } from '../../../../components/orders';
 import { NotesAndHistory } from '../../../../components/notes';
 import { rpc } from '../../../../lib/supabase';
@@ -61,6 +62,7 @@ export default function BuyerDetailPage() {
           ))}
         </Card>
       </div>
+      <div className="mb-lg"><MembershipCard userId={id} /></div>
       <div className="mb-lg">
         <Tabs value={tab} onChange={setTab} options={BUYER_TABS.map((t) => ({ value: t.value, label: t.label, count: counts[t.value] }))} />
       </div>

@@ -1,5 +1,8 @@
 -- Membership admin (spec §9). Owner only (2-step session), like Settings.
 
+-- Admins also see plans that are off sale (Settings → Membership).
+create policy membership_plans_admin_read on public.membership_plans for select to authenticated using (public.is_admin());
+
 create or replace function public.admin_set_membership_settings(p jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare

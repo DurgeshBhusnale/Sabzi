@@ -7,6 +7,7 @@ import { rpc } from '../../../lib/supabase';
 import { useData } from '../../../lib/hooks';
 import { hasPilotData, needsAttention, pct, TARGETS, type Daily, type SocietyMetric, type Summary, type VendorMetric } from '../../../lib/metrics';
 import { rate, type OrderMetrics } from '../../../lib/orders';
+import { MembershipTiles } from '../../../components/membership';
 
 type Area = 'all' | 'karve_nagar' | 'sus_pashan';
 
@@ -56,6 +57,7 @@ export default function Dashboard() {
           </>
         }
       />
+      <MembershipTiles />
       {loading && !s ? (
         <Skeleton rows={8} />
       ) : !s || (!hasPilotData(s, daily.data) && !o?.placed) ? (
