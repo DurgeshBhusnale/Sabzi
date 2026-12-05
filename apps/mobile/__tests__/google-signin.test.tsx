@@ -27,6 +27,7 @@ import SignIn from '../app/(auth)/signin';
 import ProfileStep from '../app/(auth)/name';
 // eslint-disable-next-line import/first
 import EmailLogin from '../app/(auth)/email';
+// eslint-disable-next-line import/first
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // The terms checkbox is remembered on the device: every test starts on a fresh device.

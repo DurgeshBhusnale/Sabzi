@@ -24,6 +24,7 @@ import PhoneScreen from '../app/(auth)/phone';
 import RoleScreen from '../app/(auth)/role';
 // eslint-disable-next-line import/first
 import Welcome from '../app/(auth)/welcome';
+// eslint-disable-next-line import/first
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // The terms checkbox is remembered on the device: every test starts on a fresh device.

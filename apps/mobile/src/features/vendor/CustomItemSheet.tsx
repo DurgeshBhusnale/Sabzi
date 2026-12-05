@@ -96,8 +96,13 @@ export function CustomItemSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const fieldY = useRef<Partial<Record<keyof CustomItemErrors, number>>>({});
-  const at = (k: keyof CustomItemErrors) => ({ onLayout: (e: { nativeEvent: { layout: { y: number } } }) => { fieldY.current[k] = e.nativeEvent.layout.y; } });
+  const [fieldY, setFieldY] = useState<Partial<Record<keyof CustomItemErrors, number>>>({});
+  const at = (k: keyof CustomItemErrors) => ({
+    onLayout: (e: { nativeEvent: { layout: { y: number } } }) => {
+      const y = e.nativeEvent.layout.y;
+      setFieldY((cur) => (cur[k] === y ? cur : { ...cur, [k]: y }));
+    },
+  });
   const set = (patch: Partial<CustomItemForm>) => {
     const next = { ...form, ...patch };
     setForm(next);
@@ -129,7 +134,7 @@ export function CustomItemSheet({
       setErrors(v.errors);
       // The save button is at the bottom: bring the first wrong field into view.
       const first = FIELD_ORDER.find((k) => v.errors[k]);
-      const y = first ? fieldY.current[first] : undefined;
+      const y = first ? fieldY[first] : undefined;
       if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - t.spacing.md), animated: true });
       return;
     }
