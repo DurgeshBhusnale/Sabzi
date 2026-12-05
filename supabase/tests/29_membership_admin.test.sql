@@ -17,7 +17,7 @@ end $$;
 grant usage on schema tests to authenticated;
 grant execute on all functions in schema tests to authenticated;
 
-select plan(22);
+select plan(24);
 \set owner '''30000000-0000-4000-8000-000000000001'''
 \set field '''30000000-0000-4000-8000-000000000002'''
 \set priya '''20000000-0000-4000-8000-000000000001'''
@@ -55,6 +55,10 @@ select ok(exists (select 1 from jsonb_array_elements(admin_members(p_status => '
 select ok(not exists (select 1 from jsonb_array_elements(admin_members()) e where e ? 'phone'), 'member rows carry no phone');
 select lives_ok(format($$ select admin_cancel_membership((admin_user_membership(%L)->'memberships'->0->>'id')::uuid, 'test') $$, :priya), 'owner cancels');
 select ok(admin_user_membership(:priya)->'memberships'->0->>'cancelled_at' is not null, 'the membership is cancelled (free_until still covers her)');
+select ok(exists (select 1 from admin_actions a where a.subject_id = :priya and a.action = 'membership_granted' and a.detail->>'days' = '30'
+  and a.actor_id = :owner), 'a grant is logged in admin_actions with who and how many days');
+select ok(exists (select 1 from admin_actions a where a.subject_id = :priya and a.action = 'membership_cancelled' and a.detail->>'reason' = 'test'),
+  'a cancel is logged in admin_actions with the reason');
 
 -- ---------------------------------------------------------------- revenue
 select tests.logout();

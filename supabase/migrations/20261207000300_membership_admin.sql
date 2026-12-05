@@ -126,17 +126,25 @@ begin
   values (p_user_id, v_role, (select id from public.membership_plans where role = v_role), v_start,
           v_start + make_interval(days => p_days), 'admin_grant', v_admin, left(trim(p_note), 200))
   returning id into v_id;
+  -- Free days are worth money: keep an audit trail (security checklist 2.6).
+  perform private.log_action(p_user_id, 'membership_granted',
+    jsonb_build_object('membership_id', v_id, 'days', p_days, 'note', left(trim(p_note), 200)));
   return v_id;
 end $$;
 
 create or replace function public.admin_cancel_membership(p_membership_id uuid, p_reason text) returns void
 language plpgsql security definer set search_path = '' as $$
+declare
+  v_user uuid;
 begin
   perform public.require_admin(true);
   if char_length(trim(coalesce(p_reason, ''))) = 0 then raise exception 'reason_required'; end if;
   update public.memberships set cancelled_at = now(), cancel_reason = left(trim(p_reason), 200)
-   where id = p_membership_id and cancelled_at is null;
+   where id = p_membership_id and cancelled_at is null
+   returning user_id into v_user;
   if not found then raise exception 'not_found'; end if;
+  perform private.log_action(v_user, 'membership_cancelled',
+    jsonb_build_object('membership_id', p_membership_id, 'reason', left(trim(p_reason), 200)));
 end $$;
 
 create or replace function public.admin_payments(p_status public.payment_status default null, p_limit int default 50,

@@ -90,4 +90,15 @@ Full steps are in `docs/RELEASE_CHECKLIST.md`. In short:
     - `npx supabase secrets set ALLOWED_ORIGINS=https://pheri.anchorlit.in --project-ref <ref>`. Without it the admin site can't call `admin-invite` (only localhost is allowed).
     - Supabase → Authentication: password minimum **12** with *lowercase, uppercase and digits*; *Secure password change* **on**; *Email OTP Expiration* **300**; leaked-password protection on (Pro).
     - Do the hosted checks HOST-01…05 in the fix list.
+12. **Membership and Razorpay (2026-12-05)**, all optional until you want to charge. Nothing is charged while Settings → Membership has online payment off.
+    - Razorpay account → **Test mode** → API keys. Never paste the secret in a chat or commit it.
+    - Supabase function secrets: `npx supabase secrets set RAZORPAY_KEY_ID=… RAZORPAY_KEY_SECRET=… RAZORPAY_WEBHOOK_SECRET=<a long random string> --project-ref <ref>`.
+    - Razorpay → Webhooks: URL `https://<ref>.supabase.co/functions/v1/razorpay-webhook`, events `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, secret = the same `RAZORPAY_WEBHOOK_SECRET`.
+    - Razorpay → Settings → Payment capture: **automatic**.
+    - Web host (`apps/admin`): set `NEXT_PUBLIC_RAZORPAY_KEY_ID` (the key id is public; the secret is not). `ALLOWED_ORIGINS` must include the web origin.
+    - `npx supabase db push` (migrations `20261207000100`…`000400`) and `npx supabase functions deploy payments-create-order payments-confirm razorpay-webhook notify --project-ref <ref>`.
+    - Admin → Settings → Membership: set the real plan prices and perks, then switch on online payment and (when ready) "Membership required" per role. `free_until` gives everyone free access until a date.
+    - Before **live** mode: Razorpay KYC (they check the site's terms, refund policy at `/refund-policy`, contact page and prices), then swap the test keys for live keys in the same places.
+    - Later, for auto-renew: enable Razorpay Subscriptions; the data model already has room for it.
+    - Answer the membership questions in `docs/QUESTIONS.md` (prices, GST, Play policy).
 
