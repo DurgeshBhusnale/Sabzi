@@ -37,6 +37,11 @@ export const vendorOrdersText = {
   // Accept sheet
   acceptTitle: (buyer: string) => `Accept ${buyer}'s order?`,
   acceptNoteLabel: 'Note for the buyer (optional)',
+  // Buyer's note: shown in every answer sheet; a note needs a reply
+  buyerNoteTitle: 'The buyer wrote',
+  replyLabel: 'Reply to the buyer',
+  replyPh: 'Answer the buyer’s note',
+  replyNeeded: 'The buyer asked something. Write a reply first.',
   acceptNotePh: 'e.g. Coriander bunches are small today',
   acceptConfirm: (total: number) => `Accept order · ₹${total}`,
   accepted: (buyer: string) => `Order accepted. ${buyer} has been told.`,
@@ -62,12 +67,14 @@ export const vendorOrdersText = {
   repriceSendRaise: (total: number) => `Ask buyer · ₹${total}`,
   repriceSendLower: (total: number) => `Accept at ₹${total}`,
   repriceDone: (price: string) => `Use ${price}`,
+  repriceNoteLabel: 'Note for the buyer (optional)',
+  repriceNotePh: 'e.g. Tomatoes cost more at the market today',
   priceA11y: (name: string, price: string) => `${name}, ${price}. Tap to change`,
   repricedRaise: (buyer: string) => `New price sent. Waiting for ${buyer} to accept.`,
   repricedLower: 'Order accepted at the new price.',
 
   // Confirmed
-  confirmedSub: 'Accepted orders for each visit, with what to carry.',
+  confirmedSub: 'Orders to hand over for each visit, with what to carry. Marked orders move to Past.',
   noConfirmed: 'No confirmed orders yet',
   noConfirmedBody: 'Orders you accept show here with a list of what to carry.',
   filterAll: 'All visits',
@@ -90,6 +97,11 @@ export const vendorOrdersText = {
   markedDelivered: (n: number) => `${orders(n)} marked delivered`,
   markedNot: 'Marked not delivered',
   markFrom: (time: string) => `You can mark these from ${time}.`,
+  // Past: undo a mark for 24 hours
+  notYetDelivered: 'Not yet delivered',
+  undoNotDelivered: 'Undo “Not delivered”',
+  undoUntil: (time: string) => `Marked by mistake? You can undo until ${time}.`,
+  undone: 'Moved back to Confirmed. Mark it again when you hand it over.',
   toMark: (n: number) => `${n} to mark`,
   finalAdd: 'Add final amount',
   finalLabel: 'Final amount after weighing (optional)',
@@ -130,6 +142,8 @@ export const vendorOrdersText = {
   descriptionPh: 'e.g. Fresh from Manchar farms',
   photoLabel: 'Photo (optional)',
   addPhoto: 'Take a photo',
+  fromGallery: 'From gallery',
+  photoTooBig: 'That photo is too big. Try another one.',
   retakePhoto: 'Retake photo',
   photoUploading: 'Uploading photo…',
   photoFailed: "Photo didn't upload. Try again or add the item without it.",

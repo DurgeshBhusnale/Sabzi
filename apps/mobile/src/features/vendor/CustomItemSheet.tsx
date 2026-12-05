@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Image, View } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Image, ScrollView, View } from 'react-native';
+import { Camera, ImagePlus } from 'lucide-react-native';
 import { editNeedsReview, PRICE_UNITS, productSchema, UNIT_LABELS, type Category, type PriceUnit, type ProductInput, type VendorItem } from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Banner, BottomSheet, Button, Chip, PriceStepper, Text, TextInput } from '../../ui';
@@ -27,6 +28,8 @@ export function validateCustomItem(f: CustomItemForm): { ok: true; data: Product
 
 export type CustomItemDeps = {
   takePhoto: () => Promise<CaptureResult>;
+  /** Pick a photo from the gallery (own products only). */
+  pickPhoto?: () => Promise<CaptureResult>;
   /** Uploads to item-images/<vendor id>/… and returns the storage path. */
   upload: (uri: string) => Promise<string>;
   save: (input: ProductInput & { image_path: string | null }) => Promise<unknown>;
@@ -40,7 +43,23 @@ type PhotoState =
   | { kind: 'uploading'; uri: string }
   | { kind: 'done'; uri: string; path: string }
   | { kind: 'failed'; uri: string }
-  | { kind: 'denied' };
+  | { kind: 'denied' }
+  | { kind: 'tooBig' };
+
+/** Fields in screen order, so a failed save scrolls to the first one with an error. */
+const FIELD_ORDER: (keyof CustomItemErrors)[] = ['name', 'category_id', 'price', 'description'];
+
+/**
+ * After an edit, keep only the errors of fields that are still wrong: an error goes away when its field is fixed,
+ * not when something else on the form is tapped.
+ */
+export function remainingErrors(prev: CustomItemErrors, f: CustomItemForm): CustomItemErrors {
+  const v = validateCustomItem(f);
+  if (v.ok) return {};
+  const next: CustomItemErrors = {};
+  for (const k of Object.keys(prev) as (keyof CustomItemErrors)[]) if (v.errors[k]) next[k] = v.errors[k];
+  return next;
+}
 
 const photoPath = (ph: PhotoState) => (ph.kind === 'done' || ph.kind === 'kept' ? ph.path : null);
 
@@ -76,9 +95,18 @@ export function CustomItemSheet({
   const [photo, setPhoto] = useState<PhotoState>(initial?.image_path ? { kind: 'kept', path: initial.image_path } : { kind: 'none' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [fieldY, setFieldY] = useState<Partial<Record<keyof CustomItemErrors, number>>>({});
+  const at = (k: keyof CustomItemErrors) => ({
+    onLayout: (e: { nativeEvent: { layout: { y: number } } }) => {
+      const y = e.nativeEvent.layout.y;
+      setFieldY((cur) => (cur[k] === y ? cur : { ...cur, [k]: y }));
+    },
+  });
   const set = (patch: Partial<CustomItemForm>) => {
-    setForm({ ...form, ...patch });
-    setErrors({});
+    const next = { ...form, ...patch };
+    setForm(next);
+    setErrors((prev) => remainingErrors(prev, next));
   };
 
   const upload = async (uri: string) => {
@@ -89,9 +117,10 @@ export function CustomItemSheet({
       setPhoto({ kind: 'failed', uri });
     }
   };
-  const takePhoto = async () => {
-    const r = await deps.takePhoto();
+  const applyPhoto = async (get: () => Promise<CaptureResult>) => {
+    const r = await get();
     if (r.kind === 'denied') setPhoto({ kind: 'denied' });
+    else if (r.kind === 'too_big') setPhoto({ kind: 'tooBig' });
     else if (r.kind === 'ok') await upload(r.uri);
   };
 
@@ -103,6 +132,10 @@ export function CustomItemSheet({
     const v = validateCustomItem(form);
     if (!v.ok) {
       setErrors(v.errors);
+      // The save button is at the bottom: bring the first wrong field into view.
+      const first = FIELD_ORDER.find((k) => v.errors[k]);
+      const y = first ? fieldY[first] : undefined;
+      if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - t.spacing.md), animated: true });
       return;
     }
     setBusy(true);
@@ -124,13 +157,16 @@ export function CustomItemSheet({
       onClose={onClose}
       title={initial ? p.editTitle : p.addTitle}
       testID="custom-item-sheet"
+      scrollRef={scroll}
       footer={<Button size="xl" label={initial ? p.saveEdit : p.saveNew} loading={busy} disabled={busy || photo.kind === 'uploading'} onPress={save} testID="custom-item-save" />}
     >
       <View style={{ gap: t.spacing.md }}>
         <Text variant="bodySmall" color="textSecondary">{p.formSub}</Text>
-        <TextInput label={s.nameLabel} value={form.name} onChangeText={(name) => set({ name })} maxChars={40} error={errors.name} testID="custom-item-name" />
+        <View {...at('name')}>
+          <TextInput label={s.nameLabel} value={form.name} onChangeText={(name) => set({ name })} maxChars={40} error={errors.name} testID="custom-item-name" />
+        </View>
 
-        <View style={{ gap: t.spacing.xs }}>
+        <View style={{ gap: t.spacing.xs }} {...at('category_id')} testID="custom-field-category">
           <Text variant="label" weight="600">{s.categoryLabel}</Text>
           {categories ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.xs }}>
@@ -153,13 +189,15 @@ export function CustomItemSheet({
           </View>
         </View>
 
-        <View style={{ gap: t.spacing.xs }}>
+        <View style={{ gap: t.spacing.xs }} {...at('price')}>
           <Text variant="label" weight="600">{p.priceLabel}</Text>
           <PriceStepper price={form.price ?? 0} unit={form.default_unit} onChange={(price) => set({ price })} testID="custom-price" />
           {errors.price ? <Text variant="caption" color="error" testID="custom-price-error">{errors.price}</Text> : null}
         </View>
 
-        <TextInput kind="multiline" label={s.descriptionLabel} placeholder={s.descriptionPh} value={form.description} onChangeText={(description) => set({ description })} maxChars={200} error={errors.description} testID="custom-item-description" />
+        <View {...at('description')}>
+          <TextInput kind="multiline" label={s.descriptionLabel} placeholder={s.descriptionPh} value={form.description} onChangeText={(description) => set({ description })} maxChars={200} error={errors.description} testID="custom-item-description" />
+        </View>
 
         <View style={{ gap: t.spacing.xs }}>
           <Text variant="label" weight="600">{s.photoLabel}</Text>
@@ -167,13 +205,23 @@ export function CustomItemSheet({
           {photo.kind === 'uploading' ? <Text variant="caption" color="textSecondary">{s.photoUploading}</Text> : null}
           {photo.kind === 'failed' ? <Text variant="caption" color="error" testID="custom-photo-failed">{s.photoFailed}</Text> : null}
           {photo.kind === 'denied' ? <Text variant="caption" color="error" testID="custom-photo-denied">{s.cameraDenied}</Text> : null}
-          <Button
-            variant="secondary"
-            label={photo.kind === 'failed' ? en.common.retry : preview ? s.retakePhoto : s.addPhoto}
-            disabled={photo.kind === 'uploading'}
-            onPress={() => (photo.kind === 'failed' ? upload(photo.uri) : takePhoto())}
-            testID="custom-photo"
-          />
+          {photo.kind === 'tooBig' ? <Text variant="caption" color="error" testID="custom-photo-too-big">{s.photoTooBig}</Text> : null}
+          {photo.kind === 'failed' ? (
+            <Button variant="secondary" label={en.common.retry} onPress={() => upload(photo.uri)} testID="custom-photo" />
+          ) : (
+            <View style={{ flexDirection: 'row', gap: t.spacing.xs }}>
+              <View style={{ flex: 1 }}>
+                <Button variant="secondary" icon={Camera} label={preview ? s.retakePhoto : s.addPhoto} disabled={photo.kind === 'uploading'}
+                  onPress={() => applyPhoto(deps.takePhoto)} testID="custom-photo" />
+              </View>
+              {deps.pickPhoto ? (
+                <View style={{ flex: 1 }}>
+                  <Button variant="secondary" icon={ImagePlus} label={s.fromGallery} disabled={photo.kind === 'uploading'}
+                    onPress={() => applyPhoto(deps.pickPhoto!)} testID="custom-photo-gallery" />
+                </View>
+              ) : null}
+            </View>
+          )}
         </View>
         {backToReview ? <Banner kind="info" message={p.reviewAgain} testID="custom-review-again" /> : null}
         {error ? <Banner kind="error" message={error} /> : null}

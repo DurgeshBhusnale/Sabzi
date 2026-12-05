@@ -1,6 +1,6 @@
 import { formatQty, lineTotal, type OrderLine, type OrderStatus, type VendorOrder } from './orders.ts';
 import { toIstDate } from './format.ts';
-import { canMarkDelivery } from './visits.ts';
+import { canMarkDelivery, deliveryDeadline } from './visits.ts';
 import type { PriceUnit } from './constants.ts';
 
 /**
@@ -54,10 +54,37 @@ export function toAnswerCount(orders: VendorOrder[], now: Date = new Date()): nu
   return newOrders(orders, now).filter((o) => o.status === 'placed').length;
 }
 
-/** Confirmed segment: accepted orders (to deliver, or already marked). */
+/** Accepted orders (to deliver, or already marked): the visit's hand-over list. */
 export function acceptedOrders(orders: VendorOrder[]): VendorOrder[] {
   return orders.filter((o) => ACCEPTED.includes(o.status));
 }
+
+/**
+ * Confirmed segment: accepted orders not marked yet whose marking window hasn't closed. A marked order moves to Past
+ * straight away; one never marked moves there when its window closes.
+ */
+export function toDeliverOrders(orders: VendorOrder[], now: Date = new Date()): VendorOrder[] {
+  return orders.filter((o) => o.status === 'confirmed' && now.getTime() < markClosesAt(o).getTime());
+}
+
+/** When marking closes: the end of the next day, or 24 h after an undo if later. */
+export const markClosesAt = (o: Pick<VendorOrder, 'slot_start' | 'mark_until'>): Date =>
+  new Date(Math.max(deliveryDeadline(o.slot_start).getTime(), o.mark_until ? Date.parse(o.mark_until) : 0));
+
+/** Can this order be marked now (30 min before the visit until its deadline)? */
+export const canMarkOrder = (o: Pick<VendorOrder, 'slot_start' | 'mark_until'>, now: Date = new Date()) => canMarkDelivery(o.slot_start, now, o.mark_until);
+
+const UNDO_MS = 24 * 3_600_000;
+
+/** Marked orders can be undone ("Not yet delivered") for 24 hours after marking. */
+export function canUndoMark(o: Pick<VendorOrder, 'status' | 'delivered_at' | 'undo_until'>, now: Date = new Date()): boolean {
+  if (o.status !== 'delivered' && o.status !== 'not_delivered') return false;
+  const until = o.undo_until ? Date.parse(o.undo_until) : o.delivered_at ? Date.parse(o.delivered_at) + UNDO_MS : 0;
+  return now.getTime() < until;
+}
+
+/** The buyer wrote a note: accept, change price and reject all need a reply from the vendor. */
+export const replyRequired = (o: Pick<VendorOrder, 'buyer_note'>) => !!o.buyer_note?.trim();
 
 export type CarryLine = { key: string; name: string; unit: PriceUnit; qty: number; label: string; orders: number };
 
@@ -83,7 +110,7 @@ export function openOrdersForStop(orders: VendorOrder[], stopId: string, date: s
 
 /** Accepted orders whose visit is over and that can still be marked (Today reminder card). */
 export function unmarkedCount(orders: VendorOrder[], now: Date = new Date()): number {
-  return orders.filter((o) => o.status === 'confirmed' && Date.parse(o.slot_end) <= now.getTime() && canMarkDelivery(o.slot_start, now)).length;
+  return orders.filter((o) => o.status === 'confirmed' && Date.parse(o.slot_end) <= now.getTime() && canMarkOrder(o, now)).length;
 }
 
 /** The visit's orders to mark now (At the stop, "Hand over these orders?"). */
@@ -123,9 +150,12 @@ export type PastDay = { date: string; orders: VendorOrder[]; delivered: number; 
 
 const PAST_FINAL = new Set(['delivered', 'not_delivered', 'rejected', 'cancelled', 'expired']);
 
-/** Orders whose visit is before today, or that are closed: newest day first. Totals count delivered orders only. */
-export function pastDays(orders: VendorOrder[], today: string = toIstDate()): PastDay[] {
-  const past = orders.filter((o) => o.slot_date < today || (o.slot_date === today && PAST_FINAL.has(o.status)));
+/**
+ * Closed orders (marked, rejected, cancelled, expired) as soon as they close, plus older orders that can no longer be
+ * marked: newest day first. Totals count delivered orders only. Orders still to deliver stay in Confirmed.
+ */
+export function pastDays(orders: VendorOrder[], today: string = toIstDate(), now: Date = new Date()): PastDay[] {
+  const past = orders.filter((o) => PAST_FINAL.has(o.status) || (o.slot_date < today && !(o.status === 'confirmed' && canMarkOrder(o, now))));
   const days = new Map<string, VendorOrder[]>();
   for (const o of past) days.set(o.slot_date, [...(days.get(o.slot_date) ?? []), o]);
   return [...days.entries()]

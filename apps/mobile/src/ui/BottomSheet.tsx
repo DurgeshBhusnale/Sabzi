@@ -1,5 +1,5 @@
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
@@ -12,6 +12,7 @@ export function BottomSheet({
   children,
   footer,
   testID = 'bottom-sheet',
+  scrollRef,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -19,6 +20,8 @@ export function BottomSheet({
   children: ReactNode;
   footer?: ReactNode;
   testID?: string;
+  /** Lets a form scroll to the field with an error. */
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
 }) {
   const t = useTheme();
   const { height } = useWindowDimensions();
@@ -49,7 +52,7 @@ export function BottomSheet({
               {title}
             </Text>
           ) : null}
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.spacing.md }}>
+          <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.spacing.md }}>
             {children}
           </ScrollView>
           {footer ? <View style={{ marginTop: t.spacing.md }}>{footer}</View> : null}

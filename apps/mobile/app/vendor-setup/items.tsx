@@ -8,7 +8,7 @@ import { useAllItems, useInvalidateVendor, useMyItems, useMyVendor, useUsualItem
 import { addProduct, setUsualItems } from '../../src/features/vendor/api';
 import { en } from '../../src/i18n/en';
 import { CustomItemSheet } from '../../src/features/vendor/CustomItemSheet';
-import { captureCompressed } from '../../src/features/vendor/photos';
+import { captureCompressed, pickCompressed } from '../../src/features/vendor/photos';
 import { categoriesList, shopKeys } from '../../src/features/shop/api';
 import { uploadImage } from '../../src/lib/storage';
 import { useSession } from '../../src/features/auth/session';
@@ -103,6 +103,7 @@ function ItemsPicker({ initial }: { initial: string[] }) {
           deps={{
             // Item photos are optional; 1 MB is the item-images bucket limit.
             takePhoto: () => captureCompressed(1024 * 1024),
+            pickPhoto: () => pickCompressed(1024 * 1024),
             upload: async (uri) => {
               const path = `${account!.user_id}/custom-${Date.now()}.jpg`;
               await uploadImage('item-images', path, uri);

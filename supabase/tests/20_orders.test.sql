@@ -31,7 +31,7 @@ grant usage on schema tests to anon, authenticated;
 grant execute on all functions in schema tests to anon, authenticated;
 grant all on tests.ids to authenticated;
 
-select plan(45);
+select plan(47);
 \set priya '''20000000-0000-4000-8000-000000000001'''
 \set arjun '''20000000-0000-4000-8000-000000000002'''
 \set meera '''20000000-0000-4000-8000-000000000003'''
@@ -103,7 +103,10 @@ select is((select o->>'vendor_note' from jsonb_array_elements(my_orders()) o whe
 -- price lowered: confirmed straight away
 select lives_ok($$ insert into tests.ids values ('o3', (tests.place('[{"item_id":"70000000-0000-4000-8000-000000000009","qty":1}]'::jsonb)->>'order_id')::uuid) $$, 'third order');
 select tests.login(:ramesh);
-select is(answer_order((select v from tests.ids where k = 'o3'), 'reprice', null, '[{"item_id":"70000000-0000-4000-8000-000000000009","price":25}]')->>'status',
+select throws_ok(format($$ select answer_order(%L, 'reprice', null, '[{"item_id":"70000000-0000-4000-8000-000000000009","price":25}]') $$, (select v from tests.ids where k = 'o3')),
+  'P0001', 'reply_required', 'the buyer left a note: changing the price needs a reply');
+select throws_ok(format($$ select answer_order(%L, 'accept', '  ') $$, (select v from tests.ids where k = 'o3')), 'P0001', 'reply_required', 'so does accepting (blank is not a reply)');
+select is(answer_order((select v from tests.ids where k = 'o3'), 'reprice', 'Will ring the bell', '[{"item_id":"70000000-0000-4000-8000-000000000009","price":25}]')->>'status',
           'confirmed', 'lowering a price confirms straight away');
 
 -- ---------------------------------------------------------------- delivery marking window

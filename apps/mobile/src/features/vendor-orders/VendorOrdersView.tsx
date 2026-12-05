@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { canMarkDelivery, cutoffPhrase, formatIstTime, slotDayLabel, slotWindowLabel, type VendorOrder } from '@sabzi/shared';
+import { cutoffPhrase, formatIstTime, markOpensAt, slotDayLabel, slotWindowLabel, type VendorOrder } from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Banner, Card, Chip, EmptyState, ItemArt, SegmentedControl, SkeletonBlock, Snackbar, Text } from '../../ui';
 import { en } from '../../i18n/en';
 import { NewOrderCard, type AnswerFn } from './OrderCard';
 import { DeliveryList, type MarkOrderFn } from './DeliveryList';
-import { acceptedOrders, groupByVisit, newOrders, societiesLabel, toAnswerCount, whatToCarry, type Visit } from './logic';
+import { canMarkOrder, groupByVisit, newOrders, societiesLabel, toAnswerCount, toDeliverOrders, whatToCarry, type Visit } from './logic';
 import { PastOrders, TakingOrdersSwitch } from './PastOrders';
 
 const s = en.vendorOrders;
@@ -46,12 +46,14 @@ function CarryCard({ v }: { v: Visit }) {
   );
 }
 
-const pendingToMark = (v: Visit, now: Date) => (canMarkDelivery(v.slot_start, now) ? v.orders.filter((o) => o.status === 'confirmed').length : 0);
+/** Marking opens 30 min before the visit (later for none: an undone order may be markable after the usual deadline). */
+const visitOpen = (v: Visit, now: Date) => v.orders.some((o) => canMarkOrder(o, now));
+const pendingToMark = (v: Visit, now: Date) => v.orders.filter((o) => o.status === 'confirmed' && canMarkOrder(o, now)).length;
 
-/** Confirmed segment: filter by visit; per visit, what to carry and the orders to mark. */
+/** Confirmed segment: orders still to hand over, by visit, with what to carry. Marked orders move to Past. */
 function ConfirmedList({ orders, now, onMark }: { orders: VendorOrder[]; now: Date; onMark: MarkOrderFn }) {
   const t = useTheme();
-  const visits = groupByVisit(acceptedOrders(orders));
+  const visits = groupByVisit(toDeliverOrders(orders, now));
   const firstOpen = visits.find((v) => pendingToMark(v, now) > 0);
   const [picked, setPicked] = useState<string | null>(null);
   const filter = picked && (picked === 'all' || visits.some((v) => v.key === picked)) ? picked : (firstOpen?.key ?? 'all');
@@ -79,8 +81,8 @@ function ConfirmedList({ orders, now, onMark }: { orders: VendorOrder[]; now: Da
           <DeliveryList
             testID={`vo-deliver-${v.key}`}
             orders={v.orders}
-            enabled={canMarkDelivery(v.slot_start, now)}
-            opensAt={formatIstTime(new Date(Date.parse(v.slot_start) - 3_600_000))}
+            enabled={visitOpen(v, now)}
+            opensAt={formatIstTime(markOpensAt(v.slot_start))}
             onMark={onMark}
           />
         </View>
@@ -166,7 +168,7 @@ export function VendorOrdersView({
     );
   }
   const toAnswer = toAnswerCount(orders, now);
-  const visits = groupByVisit(acceptedOrders(orders));
+  const visits = groupByVisit(toDeliverOrders(orders, now));
   const toMark = visits.reduce((n, v) => n + pendingToMark(v, now), 0);
   return (
     <View style={{ gap: t.spacing.md }} testID="vendor-orders">
@@ -185,7 +187,7 @@ export function VendorOrdersView({
       ) : null}
       {offline ? <Banner kind="offline" message={en.system.offlineBannerNoTime} testID="vo-offline-banner" /> : error ? <Banner kind="error" message={s.loadError} testID="vo-error-banner" /> : null}
       {segment === 'past' ? (
-        <PastOrders orders={past} loading={pastLoading} now={now} />
+        <PastOrders orders={past} loading={pastLoading} now={now} onMark={onMark} onDone={setToast} />
       ) : segment === 'confirmed' ? (
         <ConfirmedList orders={orders} now={now} onMark={onMark} />
       ) : (

@@ -7,7 +7,7 @@ import { Button, Chip, EmptyState, Icon, ListRow, Skeleton, SkeletonBlock, Text,
 import { publicUrl } from '../../lib/storage';
 import { ProductGrid } from './ProductCard';
 import { useContentWidth } from './ResultsGrid';
-import { firstName, menuWeekday, nextVisitLine } from './logic';
+import { firstName, nextVisitLine } from './logic';
 import { en } from '../../i18n/en';
 
 const PHOTO_HEIGHT = 180;
@@ -202,9 +202,7 @@ export function StoreView({
                 <View style={{ gap: 2 }}>
                   <Text variant="sectionTitle" accessibilityRole="header">{en.shop.todaysMenu(daily.length)}</Text>
                   {menu.updated_at ? (
-                    <Text variant="caption" weight="400" color={menu.is_today ? 'textSecondary' : 'dealAmberText'} testID="menu-meta">
-                      {menu.is_today || !menu.date ? en.shop.updatedAt(formatIstTime(menu.updated_at)) : `${en.shop.pricesFrom(menuWeekday(menu.date))} · ${en.shop.updatedAt(formatIstTime(menu.updated_at))}`}
-                    </Text>
+                    <Text variant="caption" weight="400" color="textSecondary" testID="menu-meta">{en.shop.updatedAt(formatIstTime(menu.updated_at))}</Text>
                   ) : null}
                 </View>
                 {dailyShown.length ? (
