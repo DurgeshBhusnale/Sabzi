@@ -7,6 +7,8 @@ import { en } from '../../i18n/en';
  */
 export {
   acceptedOrders,
+  canMarkOrder,
+  canUndoMark,
   firstName,
   groupByVisit,
   linePrice,
@@ -14,9 +16,11 @@ export {
   openOrdersForStop,
   pastDays,
   repriceEffect,
+  replyRequired,
   repricePayload,
   repriceTotal,
   toAnswerCount,
+  toDeliverOrders,
   unmarkedCount,
   visitForStop,
   visitKey,

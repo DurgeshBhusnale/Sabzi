@@ -1,17 +1,65 @@
+import { useState } from 'react';
 import { View } from 'react-native';
-import { slotDayLabel, slotWindowLabel, type VendorOrder } from '@sabzi/shared';
+import { formatIstTime, hasWeighedItems, slotDayLabel, slotWindowLabel, type VendorOrder } from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
-import { Card, EmptyState, SkeletonBlock, Text, Toggle } from '../../ui';
-import { firstName, lineText, pastDays } from './logic';
+import { Banner, Button, Card, EmptyState, SkeletonBlock, Text, Toggle } from '../../ui';
+import { AppErrorException } from '../../lib/errors';
+import { canUndoMark, firstName, lineText, pastDays } from './logic';
+import { FinalAmount, type MarkOrderFn } from './DeliveryList';
 import { en } from '../../i18n/en';
 
 const s = en.vendorItems;
+const so = en.vendorOrders;
+
+/** Undo a mark made in the last 24 hours ("Not yet delivered"), and add the final amount after weighing. */
+function UndoMark({ o, now, onMark, onDone }: { o: VendorOrder; now: Date; onMark: MarkOrderFn; onDone?: (msg: string) => void }) {
+  const t = useTheme();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!canUndoMark(o, now)) return null;
+  const until = o.undo_until ?? (o.delivered_at ? new Date(Date.parse(o.delivered_at) + 24 * 3_600_000).toISOString() : null);
+  const undo = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await onMark([o.id], 'reset');
+      onDone?.(so.undone);
+    } catch (e) {
+      setError(e instanceof AppErrorException ? e.message : en.errors.unknown);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={{ gap: t.spacing.xs, marginTop: t.spacing.xs }} testID={`past-undo-${o.id}`}>
+      {o.status === 'delivered' && hasWeighedItems(o.lines) ? <FinalAmount o={o} busy={busy} onMark={onMark} /> : null}
+      {until ? <Text variant="caption" weight="400" color="textSecondary">{so.undoUntil(`${slotDayLabel(until, now)} ${formatIstTime(until)}`)}</Text> : null}
+      <Button
+        variant="secondary"
+        label={o.status === 'delivered' ? so.notYetDelivered : so.undoNotDelivered}
+        loading={busy}
+        disabled={busy}
+        onPress={undo}
+        testID={`past-undo-btn-${o.id}`}
+      />
+      {error ? <Banner kind="error" message={error} /> : null}
+    </View>
+  );
+}
 
 /** Past segment: the last 30 days grouped by day, with delivered count and money, so the vendor can look up a complaint. */
-export function PastOrders({ orders, loading, now = new Date(), today }: { orders: VendorOrder[] | undefined; loading: boolean; now?: Date; today?: string }) {
+export function PastOrders({ orders, loading, now = new Date(), today, onMark, onDone }: {
+  orders: VendorOrder[] | undefined;
+  loading: boolean;
+  now?: Date;
+  today?: string;
+  /** Undo a mark (24 h) and the final amount; read-only when missing. */
+  onMark?: MarkOrderFn;
+  onDone?: (msg: string) => void;
+}) {
   const t = useTheme();
   if (loading && !orders) return <View testID="vo-past-loading"><SkeletonBlock kind="list" count={3} /></View>;
-  const days = pastDays(orders ?? [], today);
+  const days = pastDays(orders ?? [], today, now);
   if (!days.length) return <EmptyState illustration="list" title={s.pastEmpty} body={s.pastEmptyBody} testID="vo-past-empty" />;
   return (
     <View style={{ gap: t.spacing.md }} testID="vo-past">
@@ -30,6 +78,7 @@ export function PastOrders({ orders, loading, now = new Date(), today }: { order
               </View>
               <Text variant="caption" weight="400" color="textSecondary">{[slotWindowLabel(o.slot_start, o.slot_end), o.society_name].filter(Boolean).join(' · ')}</Text>
               <Text variant="caption" weight="400" color="textSecondary" numberOfLines={2}>{o.lines.map(lineText).join(', ')}</Text>
+              {onMark ? <UndoMark o={o} now={now} onMark={onMark} onDone={onDone} /> : null}
             </Card>
           ))}
         </View>

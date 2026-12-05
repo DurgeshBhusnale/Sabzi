@@ -5,7 +5,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { Banner, BottomSheet, Button, Card, Chip, PriceStepper, RequestStatusBlock, Text, TextInput, isValidPrice } from '../../ui';
 import { AppErrorException } from '../../lib/errors';
 import { en } from '../../i18n/en';
-import { firstName, handoverText, linePrice, lineText, repriceEffect, repricePayload, repriceTotal } from './logic';
+import { firstName, handoverText, linePrice, lineText, replyRequired, repriceEffect, repricePayload, repriceTotal } from './logic';
 
 const s = en.vendorOrders;
 
@@ -38,13 +38,35 @@ export function OrderBody({ o }: { o: VendorOrder }) {
   );
 }
 
-/** Accept with an optional note. */
+/** The buyer's note at the top of every answer sheet, so the vendor can reply to it. */
+function BuyerNote({ o }: { o: VendorOrder }) {
+  const t = useTheme();
+  if (!o.buyer_note?.trim()) return null;
+  return (
+    <View style={{ gap: t.spacing.xxs, padding: t.spacing.sm, borderRadius: t.radius.card, backgroundColor: t.colors.primaryTint }} testID={`buyer-note-${o.id}`}>
+      <Text variant="caption" weight="600" color="textSecondary">{s.buyerNoteTitle}</Text>
+      <Text variant="body">{s.buyerNote(o.buyer_note.trim())}</Text>
+    </View>
+  );
+}
+
+/** A buyer note needs a reply: null when the note is fine, else the error to show. */
+const replyError = (o: VendorOrder, note: string) => (replyRequired(o) && !note.trim() ? s.replyNeeded : null);
+
+/** Accept with a note: optional, or required when the buyer wrote one. */
 function AcceptSheet({ o, visible, onClose, onAnswer, onDone }: { o: VendorOrder; visible: boolean; onClose: () => void; onAnswer: AnswerFn; onDone: (msg: string) => void }) {
   const t = useTheme();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const needsReply = replyRequired(o);
   const send = async () => {
+    const missing = replyError(o, note);
+    if (missing) {
+      setNoteError(missing);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -60,7 +82,9 @@ function AcceptSheet({ o, visible, onClose, onAnswer, onDone }: { o: VendorOrder
     <BottomSheet visible={visible} onClose={onClose} title={s.acceptTitle(firstName(o.buyer_name))} testID={`accept-sheet-${o.id}`}
       footer={<Button size="xl" label={s.acceptConfirm(Number(o.total))} loading={busy} disabled={busy} onPress={send} testID={`accept-send-${o.id}`} />}>
       <View style={{ gap: t.spacing.sm }}>
-        <TextInput label={s.acceptNoteLabel} placeholder={s.acceptNotePh} value={note} onChangeText={setNote} maxChars={140} testID={`accept-note-${o.id}`} />
+        <BuyerNote o={o} />
+        <TextInput label={needsReply ? s.replyLabel : s.acceptNoteLabel} placeholder={needsReply ? s.replyPh : s.acceptNotePh} value={note}
+          onChangeText={(v) => { setNote(v); if (v.trim()) setNoteError(null); }} maxChars={140} error={noteError} testID={`accept-note-${o.id}`} />
         {error ? <Banner kind="error" message={error} /> : null}
       </View>
     </BottomSheet>
@@ -94,6 +118,7 @@ function RejectSheet({ o, visible, onClose, onAnswer, onDone }: { o: VendorOrder
     <BottomSheet visible={visible} onClose={onClose} title={s.rejectTitle} testID={`reject-sheet-${o.id}`}
       footer={<Button size="xl" variant="destructive" label={s.rejectConfirm} loading={busy} disabled={busy} onPress={send} testID={`reject-send-${o.id}`} />}>
       <View style={{ gap: t.spacing.sm }}>
+        <BuyerNote o={o} />
         <Text variant="bodySmall" color="textSecondary">{s.rejectSub}</Text>
         <View style={[styles.row, { gap: t.spacing.xs, flexWrap: 'wrap' }]}>
           {s.rejectChips.map((c) => (
@@ -144,8 +169,11 @@ function RepriceSheet({ o, visible, onClose, onAnswer, onDone }: { o: VendorOrde
   const [prices, setPrices] = useState<Record<string, number>>(() => Object.fromEntries(o.lines.map((l) => [l.item_id, linePrice(l)])));
   const [editing, setEditing] = useState<OrderLine | null>(null);
   const [draft, setDraft] = useState(0);
+  const [note, setNote] = useState('');
+  const [noteError, setNoteError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const needsReply = replyRequired(o);
   const effect = repriceEffect(o.lines, prices);
   const total = repriceTotal(o.lines, prices);
   const buyer = firstName(o.buyer_name);
@@ -154,10 +182,15 @@ function RepriceSheet({ o, visible, onClose, onAnswer, onDone }: { o: VendorOrde
       setError(s.repriceNoChange);
       return;
     }
+    const missing = replyError(o, note);
+    if (missing) {
+      setNoteError(missing);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await onAnswer(answerOrderSchema.parse({ order_id: o.id, action: 'reprice', prices: repricePayload(o.lines, prices) }));
+      await onAnswer(answerOrderSchema.parse({ order_id: o.id, action: 'reprice', note: note.trim() || null, prices: repricePayload(o.lines, prices) }));
       onDone(effect === 'raise' ? s.repricedRaise(buyer) : s.repricedLower);
     } catch (e) {
       setError(errorText(e));
@@ -185,6 +218,7 @@ function RepriceSheet({ o, visible, onClose, onAnswer, onDone }: { o: VendorOrde
         <Button size="xl" label={effect === 'raise' ? s.repriceSendRaise(total) : s.repriceSendLower(total)} loading={busy} disabled={busy || effect === 'none'} onPress={send} testID={`reprice-send-${o.id}`} />
       }>
       <View style={{ gap: t.spacing.md }}>
+        <BuyerNote o={o} />
         <Text variant="bodySmall" color="textSecondary">{s.repriceSub}</Text>
         {o.lines.map((l) => (
           <PriceLine key={l.item_id} l={l} price={prices[l.item_id]!} onOpen={() => { setDraft(prices[l.item_id]!); setEditing(l); }} />
@@ -194,13 +228,15 @@ function RepriceSheet({ o, visible, onClose, onAnswer, onDone }: { o: VendorOrde
         ) : (
           <Text variant="bodySmall" color="textSecondary" testID="reprice-lower">{s.repriceLower}</Text>
         )}
+        <TextInput label={needsReply ? s.replyLabel : s.repriceNoteLabel} placeholder={needsReply ? s.replyPh : s.repriceNotePh} value={note}
+          onChangeText={(v) => { setNote(v); if (v.trim()) setNoteError(null); }} maxChars={140} error={noteError} testID={`reprice-note-${o.id}`} />
         {error ? <Banner kind="error" message={error} /> : null}
       </View>
     </BottomSheet>
   );
 }
 
-/** New segment card: Accept (optional note), Reject (note required), Change price. */
+/** New segment card: Accept, Reject (note required), Change price. A buyer note makes the vendor's note required for all three. */
 export function NewOrderCard({ o, onAnswer, onDone }: { o: VendorOrder; onAnswer: AnswerFn; onDone: (msg: string) => void }) {
   const t = useTheme();
   const [sheet, setSheet] = useState<'accept' | 'reject' | 'reprice' | null>(null);

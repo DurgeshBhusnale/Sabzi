@@ -22,7 +22,7 @@ export function parseFinalAmount(v: string): number | null {
 }
 
 /** Optional final amount after weighing (orders with kg / 500 g / 250 g items), after Delivered. */
-function FinalAmount({ o, busy, onMark }: { o: VendorOrder; busy: boolean; onMark: MarkOrderFn }) {
+export function FinalAmount({ o, busy, onMark }: { o: VendorOrder; busy: boolean; onMark: MarkOrderFn }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(o.final_amount != null ? String(Number(o.final_amount)) : '');

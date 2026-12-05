@@ -1,8 +1,8 @@
 'use client';
-import { canMarkDelivery, cutoffPhrase, slotDayLabel, slotWindowLabel } from '@sabzi/shared/visits';
+import { cutoffPhrase, slotDayLabel, slotWindowLabel } from '@sabzi/shared/visits';
 import { formatIstTime } from '@sabzi/shared/format';
 import type { VendorOrder } from '@sabzi/shared/orders';
-import { whatToCarry, type Visit } from '@sabzi/shared/vendorOrders';
+import { canMarkOrder, whatToCarry, type Visit } from '@sabzi/shared/vendorOrders';
 import { Badge, Button } from '../../ui';
 import { handover, lineLabel } from '../../../lib/vendor/orders';
 
@@ -62,7 +62,7 @@ export function VisitTable({ visit, mode, now, selected, focusedId, onToggle, on
           <tbody className="divide-y divide-divider">
             {visit.orders.map((o) => {
               const st = STATUS[o.status] ?? { label: o.status, tone: 'neutral' as const };
-              const canMark = canMarkDelivery(o.slot_start, now);
+              const canMark = canMarkOrder(o, now);
               return (
                 <tr key={o.id} aria-selected={focusedId === o.id} className={focusedId === o.id ? 'bg-primary-tint/60 outline outline-2 -outline-offset-2 outline-accent' : ''} data-testid={`row-${o.id}`}>
                   <td className="px-md py-sm align-top"><input type="checkbox" className="h-4 w-4" aria-label={`Select order ${o.number}`} checked={selected.has(o.id)} onChange={() => onToggle(o.id)} /></td>

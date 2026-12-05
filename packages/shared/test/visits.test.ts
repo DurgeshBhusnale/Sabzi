@@ -29,10 +29,16 @@ describe('slot labels', () => {
 
 describe('delivery window', () => {
   const during = new Date('2026-11-22T03:00:00Z');
-  it('can be marked from 1 hour before the visit until the end of the next day', () => {
+  it('can be marked from 30 minutes before the visit until the end of the next day', () => {
     expect(canMarkDelivery('2026-11-22T02:30:00Z', new Date('2026-11-22T01:00:00Z'))).toBe(false);
+    expect(canMarkDelivery('2026-11-22T02:30:00Z', new Date('2026-11-22T01:55:00Z'))).toBe(false); // 35 min before
+    expect(canMarkDelivery('2026-11-22T02:30:00Z', new Date('2026-11-22T02:00:00Z'))).toBe(true); // 30 min before
     expect(canMarkDelivery('2026-11-22T02:30:00Z', during)).toBe(true);
     expect(canMarkDelivery('2026-11-22T02:30:00Z', new Date('2026-11-23T18:29:00Z'))).toBe(true);
     expect(canMarkDelivery('2026-11-22T02:30:00Z', new Date('2026-11-23T18:31:00Z'))).toBe(false);
+  });
+  it('after an undo it stays open until mark_until', () => {
+    expect(canMarkDelivery('2026-11-22T02:30:00Z', new Date('2026-11-24T05:00:00Z'), '2026-11-24T10:00:00Z')).toBe(true);
+    expect(canMarkDelivery('2026-11-22T02:30:00Z', new Date('2026-11-24T11:00:00Z'), '2026-11-24T10:00:00Z')).toBe(false);
   });
 });

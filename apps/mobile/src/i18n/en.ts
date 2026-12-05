@@ -742,6 +742,7 @@ export const en = {
     order_not_found: 'This order has changed. Pull down to refresh.',
     order_closed: 'This order can’t be changed any more.',
     note_required: 'Tell the buyer why.',
+    reply_required: 'The buyer asked something. Write a reply first.',
     note_too_long: 'Keep the note under 140 characters.',
     invalid_action: 'Something went wrong. Please try again.',
     society_not_saved: 'Save this society to your addresses first.',
