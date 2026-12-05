@@ -489,3 +489,13 @@ import_map = "./functions/deno.json"
 enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+[functions.payments-create-order]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.payments-confirm]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
