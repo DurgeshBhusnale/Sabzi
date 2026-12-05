@@ -2,6 +2,7 @@ import { APP_NAME } from './constants.ts';
 import { formatPriceCompact, isQuietHours } from './format.ts';
 import type { PriceUnit } from './constants.ts';
 import { slotPhrase, type MissReason } from './visits.ts';
+import { istDateLabel, type MemberRole } from './membership.ts';
 
 /** Push copy from DESIGN_BRIEF §9.1. Shared by edge functions (Deno) and the app (in-app list). */
 export type Message = { title: string; body: string };
@@ -142,7 +143,26 @@ export type NotifKind =
   | 'vendor_order_update'
   | 'vendor_new_orders'
   | 'order_arrival'
-  | 'vendor_item_review';
+  | 'vendor_item_review'
+  | 'membership_expiring'
+  | 'membership_expired';
+
+/** What a lapsed membership stops: ordering for buyers, publishing for vendors. */
+const membershipKeeps = (role: MemberRole) => (role === 'vendor' ? 'publishing your menu' : 'ordering');
+
+export function membershipExpiringMessage(role: MemberRole, days: 1 | 3, endsAtIso: string): Message {
+  return {
+    title: days === 1 ? 'Your membership ends tomorrow' : 'Your membership ends in 3 days',
+    body: `It ends on ${istDateLabel(endsAtIso)}. Renew to keep ${membershipKeeps(role)}.`,
+  };
+}
+
+export function membershipExpiredMessage(role: MemberRole): Message {
+  return {
+    title: 'Your membership has ended',
+    body: `Renew to keep ${membershipKeeps(role)}.`,
+  };
+}
 
 /**
  * NOT-3: evening deals and new-rating alerts are not pushed between 21:00 and 06:00 IST.
