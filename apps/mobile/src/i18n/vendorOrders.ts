@@ -142,6 +142,8 @@ export const vendorOrdersText = {
   descriptionPh: 'e.g. Fresh from Manchar farms',
   photoLabel: 'Photo (optional)',
   addPhoto: 'Take a photo',
+  fromGallery: 'From gallery',
+  photoTooBig: 'That photo is too big. Try another one.',
   retakePhoto: 'Retake photo',
   photoUploading: 'Uploading photo…',
   photoFailed: "Photo didn't upload. Try again or add the item without it.",
