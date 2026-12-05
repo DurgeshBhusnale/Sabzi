@@ -118,22 +118,4 @@ export const PILOT_AREA_LABELS: Record<PilotArea, string> = {
 /** Unambiguous alphabet for vendor QR codes (no 0/O, 1/I/L) */
 export const VENDOR_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
-export const ANALYTICS_EVENTS = [
-  'signup_completed',
-  'society_selected',
-  'vendor_followed',
-  'vendor_unfollowed',
-  'menu_published',
-  'stock_photo_added',
-  'vendor_arrived',
-  'alert_opened',
-  'vendor_page_viewed',
-  'review_submitted',
-  'order_placed',
-  'order_answered',
-  'order_cancelled',
-  'deal_sent',
-  'qr_scanned',
-  'app_opened',
-] as const;
-export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];
+// Analytics events live in analytics.ts (APP_EVENTS, ANALYTICS_EVENTS, AnalyticsEvent).

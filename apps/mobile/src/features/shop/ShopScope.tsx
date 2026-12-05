@@ -6,6 +6,20 @@ import type { CartItemInput, CartVendor } from '../cart/cart';
 import { ItemSheet } from './ItemSheet';
 import { openCart } from './CartBar';
 import { en } from '../../i18n/en';
+import { track } from '../../lib/analytics';
+
+/** Item fields every cart/catalogue event carries (ids, price and the item's catalogue name). */
+export const itemProps = (vendorId: string, i: ShopItem) => ({
+  vendor_id: vendorId,
+  item_id: i.item_id,
+  item_name: i.name,
+  category_id: i.category_id,
+  price: Number(i.price),
+  unit: i.unit,
+  item_kind: i.kind ?? 'daily',
+  on_deal: i.deal_price != null,
+  sold_out: i.sold_out,
+});
 
 /** The vendor fields a product card needs (Home rails, store page, search and category results). */
 export type ShopVendorRef = { vendor_id: string; display_name: string; avg_rating: number; rating_count: number; delivery_available: boolean };
@@ -49,18 +63,29 @@ export function ShopScope({ societyId, children, onViewCart }: { societyId: stri
       if (!societyId) return;
       const v = toCartVendor(vendor, societyId);
       const i = toCartItem(item);
-      if (cart.add(v, i) === 'conflict') setPending({ vendor: v, item: i });
+      const r = cart.add(v, i);
+      if (r === 'added') track('cart_item_added', { ...itemProps(vendor.vendor_id, item), cart_lines: (cart.cart?.vendorId === vendor.vendor_id ? cart.cart.lines.length : 0) + 1 });
+      if (r === 'conflict') {
+        track('cart_conflict_shown', { vendor_id: vendor.vendor_id, cart_vendor_id: cart.cart?.vendorId ?? null });
+        setPending({ vendor: v, item: i });
+      }
     },
     [cart, societyId],
   );
   const step = useCallback(
     (vendorId: string, item: ShopItem, dir: 1 | -1) => {
       if (!mine(vendorId)) return;
-      cart.setQty(item.item_id, stepQty(item.unit, cart.qtyOf(item.item_id), dir));
+      const next = stepQty(item.unit, cart.qtyOf(item.item_id), dir);
+      cart.setQty(item.item_id, next);
+      if (next <= 0) track('cart_item_removed', { ...itemProps(vendorId, item), via: 'stepper' });
+      else track('cart_qty_changed', { ...itemProps(vendorId, item), direction: dir === 1 ? 'up' : 'down', qty: next });
     },
     [cart, mine],
   );
-  const openItem = useCallback((item: ShopItem, vendor: ShopVendorRef, opts?: { disabled?: boolean }) => setSheet({ item, vendor, disabled: !!opts?.disabled }), []);
+  const openItem = useCallback((item: ShopItem, vendor: ShopVendorRef, opts?: { disabled?: boolean }) => {
+    track('item_viewed', { ...itemProps(vendor.vendor_id, item), disabled: !!opts?.disabled });
+    setSheet({ item, vendor, disabled: !!opts?.disabled });
+  }, []);
 
   const value = useMemo<ScopeApi>(() => ({ societyId, qtyOf, add, step, openItem }), [societyId, qtyOf, add, step, openItem]);
 
@@ -71,8 +96,12 @@ export function ShopScope({ societyId, children, onViewCart }: { societyId: stri
         visible={!!pending}
         current={cart.cart?.vendorName ?? ''}
         next={pending?.vendor.vendorName ?? ''}
-        onKeep={() => setPending(null)}
+        onKeep={() => {
+          track('cart_conflict_resolved', { choice: 'keep_current' });
+          setPending(null);
+        }}
         onStartNew={() => {
+          track('cart_conflict_resolved', { choice: 'start_new', vendor_id: pending?.vendor.vendorId ?? null });
           if (pending) cart.replaceWith(pending.vendor, pending.item);
           setPending(null);
         }}

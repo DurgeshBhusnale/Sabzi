@@ -20,7 +20,8 @@
     "./orders": "./src/orders.ts",
     "./visits": "./src/visits.ts",
     "./catalogue": "./src/catalogue.ts",
-    "./vendorOrders": "./src/vendorOrders.ts"
+    "./vendorOrders": "./src/vendorOrders.ts",
+    "./analytics": "./src/analytics.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

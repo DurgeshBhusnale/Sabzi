@@ -1,12 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 import { denoEnv } from '../_shared/http.ts';
+import { withMonitoring } from '../_shared/monitor.ts';
 import { handleStorageSweep } from './handler.ts';
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const admin = createClient(url, serviceKey);
 
-Deno.serve((req) =>
+Deno.serve(withMonitoring('storage-sweep', (req) =>
   handleStorageSweep(req, {
     env: denoEnv,
     log: console.log,
@@ -29,4 +30,5 @@ Deno.serve((req) =>
       if (error) throw error;
     },
   }),
-);
+  { env: denoEnv, fetch },
+));

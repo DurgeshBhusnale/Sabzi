@@ -9,6 +9,7 @@ import { captureCompressed } from '../../src/features/vendor/photos';
 import { uploadImage } from '../../src/lib/storage';
 import { useSession } from '../../src/features/auth/session';
 import { en } from '../../src/i18n/en';
+import { track } from '../../src/lib/analytics';
 
 /** B-14: reason chips, text, optional photo; submitting, submitted. */
 export default function ReportVendor() {
@@ -40,6 +41,7 @@ export default function ReportVendor() {
             setBusy(true);
             try {
               await reportVendor(vendorId, reason!, text.trim() || null, photo.path);
+              track('vendor_reported', { vendor_id: vendorId, reason: reason!, has_text: !!text.trim(), has_photo: !!photo.path });
               setDone(true);
             } finally {
               setBusy(false);

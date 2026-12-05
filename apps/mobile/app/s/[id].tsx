@@ -9,6 +9,7 @@ import { setPendingRoute } from '../../src/lib/pendingRoute';
 import { societyIdSchema } from '@sabzi/shared';
 import { SystemScreen } from '../../src/features/system/SystemScreen';
 import { en } from '../../src/i18n/en';
+import { track } from '../../src/lib/analytics';
 
 /** Society poster QR: saves the society for a buyer and opens home; logged-out users log in first. */
 export default function SocietyEntry() {
@@ -18,11 +19,17 @@ export default function SocietyEntry() {
   const [done, setDone] = useState(false);
   // SEC-14: a society link must carry a UUID; anything else is never saved or remembered.
   const valid = societyIdSchema.safeParse(id ?? '').success;
+  const sessionKnown = status !== 'loading';
+  useEffect(() => {
+    if (sessionKnown) track('qr_scanned', { source: 'app', kind: 'society', valid_code: valid, signed_in: status === 'signedIn' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionKnown]);
   useEffect(() => {
     if (!valid) return;
     if (status === 'signedOut') setPendingRoute(`/s/${id}`);
     if (status !== 'signedIn' || step !== 'buyer') return;
     saveSociety(id)
+      .then(() => track('society_selected', { society_id: id, context: 'society_qr' }))
       .catch(() => undefined)
       .finally(() => qc.invalidateQueries({ queryKey: buyerKeys.mine }).then(() => setDone(true)));
   }, [status, step, id, qc, valid]);

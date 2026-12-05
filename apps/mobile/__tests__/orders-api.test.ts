@@ -23,7 +23,7 @@ describe('orders api', () => {
   const events: string[] = [];
   beforeAll(() => setAnalyticsSink((e) => events.push(e)));
 
-  it('place_order sends the cart with the same client_id on retry and tracks order_placed', async () => {
+  it('place_order sends the cart with the same client_id on retry (checkout tracks order_placed)', async () => {
     const c = fakeClient({ data: { order_id: 'o1', number: 'K7Q2M9', status: 'placed' } });
     await placeOrder(order, 'client-1', c);
     await placeOrder(order, 'client-1', c);
@@ -38,7 +38,8 @@ describe('orders api', () => {
       p_client_id: 'client-1',
     });
     expect((c.rpc.mock.calls[1] as unknown[])[1]).toMatchObject({ p_client_id: 'client-1' });
-    expect(events).toContain('order_placed');
+    // order_placed is tracked by the checkout screen, which knows the total and the visit (one event per order).
+    expect(events).not.toContain('order_placed');
   });
 
   it('server error codes become friendly app errors', async () => {

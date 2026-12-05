@@ -5,6 +5,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { Banner, BottomSheet, Button, ItemArt, ItemTile, PriceStepper, Snackbar, Text, isValidPrice } from '../../ui';
 import { canPublish, copyLastMenu, groupDraft, matchesLastMenu, missingPrices, selectedItems, setPrice, toggleItem, toPublishItems, type Draft, type DraftItem, type MenuLine } from './menuLogic';
 import { en } from '../../i18n/en';
+import { track } from '../../lib/analytics';
 
 /**
  * V-05 grid + V-06 price sheet. Tapping an unselected tile selects it and opens the price;
@@ -66,6 +67,7 @@ export function MenuEditor({
             testID="copy-last-menu"
             onPress={() => {
               const r = copyLastMenu(draft, lastMenu);
+              track('last_menu_copied', { copied: r.copied, last_menu_items: lastMenu.length });
               setDraft(r.draft);
               setToast(en.vendor.copied(r.copied));
             }}

@@ -1,6 +1,7 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { LIMITS } from '@sabzi/shared';
+import { track } from '../../lib/analytics';
 
 export type CaptureResult = { kind: 'ok'; uri: string; bytes: number } | { kind: 'cancelled' } | { kind: 'denied' } | { kind: 'too_big'; bytes: number };
 
@@ -10,6 +11,7 @@ export type CaptureResult = { kind: 'ok'; uri: string; bytes: number } | { kind:
  */
 export async function captureCompressed(maxBytes: number = LIMITS.stockPhotoMaxBytes): Promise<CaptureResult> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
+  track('permission_result', { permission: 'camera', result: perm.status });
   if (!perm.granted) return { kind: 'denied' };
   const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: false, exif: false });
   if (shot.canceled || !shot.assets?.[0]) return { kind: 'cancelled' };

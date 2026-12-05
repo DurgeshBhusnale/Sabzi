@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Share } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 import { useQueryClient } from '@tanstack/react-query';
@@ -36,10 +36,23 @@ export default function VendorStoreScreen() {
 
   useEffect(() => {
     recordView(id).catch(() => undefined);
-    track('vendor_page_viewed');
   }, [id]);
 
   const data = page.data;
+  // Once per vendor, when we know what the buyer saw (open store or "not available here").
+  const viewedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!data || viewedFor.current === id) return;
+    viewedFor.current = id;
+    track('vendor_page_viewed', {
+      vendor_id: id,
+      source: followParam === '1' ? 'qr' : 'app',
+      available: !!data.available,
+      following: data.available ? data.following.length > 0 : false,
+      items: data.available ? (data.shop_menu?.items.length ?? 0) : 0,
+      orders_paused: data.available ? !!data.orders_paused : false,
+    });
+  }, [id, data, followParam]);
   const name = data?.available ? data.vendor.display_name : '';
   const served = data?.available ? [...new Set(data.stops.map((s) => s.society_id))] : [];
   const following = data?.available ? data.following : [];
@@ -61,14 +74,17 @@ export default function VendorStoreScreen() {
           topBar={<IconCircleButton icon={ArrowLeft} label={en.nav.back} onPress={goBack} testID="app-bar-back" />}
           actions={{
             follow: async () => {
+              track('follow_sheet_opened', { vendor_id: id, following: following.length > 0 });
               setBlocked((await notificationPermission().catch(() => 'undetermined')) === 'denied');
               setSheet(true);
             },
             call: async () => {
               const phone = await vendorPhone(id).catch(() => null);
+              track('vendor_called', { vendor_id: id, got_number: !!phone });
               if (phone) Linking.openURL(`tel:${phone}`);
             },
             share: () => {
+              track('vendor_shared', { vendor_id: id });
               if (data?.available) Share.share({ message: en.vendor.shareText(name, vendorQrUrl(data.vendor.code)) });
             },
             seeReviews: () => router.push({ pathname: '/buyer/reviews', params: { vendorId: id, name } }),
@@ -94,14 +110,14 @@ export default function VendorStoreScreen() {
             }}
             onFollow={async (soc, prefs) => {
               await follow(id, soc, prefs);
-              track('vendor_followed');
+              track('vendor_followed', { vendor_id: id, via: autoFollow ? 'qr_prompt' : 'store', notify_arrival: prefs.notify_arrival, notify_deals: prefs.notify_deals, notifications_blocked: blocked, update: following.length > 0 });
               setSheet(false);
               setToast(en.buyer.followedSnack(firstName(name)));
               await refresh();
             }}
             onUnfollow={async () => {
               await unfollow(id, null);
-              track('vendor_unfollowed');
+              track('vendor_unfollowed', { vendor_id: id, via: 'store' });
               setSheet(false);
               setToast(en.buyer.unfollowedSnack(firstName(name)));
               await refresh();

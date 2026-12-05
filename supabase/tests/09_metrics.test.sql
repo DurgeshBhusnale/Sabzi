@@ -57,7 +57,8 @@ select is((metrics_summary())->>'active_vendors', '1', 'Ramesh counts as active 
 select is((metrics_summary())->>'alert_open_rate_pct', '50.0', 'alerts opened within 15 minutes: 2 of 4');
 select is((metrics_summary())->>'vendors_10_ratings', '1', 'Ramesh has 10 ratings');
 select is((metrics_summary())->>'vendors_10_ratings_pct', '100.0', 'share of active vendors with 10+ ratings');
-select is((select (x->>'alerts')::int from jsonb_array_elements(metrics_daily()) x where x->>'date' = ist_today()::text), 4, 'daily alerts series');
+select is((select (x->>'alerts')::int from jsonb_array_elements(metrics_daily()) x where x->>'date' = ((now() - interval '1 hour') at time zone 'Asia/Kolkata')::date::text), 4, 'daily alerts series');
+-- (the alerts were sent an hour ago: just after midnight IST that is yesterday, so compare with their IST day)
 select is((metrics_societies())->0->>'name', 'Green Park Residency', 'societies sorted by followers');
 select tests.login(:priya);
 select throws_ok($$ select metrics_summary() $$, 'P0001', 'admin_only', 'buyers cannot read metrics');

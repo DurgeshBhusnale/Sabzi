@@ -53,7 +53,7 @@ For the owner. Do these in order. Nothing here needs code changes unless noted.
 - [ ] Update `SUPPORT_EMAIL` / `SUPPORT_PHONE` in `packages/shared/src/constants.ts` (still placeholders). Have `/privacy` and `/terms` reviewed by a lawyer (DPDP Act); set a grievance officer email in `SUPPORT_EMAIL`. (`APP_NAME` is now Pheri; `PLAY_STORE_URL` follows the app id.)
 
 ## 5. App build (EAS)
-- [ ] `apps/mobile/.env` for EAS: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_BASE_URL`, `EXPO_PUBLIC_POSTHOG_KEY` (set as EAS environment variables).
+- [ ] `apps/mobile/.env` for EAS: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_BASE_URL`, `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT` (set as EAS environment variables) and `SENTRY_AUTH_TOKEN` (EAS **secret**, uploads source maps).
 - [ ] `cd apps/mobile && npx expo-doctor` (all 20 checks; the directory check needs internet).
 - [ ] `eas build --profile preview --platform android` → install the APK on a 2 GB RAM phone.
 - [ ] Manual pilot run (TECH_SPEC §12) on 3G throttling: sign in with Google and complete the profile with a mobile number; buyer gets an arrival alert and opens the vendor page; vendor publishes the morning menu with "Yesterday" and taps "I've arrived"; offline: publish with mobile data off, turn it on, check it sends.
@@ -64,7 +64,10 @@ For the owner. Do these in order. Nothing here needs code changes unless noted.
 - [ ] Print stickers (A6, vendor page → "QR sticker (PDF)") and society posters (A4, society page).
 
 ## 7. Analytics
-- [ ] PostHog project (EU host), key in `EXPO_PUBLIC_POSTHOG_KEY`. Dashboard numbers in the admin panel do not depend on PostHog.
+- [ ] PostHog project (EU Cloud), "Discard client IP data" on; key in `EXPO_PUBLIC_POSTHOG_KEY` (EAS) and `NEXT_PUBLIC_POSTHOG_KEY` (website). Dashboard numbers in the admin panel do not depend on PostHog.
+- [ ] Build the "Pilot" dashboard from `docs/ANALYTICS.md` §5; filter on `environment = production`.
+- [ ] Sentry: React Native project (DSN → `EXPO_PUBLIC_SENTRY_DSN`), Next.js project (DSN → `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_WEB_PROJECT`), `SENTRY_DSN` as a Supabase function secret, `SENTRY_AUTH_TOKEN` in EAS secrets and the website's build env. Alerts: new issue, issue frequency, crash-free sessions.
+- [ ] After **every** `eas update`: `npx sentry-expo-upload-sourcemaps dist` (in `apps/mobile`, with `SENTRY_AUTH_TOKEN` in the shell or in `apps/mobile/.env.sentry-build-plugin`) so OTA stack traces are readable. See CLAUDE.md §3.1.
 
 ## 8. Before each release
 - [ ] `pnpm verify`, `npx supabase db reset && npx supabase test db`, `cd supabase/functions && deno test --allow-env --allow-read --allow-net`, integration tests (`pnpm --filter @sabzi/integration test:integration`) — all green in CI.

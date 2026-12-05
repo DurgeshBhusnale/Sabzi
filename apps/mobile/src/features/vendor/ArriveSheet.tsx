@@ -47,6 +47,8 @@ export function ArriveSheet({ visible, stops, onClose, deps, now = () => new Dat
       const s = allowed ? suggestStop(p, stops) : suggestStop(null, stops);
       setSuggestion(s);
       setSelected(s.kind === 'suggested' ? s.stop : null);
+      // How well GPS matching works at the gate: suggested stop, or the vendor has to pick by hand (and why).
+      track('arrival_sheet_opened', { location_allowed: allowed, got_position: !!p, suggestion: s.kind, distance_m: s.kind === 'suggested' ? Math.round(s.distance) : null, stops: stops.length });
       setPhase('choose');
     })();
     return () => {
@@ -74,16 +76,18 @@ export function ArriveSheet({ visible, stops, onClose, deps, now = () => new Dat
     setPhase('sending');
     try {
       const r = await deps.send(selected, pos);
+      const picked = suggestion?.kind === 'suggested' && suggestion.stop.stopId === selected.stopId ? 'suggested' : 'manual';
       if ('queued' in r) {
-        track('vendor_arrived', { queued: true });
+        track('vendor_arrived', { queued: true, stop_id: selected.stopId, picked, had_position: !!pos });
         setPhase('queued');
         return;
       }
-      track('vendor_arrived', { followers: r.followers });
+      track('vendor_arrived', { queued: false, stop_id: selected.stopId, followers: r.followers, picked, had_position: !!pos });
       setSent(r);
       setUndoLeft(5);
       setPhase('sent');
     } catch (e) {
+      track('arrival_failed', { stop_id: selected.stopId, reason_code: e instanceof AppErrorException ? e.appError.code : 'unknown' });
       setError(e instanceof AppErrorException ? e.message : en.errors.unknown);
       setPhase('choose');
     }

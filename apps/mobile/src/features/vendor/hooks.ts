@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as api from './api';
 import { useOffline } from '../../lib/offline/OfflineProvider';
+import { track } from '../../lib/analytics';
 
 export const vendorKeys = {
   me: ['vendor', 'me'] as const,
@@ -38,8 +39,10 @@ export function useSoldOut() {
   const qc = useQueryClient();
   const offline = useOffline();
   return useMutation({
-    mutationFn: ({ itemId, soldOut }: { itemId: string; soldOut: boolean }) =>
-      offline.runOrQueue('set_sold_out', { item_id: itemId, sold_out: soldOut }, 'sold out', (cid) => api.setSoldOut(itemId, soldOut, cid)),
+    mutationFn: ({ itemId, soldOut }: { itemId: string; soldOut: boolean }) => {
+      track('item_sold_out_toggled', { item_id: itemId, sold_out: soldOut });
+      return offline.runOrQueue('set_sold_out', { item_id: itemId, sold_out: soldOut }, 'sold out', (cid) => api.setSoldOut(itemId, soldOut, cid));
+    },
     onMutate: async ({ itemId, soldOut }) => {
       await qc.cancelQueries({ queryKey: vendorKeys.today });
       const prev = qc.getQueryData<api.DayMenu | null>(vendorKeys.today);

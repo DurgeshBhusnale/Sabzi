@@ -12,34 +12,39 @@ import { NotificationsProvider } from '../src/features/notifications/Notificatio
 import { OfflineProvider } from '../src/lib/offline/OfflineProvider';
 import { AppStatusGate } from '../src/features/system/AppStatusGate';
 import { PERSIST_MAX_AGE, queryPersister } from '../src/lib/persist';
-import { setAnalyticsSink, track } from '../src/lib/analytics';
-import { createPosthogSink } from '../src/lib/posthog';
+import { flushAnalytics, setAnalyticsClient, track } from '../src/lib/analytics';
+import { createPosthogClient } from '../src/lib/posthog';
+import { initMonitoring, wrapRoot } from '../src/lib/monitoring';
 import { configProblem, getSupabase } from '../src/lib/supabase';
 import { MisconfiguredBuild } from '../src/features/system/MisconfiguredBuild';
 import { SessionProvider, useSession } from '../src/features/auth/session';
 import { onSignOut } from '../src/lib/signOutCleanup';
-import { AppErrorBoundary } from '../src/features/system/AppErrorBoundary';
+import { ReportingErrorBoundary } from '../src/features/system/AppErrorBoundary';
+import { IdentityTracker, ScreenTracker } from '../src/features/system/AnalyticsBridge';
 import { CartProvider } from '../src/features/cart/CartProvider';
 import { AppState } from 'react-native';
 
-/** TECH-06 */
-export { AppErrorBoundary as ErrorBoundary };
+// Crash reporting first, so a failure while starting up is caught too. Both are off without their keys.
+initMonitoring();
+setAnalyticsClient(createPosthogClient({ key: process.env.EXPO_PUBLIC_POSTHOG_KEY, host: process.env.EXPO_PUBLIC_POSTHOG_HOST }));
 
-const posthog = createPosthogSink({ key: process.env.EXPO_PUBLIC_POSTHOG_KEY, host: process.env.EXPO_PUBLIC_POSTHOG_HOST });
-if (posthog) setAnalyticsSink(posthog.sink);
+/** TECH-06 */
+export { ReportingErrorBoundary as ErrorBoundary };
 
 /** app_opened on every start/foreground; server-side daily open row for the week-4 retention metric. */
 function AppOpenTracker() {
   const { status, account } = useSession();
   useEffect(() => {
+    // Wait until we know who this is, so the event carries the right person and role.
+    if (status === 'loading') return;
     const opened = () => {
-      track('app_opened', { role: account?.role ?? null });
+      track('app_opened', { role: account?.role ?? null, signed_in: status === 'signedIn' });
       if (status === 'signedIn') getSupabase().rpc('record_app_open').then(() => undefined, () => undefined);
     };
     opened();
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'active') opened();
-      if (st === 'background') posthog?.flush();
+      if (st === 'background') flushAnalytics();
     });
     return () => sub.remove();
   }, [status, account?.role]);
@@ -65,7 +70,7 @@ function Root() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [queryClient] = useState(makeQueryClient);
   useEffect(() => onSignOut(() => queryClient.clear()), [queryClient]);
   if (configProblem()) {
@@ -87,6 +92,8 @@ export default function RootLayout() {
                 <NotificationsProvider>
                   <CartProvider>
                     <AppOpenTracker />
+                    <IdentityTracker />
+                    <ScreenTracker />
                     <Root />
                   </CartProvider>
                 </NotificationsProvider>
@@ -98,3 +105,5 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+export default wrapRoot(RootLayout);

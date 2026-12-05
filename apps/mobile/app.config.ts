@@ -17,12 +17,31 @@ export function googleServicesFile(env: Record<string, string | undefined> = pro
   return existsSync(join(dir, 'google-services.json')) ? './google-services.json' : undefined;
 }
 
+/**
+ * Sentry's config plugin: native crash reporting and, during EAS builds, source map upload so stack traces
+ * show our real file names and lines. Upload needs SENTRY_AUTH_TOKEN (an EAS *secret*, never committed);
+ * without it the build still succeeds, it just skips the upload. SENTRY_ORG / SENTRY_PROJECT are plain EAS
+ * variables (the org and project slugs from sentry.io).
+ */
+export function sentryPlugin(env: Record<string, string | undefined> = process.env): [string, Record<string, unknown>] {
+  return [
+    '@sentry/react-native/expo',
+    {
+      url: env.SENTRY_URL ?? 'https://sentry.io/',
+      organization: env.SENTRY_ORG,
+      project: env.SENTRY_PROJECT,
+      disableAutoUpload: !env.SENTRY_AUTH_TOKEN,
+    },
+  ];
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const gsf = googleServicesFile();
   const base = process.env.EXPO_PUBLIC_BASE_URL ?? 'https://pheri.anchorlit.in';
   const host = new URL(base).host;
   return {
     ...(config as ExpoConfig),
+    plugins: [...(config.plugins ?? []), 'expo-localization', sentryPlugin()],
     android: {
       ...config.android,
       // FCM config for push tokens. On EAS, GOOGLE_SERVICES_JSON is a file environment variable (the

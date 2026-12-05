@@ -33,3 +33,27 @@ jest.mock('expo-file-system', () => {
   }
   return { Directory, File, Paths: { document: { uri: 'file:///doc' }, cache: { uri: 'file:///cache' } } };
 });
+
+// Monitoring and analytics SDKs: native code that tests never load. The wrappers in src/lib are tested
+// against these fakes (see __tests__/analytics.test.ts and monitoring.test.ts).
+jest.mock('@sentry/react-native', () => ({
+  init: jest.fn(),
+  wrap: (c: unknown) => c,
+  wrapExpoRouterErrorBoundary: (c: unknown) => c,
+  expoRouterIntegration: jest.fn(() => ({ name: 'ExpoRouter' })),
+  setUser: jest.fn(),
+  setTag: jest.fn(),
+  captureException: jest.fn(),
+  addBreadcrumb: jest.fn(),
+}));
+jest.mock('posthog-react-native', () => ({
+  __esModule: true,
+  default: jest.fn().mockImplementation(() => ({
+    capture: jest.fn(),
+    screen: jest.fn(async () => undefined),
+    identify: jest.fn(),
+    register: jest.fn(async () => undefined),
+    reset: jest.fn(),
+    flush: jest.fn(async () => undefined),
+  })),
+}));

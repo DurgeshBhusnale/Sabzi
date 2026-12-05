@@ -59,11 +59,19 @@ export default function EmailLogin({
     const r = await send(email, undefined, mode ? { mode, resend: sent } : undefined);
     setBusy(false);
     if (r.ok) {
+      track('email_code_sent', { mode: mode ?? 'any', resend: sent });
       setSent(true);
       setSeconds(LIMITS.otpResendSeconds);
-    } else if (r.code === 'email_account_exists') setSwitchTo('signin');
-    else if (r.code === 'email_no_account') setSwitchTo('signup');
-    else setError((en.errors as Record<string, string>)[r.code] ?? en.errors.unknown);
+    } else if (r.code === 'email_account_exists') {
+      track('sign_in_failed', { method: 'email', step: 'send', reason_code: r.code, mode: mode ?? 'any' });
+      setSwitchTo('signin');
+    } else if (r.code === 'email_no_account') {
+      track('sign_in_failed', { method: 'email', step: 'send', reason_code: r.code, mode: mode ?? 'any' });
+      setSwitchTo('signup');
+    } else {
+      track('sign_in_failed', { method: 'email', step: 'send', reason_code: r.code, mode: mode ?? 'any' });
+      setError((en.errors as Record<string, string>)[r.code] ?? en.errors.unknown);
+    }
   };
   /** Same screen in the other mode, with the email kept. */
   const goTo = (next: EmailMode) => router.replace({ pathname: '/(auth)/email', params: { mode: next, email: email.trim() } });
@@ -79,10 +87,13 @@ export default function EmailLogin({
     const r = await verify(email, v);
     setBusy(false);
     if (r.ok) {
-      track('signup_completed', { method: 'email' });
+      track('signed_in', { method: 'email', mode: mode ?? 'any' });
       await refresh();
       router.replace('/');
-    } else setError(r.code === 'otp_invalid' ? en.errors.email_otp_invalid : (en.errors as Record<string, string>)[r.code] ?? en.errors.email_otp_invalid);
+    } else {
+      track('sign_in_failed', { method: 'email', step: 'verify', reason_code: r.code, mode: mode ?? 'any' });
+      setError(r.code === 'otp_invalid' ? en.errors.email_otp_invalid : (en.errors as Record<string, string>)[r.code] ?? en.errors.email_otp_invalid);
+    }
   };
 
   return (

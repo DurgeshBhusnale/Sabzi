@@ -6,6 +6,7 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 import { Button, ILLUSTRATION_ART, Text } from '../../src/ui';
 import { en } from '../../src/i18n/en';
 import { useSession } from '../../src/features/auth/session';
+import { track } from '../../src/lib/analytics';
 
 /** Slide art from the v4 image pack, in the order the welcome frames use. */
 const ART = [ILLUSTRATION_ART.getAlert, ILLUSTRATION_ART.shopDoorstep, ILLUSTRATION_ART.pickSociety];
@@ -18,7 +19,8 @@ export default function Welcome() {
   // TECH-02: sign-in replaces the slides, so Android back from sign-in leaves the app instead of returning here,
   // and later signed-out starts skip the slides.
   const insets = useSafeAreaInsets();
-  const toSignIn = () => {
+  const toSignIn = (via: 'get_started' | 'have_account') => {
+    track('welcome_finished', { via, slide: i + 1, slides: en.welcome.slides.length });
     markSeen();
     router.replace('/(auth)/signin');
   };
@@ -48,8 +50,8 @@ export default function Welcome() {
         </View>
         <View style={{ flex: 1 }} />
         <View style={{ gap: t.spacing.xs }}>
-          <Button label={last ? en.welcome.getStarted : en.welcome.next} onPress={() => (last ? toSignIn() : setI(i + 1))} testID="welcome-next" />
-          <Button label={en.welcome.haveAccount} variant="tertiary" onPress={toSignIn} testID="welcome-login" />
+          <Button label={last ? en.welcome.getStarted : en.welcome.next} onPress={() => (last ? toSignIn('get_started') : setI(i + 1))} testID="welcome-next" />
+          <Button label={en.welcome.haveAccount} variant="tertiary" onPress={() => toSignIn('have_account')} testID="welcome-login" />
         </View>
       </View>
     </View>

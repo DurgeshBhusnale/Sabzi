@@ -1,5 +1,6 @@
 export * from './tokens.ts';
 export * from './constants.ts';
+export * from './analytics.ts';
 export * from './format.ts';
 export * from './geo.ts';
 export * from './status.ts';

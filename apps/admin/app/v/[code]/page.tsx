@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { APP_NAME, APP_SCHEME, PLAY_STORE_URL, type PriceUnit } from '@sabzi/shared/constants';
 import { formatIstTime, formatPrice, formatTimeWindow } from '@sabzi/shared/format';
 import { publicClient, storageUrl } from '../../../lib/server/public';
+import { TrackedLink } from '../../../components/TrackedLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +33,7 @@ export default async function VendorLanding({ params }: { params: Promise<{ code
     return (
       <main className="mx-auto flex min-h-dvh max-w-[28rem] flex-col items-center justify-center gap-sm p-md text-center">
         <h1 className="font-heading text-2xl">This vendor isn&apos;t available any more.</h1>
-        <a className="text-primary underline" href={PLAY_STORE_URL}>{`Get ${APP_NAME} to find vendors near you`}</a>
+        <TrackedLink className="text-primary underline" href={PLAY_STORE_URL} event="web_get_app_clicked" props={{ page: 'vendor_qr', valid_code: false }}>{`Get ${APP_NAME} to find vendors near you`}</TrackedLink>
       </main>
     );
   }
@@ -73,9 +74,9 @@ export default async function VendorLanding({ params }: { params: Promise<{ code
           ) : null}
         </div>
       </section>
-      <a href={PLAY_STORE_URL} className="flex min-h-12 items-center justify-center rounded-card bg-primary font-semibold text-on-primary">{`Get the app to follow ${first}`}</a>
+      <TrackedLink href={PLAY_STORE_URL} className="flex min-h-12 items-center justify-center rounded-card bg-primary font-semibold text-on-primary" event="web_get_app_clicked" props={{ page: 'vendor_qr', vendor_code: card.code, valid_code: true }}>{`Get the app to follow ${first}`}</TrackedLink>
       <p className="text-center text-sm text-text-secondary">
-        Already have the app? <a className="font-semibold text-primary underline" href={`${APP_SCHEME}://v/${card.code}`}>Open</a>
+        Already have the app? <TrackedLink className="font-semibold text-primary underline" href={`${APP_SCHEME}://v/${card.code}`} event="web_open_app_clicked" props={{ page: 'vendor_qr', vendor_code: card.code }}>Open</TrackedLink>
       </p>
     </main>
   );

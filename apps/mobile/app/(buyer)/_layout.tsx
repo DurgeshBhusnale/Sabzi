@@ -5,13 +5,21 @@ import { makeTabBar } from '../../src/ui/TabBar';
 import { Screen, SkeletonBlock } from '../../src/ui';
 import { BottomInsetContext } from '../../src/ui/Screen';
 import { usePrimarySociety, useLiveStopEvents } from '../../src/features/buyer/hooks';
-import { BuyerProvider } from '../../src/features/buyer/BuyerContext';
+import { BuyerProvider, useBuyer } from '../../src/features/buyer/BuyerContext';
+import { useSuperProps } from '../../src/features/system/AnalyticsBridge';
 import { BUYER_TABS } from '../../src/features/account-shop/tabs';
 
 const TabBar = makeTabBar(BUYER_TABS);
 
+/** Every buyer event carries the society they are shopping in (an id, not the name). */
+function BuyerAnalytics() {
+  const { societyId } = useBuyer();
+  useSuperProps({ society_id: societyId });
+  return null;
+}
+
 /** TECH-06: a crash in one tab shows a retry screen, not a blank app. */
-export { AppErrorBoundary as ErrorBoundary } from '../../src/features/system/AppErrorBoundary';
+export { ReportingErrorBoundary as ErrorBoundary } from '../../src/features/system/AppErrorBoundary';
 
 export default function BuyerLayout() {
   const { status, step } = useSession();
@@ -25,6 +33,7 @@ export default function BuyerLayout() {
   return (
     <TypeModeScope mode="buyer">
       <BuyerProvider initial={societies.primary?.id ?? null}>
+        <BuyerAnalytics />
         <BottomInsetContext.Provider value={false}>
           <Tabs tabBar={TabBar} screenOptions={{ headerShown: false }}>
             <Tabs.Screen name="home" />

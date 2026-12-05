@@ -15,6 +15,7 @@ import { eventOpenCount, leavingSoon, left } from '../../src/features/vendor/api
 import { useInvalidateVendor, useSoldOut, useStopsToday, useTodayMenu, vendorKeys } from '../../src/features/vendor/hooks';
 import { en } from '../../src/i18n/en';
 import { useOffline } from '../../src/lib/offline/OfflineProvider';
+import { track } from '../../src/lib/analytics';
 
 /**
  * V-09: live banner, leaving soon / I've left, quick sold-out list, live open count.
@@ -69,6 +70,7 @@ export default function AtTheStop() {
                 setBusy('leaving');
                 try {
                   const r = await offline.runOrQueue('vendor_leaving_soon', { gate_id: live.gateId }, 'leaving', (cid) => leavingSoon(live.gateId, cid));
+                  track('vendor_leaving_soon', { stop_id: live.stopId, queued: r.queued, followers: live.followers, pending_orders: pending });
                   setToast(r.queued ? en.system.queuedAction : en.vendor.toldLeavingSnack(live.followers));
                   await invalidate(vendorKeys.stops);
                   if (pending) setHandOver('leaving');
@@ -87,7 +89,10 @@ export default function AtTheStop() {
               onPress={async () => {
                 setBusy('left');
                 try {
-                  await offline.runOrQueue('vendor_left', { gate_id: live.gateId }, 'left', (cid) => left(live.gateId, cid));
+                  const r = await offline.runOrQueue('vendor_left', { gate_id: live.gateId }, 'left', (cid) => left(live.gateId, cid));
+                  // Minutes at the gate tell us how long a stop really takes.
+                  const minutes = live.arrivedAt ? Math.round((Date.now() - Date.parse(live.arrivedAt)) / 60_000) : null;
+                  track('vendor_left', { stop_id: live.stopId, queued: r.queued, minutes_at_stop: minutes, pending_orders: pending });
                   await invalidate(vendorKeys.stops);
                   if (pending) setHandOver('left');
                   else router.replace('/(vendor)/today');
