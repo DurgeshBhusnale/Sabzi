@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
+import { track } from './analytics';
 
 export type PermissionState = 'granted' | 'denied' | 'undetermined';
 
@@ -12,6 +13,7 @@ export async function notificationPermission(): Promise<PermissionState> {
 
 export async function requestNotificationPermission(): Promise<PermissionState> {
   const { status } = await Notifications.requestPermissionsAsync();
+  track('permission_result', { permission: 'notifications', result: status });
   return status as PermissionState;
 }
 
@@ -23,6 +25,7 @@ export async function locationPermission(): Promise<PermissionState> {
 
 export async function requestLocationPermission(): Promise<PermissionState> {
   const { status } = await Location.requestForegroundPermissionsAsync();
+  track('permission_result', { permission: 'location', result: status });
   return status as PermissionState;
 }
 

@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { Menu, X } from 'lucide-react';
-import { APP_NAME, SUPPORT_EMAIL } from '@sabzi/shared/constants';
+import { APP_NAME, PLAY_STORE_URL, SUPPORT_EMAIL } from '@sabzi/shared/constants';
+import { track } from '../lib/analytics';
 
 /** Public website (Pheri v4 Website / Website Mobile). Desktop 1280 layout, collapses to one column at phone width. */
 
@@ -118,8 +119,9 @@ export function ButtonLink({ href, children, kind = 'primary' }: { href: string;
   }[kind];
   const external = href.startsWith('http') || href.startsWith('mailto:');
   const cls = cx('inline-flex h-12 items-center justify-center whitespace-nowrap rounded-[10px] px-xl text-sm font-semibold', k);
+  const onClick = href === PLAY_STORE_URL ? () => track('web_get_app_clicked', { page: 'website', label: typeof children === 'string' ? children : null }) : undefined;
   return external ? (
-    <a href={href} className={cls} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
+    <a href={href} className={cls} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" onClick={onClick}>
       {children}
     </a>
   ) : (

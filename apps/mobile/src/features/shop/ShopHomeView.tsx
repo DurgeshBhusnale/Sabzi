@@ -7,6 +7,7 @@ import { Button, EmptyState, Icon, Skeleton, SkeletonBlock, Text } from '../../u
 import { CategoryTiles, DealsRail, FilterChips, HomeBanner, LiveStrip, VendorRailCard, type HomeBannerData } from './HomeParts';
 import { filterVendors, toggleFilter, type ShopFilter } from './logic';
 import { en } from '../../i18n/en';
+import { track } from '../../lib/analytics';
 
 // ---------------------------------------------------------------- header (spec §4.2 items 1–2)
 /** Active address (label + society, tower-flat) with ▾, the bell, then the search bar. */
@@ -127,19 +128,37 @@ export function ShopHomeView({
     );
   }
 
+  /** Which part of Home sends people to a store: live strip, deals or the vendor rails. */
+  const openFrom = (vendorId: string, section: 'live_strip' | 'deals_rail' | 'vendor_rail') => {
+    track('home_vendor_opened', { vendor_id: vendorId, section });
+    actions.openVendor(vendorId);
+  };
+
   return (
     <View testID="home-view" style={{ gap: t.spacing.xl }}>
-      <LiveStrip live={home.live} onOpen={actions.openVendor} />
+      <LiveStrip live={home.live} onOpen={(id) => openFrom(id, 'live_strip')} />
       <HomeBanner banner={banner} />
-      <CategoryTiles categories={home.categories} onOpen={actions.openCategory} />
-      <DealsRail deals={home.deals} onOpenVendor={actions.openVendor} />
+      <CategoryTiles
+        categories={home.categories}
+        onOpen={(id) => {
+          track('home_category_opened', { category_id: id ?? 'all' });
+          actions.openCategory(id);
+        }}
+      />
+      <DealsRail deals={home.deals} onOpenVendor={(id) => openFrom(id, 'deals_rail')} />
       <View style={{ gap: t.spacing.sm }}>
         <Text variant="sectionTitle" accessibilityRole="header">{en.shop.vendorsForSociety}</Text>
-        <FilterChips value={filters} onToggle={(f) => setFilters((s) => toggleFilter(s, f))} />
+        <FilterChips
+          value={filters}
+          onToggle={(f) => {
+            track('filter_toggled', { filter: f, on: !filters.has(f), context: 'home' });
+            setFilters((s) => toggleFilter(s, f));
+          }}
+        />
         {vendors.length ? (
           <View testID="vendor-list">
             {vendors.map((v) => (
-              <VendorRailCard key={v.vendor_id} v={v} categories={home.categories} now={now} onOpen={() => actions.openVendor(v.vendor_id)} />
+              <VendorRailCard key={v.vendor_id} v={v} categories={home.categories} now={now} onOpen={() => openFrom(v.vendor_id, 'vendor_rail')} />
             ))}
           </View>
         ) : (

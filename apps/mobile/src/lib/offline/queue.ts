@@ -1,4 +1,6 @@
 import { LIMITS } from '@sabzi/shared';
+import { track } from '../analytics';
+import { reportError } from '../monitoring';
 
 /**
  * Vendor offline action queue (TECH_SPEC §8, X-04).
@@ -71,6 +73,7 @@ export class ActionQueue {
     const item: QueuedAction = { ...a, createdAt: this.now(), status: 'queued', attempts: 0, nextAttemptAt: this.now() };
     this.items = [...this.items, item];
     await this.persist();
+    track('offline_action_queued', { kind: a.kind });
     return item;
   }
 
@@ -91,9 +94,16 @@ export class ActionQueue {
         try {
           await this.executor(cur);
           await this.update(cur.clientId, { status: 'sent', lastError: undefined });
+          // How late offline actions reach buyers (an arrival sent 20 minutes late is a missed sale).
+          track('offline_action_synced', { kind: cur.kind, attempts: cur.attempts + 1, delay_s: Math.round((this.now() - cur.createdAt) / 1000) });
         } catch (e) {
           const attempts = cur.attempts + 1;
           const permanent = e instanceof PermanentError;
+          if (permanent || attempts >= MAX_ATTEMPTS) {
+            track('offline_action_failed', { kind: cur.kind, attempts, permanent });
+            // A permanent refusal is a known business answer (cooldown, deal limit); running out of tries is not.
+            if (!permanent) reportError(e, 'offline_queue', { kind: cur.kind, attempts });
+          }
           await this.update(cur.clientId, {
             status: 'failed',
             attempts: permanent ? MAX_ATTEMPTS : attempts,

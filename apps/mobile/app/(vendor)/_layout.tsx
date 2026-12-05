@@ -21,6 +21,7 @@ import { newOrderCount } from '../../src/features/vendor-orders/UnmarkedOrdersCa
 import { SystemScreen } from '../../src/features/system/SystemScreen';
 import { useOffline } from '../../src/lib/offline/OfflineProvider';
 import { en } from '../../src/i18n/en';
+import { useSuperProps } from '../../src/features/system/AnalyticsBridge';
 
 const TABS: NavItem[] = [
   { key: 'today', label: en.nav.vendorTabs.today, icon: CalendarCheck },
@@ -33,6 +34,13 @@ const TABS: NavItem[] = [
 function TabBar(props: Omit<Parameters<typeof VendorTabBar>[0], 'items' | 'badges'>) {
   const orders = useVendorOrders({ refetchInterval: 60_000 });
   return <VendorTabBar {...props} items={TABS} badges={{ orders: newOrderCount(orders.data) }} />;
+}
+
+/** Every vendor event carries the vendor id and verification status. */
+function VendorAnalytics() {
+  const vendor = useMyVendor();
+  useSuperProps({ vendor_id: vendor.data?.user_id ?? null, vendor_status: vendor.data?.status ?? null, vehicle: vendor.data?.vehicle ?? null });
+  return null;
 }
 
 function ArriveLayer() {
@@ -81,7 +89,7 @@ function ArriveLayer() {
 }
 
 /** TECH-06: a crash in one tab shows a retry screen, not a blank app. */
-export { AppErrorBoundary as ErrorBoundary } from '../../src/features/system/AppErrorBoundary';
+export { ReportingErrorBoundary as ErrorBoundary } from '../../src/features/system/AppErrorBoundary';
 
 export default function VendorLayout() {
   const { status, step } = useSession();
@@ -100,6 +108,7 @@ export default function VendorLayout() {
   return (
     <TypeModeScope mode="vendor">
       <VendorShellProvider>
+        <VendorAnalytics />
         <View style={{ flex: 1 }}>
           <BottomInsetContext.Provider value={false}>
             <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false }}>

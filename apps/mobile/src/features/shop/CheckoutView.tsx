@@ -16,6 +16,7 @@ import {
   slotDayLabel,
   slotWindowLabel,
   stepQty,
+  toIstDate,
   type Fulfilment,
   type ShopVendor,
 } from '@sabzi/shared';
@@ -31,6 +32,8 @@ import { ProductImage } from './ProductImage';
 import { useAddressFor, useOrderSlots, useShopVendor } from './hooks';
 import { clientIdFor, firstName, pickSlot, slotKey, soldOutBlocksSlot } from './logic';
 import { en } from '../../i18n/en';
+import { bucket, track } from '../../lib/analytics';
+import { reportError } from '../../lib/monitoring';
 
 export type CheckoutNav = {
   back: () => void;
@@ -77,6 +80,7 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
     (p: ShopVendor | undefined) => {
       if (!p?.available) return;
       const dropped = syncWithMenu(p.vendor.id, p.shop_menu?.items ?? []);
+      if (dropped.length) track('cart_items_dropped', { vendor_id: p.vendor.id, count: dropped.length });
       if (dropped.length) setToast(en.shop.droppedToast(dropped.join(', ')));
     },
     [syncWithMenu],
@@ -90,6 +94,15 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
       .catch(() => undefined);
   }, [vendorId, refetchVendor, applyMenu]);
   const page = vendorQ.data;
+
+  // Funnel step: the cart/checkout was opened with something in it (once per vendor cart).
+  const viewed = useRef<string | null>(null);
+  const lineCount = cart?.lines.length ?? 0;
+  useEffect(() => {
+    if (!vendorId || !lineCount || viewed.current === vendorId) return;
+    viewed.current = vendorId;
+    track('checkout_viewed', { vendor_id: vendorId, lines: lineCount, total: cartApi.total, total_bucket: bucket(cartApi.total, [50, 100, 200, 500, 1000]) });
+  }, [vendorId, lineCount, cartApi.total]);
 
   useEffect(() => {
     if (!toast) return;
@@ -143,6 +156,7 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
     setSavingFlat(true);
     try {
       await saveAddress(parsed.data);
+      track('address_saved', { context: 'checkout', has_tower: !!parsed.data.tower });
       await qc.invalidateQueries({ queryKey: addressKeys.all });
       await refetchAddresses();
     } catch (e) {
@@ -165,6 +179,7 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
       note: note.trim() || null,
     });
     if (!parsed.success) {
+      track('order_failed', { vendor_id: cart.vendorId, reason_code: 'validation' });
       setError(parsed.error.issues[0]?.message ?? en.errors.invalid_items);
       return;
     }
@@ -173,12 +188,25 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
     setSubmitting(true);
     try {
       const r = await placeOrder(parsed.data, client.current.id);
+      track('order_placed', {
+        order_id: r.order_id,
+        vendor_id: cart.vendorId,
+        lines: cart.lines.length,
+        total,
+        total_bucket: bucket(total, [50, 100, 200, 500, 1000]),
+        fulfilment: how,
+        visit_today: slot.date === toIstDate(now),
+        has_note: !!note.trim(),
+        weighed_items: hasWeighedItems(cart.lines),
+      });
       client.current = null;
       cartApi.clear();
       qc.invalidateQueries({ queryKey: orderKeys.all });
       nav.placed(r, cart.vendorName);
     } catch (e) {
       const code = errorCode(e);
+      track('order_failed', { vendor_id: cart.vendorId, reason_code: code });
+      if (code === 'unknown') reportError(e, 'checkout.place_order', { vendor_id: cart.vendorId, lines: cart.lines.length });
       setError(errorMessage(e));
       if (code === 'slot_closed') {
         setChosen(null);
@@ -205,7 +233,10 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
         accessibilityRole="radio"
         accessibilityState={{ selected, checked: selected }}
         accessibilityLabel={`${title}. ${en.shop.free}`}
-        onPress={() => setFulfilment(key)}
+        onPress={() => {
+          track('fulfilment_selected', { fulfilment: key });
+          setFulfilment(key);
+        }}
         style={[
           styles.row,
           {
@@ -241,7 +272,10 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
         <View testID="other-society" style={[{ backgroundColor: t.colors.dealAmberTint, borderRadius: t.radius.button, padding: t.spacing.md, gap: t.spacing.xs }]}>
           <Text variant="label" color="dealAmberText">{en.shop.otherSocietyTitle}</Text>
           <Text variant="caption" weight="400" color="dealAmberText">{en.shop.otherSocietyBody}</Text>
-          <Button label={en.shop.clearCart} variant="secondary" fullWidth={false} onPress={cartApi.clear} testID="clear-cart" />
+          <Button label={en.shop.clearCart} variant="secondary" fullWidth={false} onPress={() => {
+            track('cart_cleared', { vendor_id: cart.vendorId, lines: cart.lines.length, reason: 'other_society' });
+            cartApi.clear();
+          }} testID="clear-cart" />
         </View>
       ) : null}
       {ordersPaused && !vendorGone && !otherSociety ? (
@@ -254,7 +288,10 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
         <View testID="vendor-gone" style={[{ backgroundColor: t.colors.errorTint, borderRadius: t.radius.button, padding: t.spacing.md, gap: t.spacing.xs }]}>
           <Text variant="label" color="onErrorTint">{en.shop.vendorGoneTitle}</Text>
           <Text variant="caption" weight="400" color="onErrorTint">{en.shop.vendorGoneBody}</Text>
-          <Button label={en.shop.clearCart} variant="secondary" fullWidth={false} onPress={cartApi.clear} testID="clear-cart-vendor" />
+          <Button label={en.shop.clearCart} variant="secondary" fullWidth={false} onPress={() => {
+            track('cart_cleared', { vendor_id: cart.vendorId, lines: cart.lines.length, reason: 'vendor_unavailable' });
+            cartApi.clear();
+          }} testID="clear-cart-vendor" />
         </View>
       ) : null}
 
@@ -281,7 +318,10 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
             </View>
           </View>
         ))}
-        <Button label={en.shop.addMore} variant="tertiary" fullWidth={false} onPress={() => nav.addMore(cart.vendorId)} testID="add-more" />
+        <Button label={en.shop.addMore} variant="tertiary" fullWidth={false} onPress={() => {
+          track('checkout_add_more', { vendor_id: cart.vendorId });
+          nav.addMore(cart.vendorId);
+        }} testID="add-more" />
       </View>
 
       {/* 2. when */}

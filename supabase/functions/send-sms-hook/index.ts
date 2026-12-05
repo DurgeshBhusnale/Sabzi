@@ -1,10 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 import { denoEnv } from '../_shared/http.ts';
+import { withMonitoring } from '../_shared/monitor.ts';
 import { handleSendSms } from './handler.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-Deno.serve((req) =>
+Deno.serve(withMonitoring('send-sms-hook', (req) =>
   handleSendSms(req, {
     env: denoEnv,
     fetch,
@@ -18,4 +19,5 @@ Deno.serve((req) =>
       return (data as string | null) ?? null;
     },
   }),
-);
+  { env: denoEnv, fetch },
+));

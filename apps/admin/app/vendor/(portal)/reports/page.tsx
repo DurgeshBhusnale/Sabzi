@@ -9,6 +9,7 @@ import { call, vendorOrders } from '../../../../lib/vendor/api';
 import { monthOptions, monthRange, toCsv } from '../../../../lib/vendor/report';
 import { useData } from '../../../../lib/hooks';
 import { useVendor } from '../../../../lib/vendor/session';
+import { track } from '../../../../lib/analytics';
 
 export default function ReportsPage() {
   const v = useVendor();
@@ -27,6 +28,7 @@ export default function ReportsPage() {
       a.download = `pheri-${v.vendor!.code}-${month.slice(0, 7)}.csv`;
       a.click();
       URL.revokeObjectURL(a.href);
+      track('vendor_report_csv_downloaded', { month: month.slice(0, 7), orders: orders.length });
     } catch {
       setCsvError("Couldn't download the CSV. Check your internet and try again.");
     }

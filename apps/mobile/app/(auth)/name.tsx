@@ -5,6 +5,7 @@ import { completeProfile, completeProfileWithPhone } from '../../src/features/au
 import { useSession } from '../../src/features/auth/session';
 import { AppErrorException } from '../../src/lib/errors';
 import { en } from '../../src/i18n/en';
+import { track } from '../../src/lib/analytics';
 
 /**
  * S-07 profile building: name (prefilled from Google) and mobile number. The number is saved without SMS
@@ -32,6 +33,7 @@ export default function ProfileStep() {
             try {
               if (needsPhone) await completeProfileWithPhone(name, phone);
               else await completeProfile(name);
+              track('profile_completed', { role: account?.role ?? null, gave_mobile: needsPhone });
               await refresh();
               router.replace({ pathname: '/(auth)/notify', params: { role: account?.role ?? 'buyer' } });
             } catch (e) {

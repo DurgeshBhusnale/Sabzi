@@ -45,10 +45,11 @@ export default function StockPhoto() {
         await setStockPhoto(path, cid);
       });
       if (!r.queued) releaseKept(kept);
-      track('stock_photo_added');
+      track('stock_photo_added', { queued: r.queued });
       await invalidate(vendorKeys.today);
       router.back();
     } catch {
+      track('stock_photo_failed');
       setPhase('failed');
     }
   };

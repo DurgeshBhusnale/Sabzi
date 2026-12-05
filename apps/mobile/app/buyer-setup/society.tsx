@@ -60,7 +60,10 @@ export default function PickSociety() {
           setLocOff(!p);
           setLocating(false);
         }}
-        onNotListed={(q) => router.push({ pathname: '/buyer-setup/not-served', params: { name: q } })}
+        onNotListed={(q) => {
+          track('society_not_listed', { context: 'onboarding' });
+          router.push({ pathname: '/buyer-setup/not-served', params: { name: q } });
+        }}
         onPick={async (s) => {
           setBusy(s.id);
           setError(null);
@@ -68,11 +71,12 @@ export default function PickSociety() {
             // Owner review 2026-11-21: a society with no vendors yet is never saved to the account (it used to
             // become the primary society). The buyer can ask for it instead and keep picking.
             if (!(await societyServed(s.id))) {
+              track('society_not_served', { society_id: s.id, context: 'onboarding' });
               router.push({ pathname: '/buyer-setup/not-served', params: { name: s.name, id: s.id } });
               return;
             }
             await saveSociety(s.id);
-            track('society_selected');
+            track('society_selected', { society_id: s.id, context: 'onboarding', located: !!pos });
             await qc.invalidateQueries({ queryKey: buyerKeys.mine });
             router.replace('/(buyer)/home');
           } catch (e) {

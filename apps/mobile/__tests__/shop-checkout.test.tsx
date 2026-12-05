@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { onlineManager } from '@tanstack/react-query';
 import type { Address } from '@sabzi/shared';
+import { setAnalyticsClient, setAnalyticsSink } from '../src/lib/analytics';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -122,6 +123,8 @@ describe('cart + checkout (spec §4.8)', () => {
   });
 
   it('Place order: validated input, cart cleared, success screen', async () => {
+    const events: [string, Record<string, unknown>][] = [];
+    setAnalyticsSink((e, p) => events.push([e, p as Record<string, unknown>]));
     const n = await openCheckout();
     await waitFor(() => expect(disabled(placeBtn())).toBe(false));
     await fireEvent.press(screen.getByTestId(`slot-${ID.stop}-2026-11-30`));
@@ -140,6 +143,10 @@ describe('cart + checkout (spec §4.8)', () => {
     });
     expect(typeof clientId).toBe('string');
     expect(probe()).toBe('empty');
+    const placed = events.find(([e]) => e === 'order_placed')![1];
+    expect(placed).toMatchObject({ order_id: ID.order, vendor_id: ID.ramesh, lines: 2, fulfilment: 'pickup', has_note: true, weighed_items: true });
+    expect(JSON.stringify(placed)).not.toContain('coriander');
+    setAnalyticsClient(null);
   });
 
   it('a failed submit retried with the same cart reuses the same client id', async () => {

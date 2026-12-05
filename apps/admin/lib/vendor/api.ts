@@ -2,6 +2,8 @@
 import { toE164, vendorProfileSchema, type VendorProfileInput } from '@sabzi/shared/schemas';
 import type { VendorOrder } from '@sabzi/shared/orders';
 import { sb } from '../supabase';
+import { resetWebAnalytics, track } from '../analytics';
+import { rpcEvent } from './events';
 import type { StopRow } from './today';
 import type { VendorItem } from '@sabzi/shared/catalogue';
 import type { ProductInput } from '@sabzi/shared/schemas';
@@ -19,6 +21,8 @@ const fail = (e: { message: string } | null) => {
 export async function call<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await (sb().rpc as unknown as (n: string, a: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)(name, args);
   fail(error);
+  const ev = rpcEvent(name, args, data);
+  if (ev) track(ev[0], ev[1]);
   return data as T;
 }
 
@@ -36,21 +40,30 @@ export async function getMyVendor(): Promise<MyVendor | null> {
   return (data as MyVendor | null) ?? null;
 }
 
+/** Supabase auth's machine code for a failure (e.g. "otp_expired"); never the message, which can echo input. */
+const authCode = (e: unknown) => (e && typeof e === 'object' && 'code' in e && typeof e.code === 'string' ? e.code : 'unknown');
+
 export const callbackUrl = (origin: string) => `${origin}/vendor/auth/callback`;
 export async function googleSignIn(origin: string = window.location.origin): Promise<void> {
+  track('sign_in_started', { method: 'google' });
   const { error } = await sb().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callbackUrl(origin) } });
+  if (error) track('sign_in_failed', { method: 'google', step: 'google', reason_code: authCode(error) });
   fail(error);
 }
 export async function sendEmailCode(email: string): Promise<void> {
   const { error } = await sb().auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } });
+  track(error ? 'sign_in_failed' : 'email_code_sent', error ? { method: 'email', step: 'send', reason_code: authCode(error) } : { mode: 'any' });
   fail(error);
 }
 export async function verifyEmailCode(email: string, token: string): Promise<void> {
   const { error } = await sb().auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: 'email' });
+  track(error ? 'sign_in_failed' : 'signed_in', error ? { method: 'email', step: 'verify', reason_code: authCode(error) } : { method: 'email' });
   fail(error);
 }
 export async function signOut(): Promise<void> {
+  track('signed_out');
   await sb().auth.signOut();
+  resetWebAnalytics();
 }
 
 /** Sign-up: the account becomes a vendor account (once), then name + mobile number like the app. */
@@ -70,6 +83,10 @@ export async function saveVendorProfile(uid: string, input: VendorProfileInput &
   };
   const { error } = exists ? await sb().from('vendors').update(row).eq('user_id', uid) : await sb().from('vendors').insert({ user_id: uid, ...row });
   fail(error);
+  track('vendor_profile_saved', {
+    is_new: !exists, vehicle: p.vehicle, has_vehicle_no: !!p.vehicle_no, has_pmc_id: !!p.pmc_vendor_id,
+    delivery_available: p.delivery_available, allow_calls: p.allow_calls, has_photo: !!input.photo_path, has_pmc_doc: !!input.pmc_doc_path,
+  });
 }
 
 /** Uploads a file to `<bucket>/<uid>/<name>-<time>.<ext>` and returns the path. */
@@ -152,10 +169,12 @@ export const getMyItems = async () => ((await call<VendorItem[] | null>('my_item
 export async function setItemPrice(itemId: string, price: number | null) {
   const { error } = await sb().from('vendor_items').update({ price }).eq('item_id', itemId);
   fail(error);
+  track('item_price_set', { item_id: itemId, has_price: price != null, price });
 }
 export async function setProductPaused(itemId: string, paused: boolean) {
   const { error } = await sb().from('vendor_items').update({ paused }).eq('item_id', itemId);
   fail(error);
+  track('own_product_paused', { item_id: itemId, paused });
 }
 export const removeMyItem = (itemId: string) => call<'removed' | 'deleted' | 'archived'>('remove_my_item', { p_item_id: itemId });
 export const saveProduct = (existingId: string | null, p: ProductInput, imagePath: string | null) =>
@@ -213,4 +232,5 @@ export async function deleteMyAccount(uid: string) {
   }
   await call('delete_my_account');
   await sb().auth.signOut({ scope: 'local' });
+  resetWebAnalytics();
 }

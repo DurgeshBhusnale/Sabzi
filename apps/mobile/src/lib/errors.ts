@@ -21,3 +21,22 @@ export class AppErrorException extends Error {
 export function raise(err: unknown): never {
   throw new AppErrorException(toAppError(err));
 }
+
+/** The app error code of anything thrown: our own exceptions keep theirs, the rest go through toAppError. */
+export function errorCode(err: unknown): string {
+  if (err instanceof AppErrorException) return err.appError.code;
+  return toAppError(err).code;
+}
+
+const NETWORK = /network request failed|failed to fetch|network|timeout|aborted|offline/i;
+
+/**
+ * Should this caught error go to Sentry? Known business answers (too far, already rated, order closed…)
+ * and lost connections are normal life, not bugs; anything with an unknown code is a bug to look at.
+ */
+export function isUnexpectedError(err: unknown): boolean {
+  const code = errorCode(err);
+  if (code !== 'unknown') return false;
+  const raw = err instanceof AppErrorException ? (err.appError.detail ?? '') : err instanceof Error ? err.message : String(err ?? '');
+  return !NETWORK.test(raw);
+}

@@ -43,7 +43,7 @@ export default function Following() {
 
   const doUnfollow = async (f: Followed) => {
     await unfollow(f.vendor_id, f.society_id);
-    track('vendor_unfollowed');
+    track('vendor_unfollowed', { vendor_id: f.vendor_id, via: 'following_list' });
     setToast(en.buyer.unfollowedSnack(f.display_name.split(' ')[0]!));
     await qc.invalidateQueries({ queryKey: ['buyer'] });
   };
@@ -121,6 +121,7 @@ export default function Following() {
           following
           onFollow={async (sid, prefs) => {
             await follow(editing.vendor_id, sid, prefs);
+            track('follow_alerts_updated', { vendor_id: editing.vendor_id, notify_arrival: prefs.notify_arrival, notify_deals: prefs.notify_deals });
             setEditing(null);
             await qc.invalidateQueries({ queryKey: ['buyer'] });
           }}

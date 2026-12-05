@@ -7,6 +7,7 @@ import { Avatar, Card, EmptyState, MenuItemRow, Screen, SkeletonBlock, StatusPil
 import { myDealsToday } from '../../src/features/engagement/api';
 import { publicUrl } from '../../src/lib/storage';
 import { en } from '../../src/i18n/en';
+import { track } from '../../src/lib/analytics';
 
 /** B-13: followed vendors' deals: item, old price struck, new price in amber, where he is now. */
 export default function Deals() {
@@ -21,7 +22,10 @@ export default function Deals() {
         <EmptyState illustration="crate" title={en.eng.dealsEnded} body={en.eng.dealsEndedBody} testID="deals-ended" />
       ) : (
         live.map((d) => (
-          <Card key={d.vendor_id} onPress={() => router.push({ pathname: '/buyer/vendor/[id]', params: { id: d.vendor_id, society: d.society_id } })} style={{ gap: t.spacing.xs }}>
+          <Card key={d.vendor_id} onPress={() => {
+            track('deal_opened', { vendor_id: d.vendor_id, via: 'deals_list' });
+            router.push({ pathname: '/buyer/vendor/[id]', params: { id: d.vendor_id, society: d.society_id } });
+          }} style={{ gap: t.spacing.xs }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
               <Avatar name={d.vendor_name} uri={publicUrl('vendor-photos', d.photo_path)} size={40} />
               <View style={{ flex: 1, gap: t.spacing.xxs }}>

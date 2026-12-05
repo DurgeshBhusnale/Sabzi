@@ -1,12 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 import { denoEnv, withCors } from '../_shared/http.ts';
+import { withMonitoring } from '../_shared/monitor.ts';
 import { handleInvite } from './handler.ts';
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-Deno.serve((req) =>
+Deno.serve(withMonitoring('admin-invite', (req) =>
   withCors(req, denoEnv, (r) => handleInvite(r, {
     callerIsOwner: async (authHeader) => {
       const caller = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
@@ -23,4 +24,5 @@ Deno.serve((req) =>
       if (error) throw error;
     },
   })),
-);
+  { env: denoEnv, fetch },
+));
