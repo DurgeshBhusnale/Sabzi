@@ -1,3 +1,5 @@
+import { safeEqual } from './http.ts';
+
 /**
  * Standard Webhooks signature check used by Supabase Auth HTTP hooks.
  * Secret format: "v1,whsec_<base64>". Signed content: `${id}.${timestamp}.${body}`.
@@ -35,5 +37,8 @@ export async function verifyWebhook(
   if (!id || !ts || !sigs) return false;
   if (Math.abs(nowSeconds - Number(ts)) > 300) return false;
   const expected = await signWebhook(secret, id, ts, body);
-  return sigs.split(' ').some((s) => s === expected);
+  // CONF-02: constant-time compare; check every listed signature so timing doesn't reveal which one matched.
+  let ok = false;
+  for (const s of sigs.split(' ')) ok = safeEqual(s, expected) || ok;
+  return ok;
 }

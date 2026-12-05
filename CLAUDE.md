@@ -41,6 +41,7 @@ In a cloud session, start Docker first if `supabase start` fails: `dockerd > /tm
 3. Build in small steps. Commit after each working step with a clear message (`feat(vendor): publish today's menu`).
 4. Write tests as you go. Every acceptance criterion in the milestone needs a test or a written manual check.
 5. Run `pnpm verify` (and `npx supabase test db` when you touched the database). Fix failures before pushing.
+   Then run the security gate in `docs/SECURITY_CHECKLIST.md` (the `security-check` skill) for the change and paste its result block into the PR. Don't merge on NO-GO.
 6. Push the branch and open a pull request whose description lists: what was built, requirement and screen IDs covered, how it was tested, anything left undone.
 7. Update `docs/PROGRESS.md` (date, milestone, status, PR link, notes) in the same PR.
 8. If time and context remain, continue with the next milestone on a **new** branch stacked on this one, and say so in the PR.

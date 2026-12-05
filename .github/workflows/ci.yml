@@ -16,6 +16,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Dependency audit (fails on high or critical)
+        run: pnpm audit --prod --audit-level=high
       - run: pnpm verify
       - name: Expo doctor
         working-directory: apps/mobile

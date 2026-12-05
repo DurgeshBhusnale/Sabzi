@@ -1,3 +1,4 @@
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
@@ -1398,6 +1399,14 @@ isOneToOne: false
 "society_served":
 { Args: { "p_society_id": string }; Returns: boolean
                            },
+"storage_recent_uploads":
+{ Args: { "p_since": string }; Returns: {
+              "bucket_id": string,"name": string
+            }[]
+                           },
+"storage_upload_allowed":
+{ Args: { "p_bucket": string }; Returns: boolean
+                           },
 "submit_review":
 { Args: { "p_stars": number,"p_tags"?: (string)[],"p_text"?: string,"p_vendor_id": string }; Returns: string
                            },
@@ -1476,6 +1485,9 @@ isOneToOne: false
                            },
 "warn_vendor":
 { Args: { "p_note": string,"p_report_id": string }; Returns: undefined
+                           },
+"webhook_first_seen":
+{ Args: { "p_id": string }; Returns: boolean
                            }
           }
           Enums: {

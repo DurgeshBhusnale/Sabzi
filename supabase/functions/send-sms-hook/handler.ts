@@ -8,6 +8,8 @@ export type SendSmsDeps = {
   /** Returns the ISO time a number is blocked until, or null */
   blockedUntil: (phone: string) => Promise<string | null>;
   log?: (msg: string) => void;
+  /** CONF-02: true the first time a webhook id is seen (within 10 minutes), false for a replay. */
+  firstSeen: (webhookId: string) => Promise<boolean>;
 };
 
 type HookEvent = { user: { phone: string }; sms: { otp: string } };
@@ -19,6 +21,9 @@ export async function handleSendSms(req: Request, deps: SendSmsDeps): Promise<Re
   // SEC-12: fail closed. Without SEND_SMS_HOOK_SECRET configured, the hook rejects every call.
   if (!secret || !(await verifyWebhook(secret, req.headers, body))) {
     return json({ error: { http_code: 401, message: 'invalid signature' } }, 401);
+  }
+  if (!(await deps.firstSeen(req.headers.get('webhook-id') ?? ''))) {
+    return json({ error: { http_code: 409, message: 'replayed webhook' } }, 409);
   }
   let event: HookEvent;
   try {

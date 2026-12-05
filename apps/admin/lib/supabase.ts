@@ -10,7 +10,8 @@ export function sb(): SupabaseClient<Database> {
     client = createClient<Database>(
       process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321',
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
-      { auth: { persistSession: true, autoRefreshToken: true } },
+      // SESS-02: PKCE, so Google sign-in returns a one-time ?code= instead of tokens in the URL.
+      { auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce' } },
     );
   }
   return client;
