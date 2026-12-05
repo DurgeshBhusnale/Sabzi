@@ -26,7 +26,11 @@ export function PendingList({ actions, onRetry, onConfirm }: { actions: QueuedAc
           {a.status === 'failed' && a.lastError === 'membership_required' ? (
             <>
               <Text variant="bodySmall" color="error">{en.membership.queueBlocked}</Text>
-              <Button label={en.membership.renew} variant="tertiary" fullWidth={false} onPress={() => router.push('/account/membership')} />
+              <View style={{ flexDirection: 'row', gap: t.spacing.xs }}>
+                <Button label={en.membership.renew} variant="tertiary" fullWidth={false} onPress={() => router.push('/account/membership')} />
+                {/* After renewing, send it again. */}
+                <Button label={en.common.retry} variant="tertiary" fullWidth={false} onPress={() => onRetry(a.clientId)} />
+              </View>
             </>
           ) : a.status === 'failed' ? (
             <Button label={en.common.retry} variant="tertiary" fullWidth={false} onPress={() => onRetry(a.clientId)} />

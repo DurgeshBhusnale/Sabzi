@@ -121,6 +121,7 @@ begin
   select p.role::text::public.member_role into v_role from public.profiles p
    where p.user_id = p_user_id and p.role in ('buyer', 'vendor') and p.deleted_at is null;
   if v_role is null then raise exception 'not_found'; end if;
+  perform pg_advisory_xact_lock(private.membership_lock_key(p_user_id, v_role));
   v_start := greatest(now(), coalesce(private.latest_membership_end(p_user_id, v_role), now()));
   insert into public.memberships (user_id, role, plan_id, starts_at, ends_at, source, granted_by, note)
   values (p_user_id, v_role, (select id from public.membership_plans where role = v_role), v_start,

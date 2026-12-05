@@ -36,7 +36,7 @@ begin
   return v;
 end $$;
 
-select plan(34);
+select plan(36);
 \set priya '''20000000-0000-4000-8000-000000000001'''
 \set arjun '''20000000-0000-4000-8000-000000000002'''
 \set ramesh '''10000000-0000-4000-8000-000000000001'''
@@ -147,6 +147,13 @@ insert into payments (user_id, role, plan_id, amount_paise, duration_days, creat
   values (:priya, 'buyer', (select id from membership_plans where role = 'buyer'), 9900, 30, now() - interval '25 hours');
 select private.expire_payments();
 select is((select status::text from payments where created_at < now() - interval '24 hours'), 'expired', 'created rows older than 24 h expire');
+
+-- Two activations for one user (webhook for payment A, confirm for payment B) must not both start at the same end date.
+-- A real concurrent test needs two sessions; this pins the per-user lock both writers take.
+select ok(pg_get_functiondef('public.activate_payment(text,text,int)'::regprocedure) like '%pg_advisory_xact_lock(private.membership_lock_key(%',
+  'activation takes the per-user membership lock before computing the start');
+select ok(pg_get_functiondef('public.admin_grant_membership(uuid,int,text)'::regprocedure) like '%pg_advisory_xact_lock(private.membership_lock_key(%',
+  'admin grants take the same lock');
 
 select * from finish();
 rollback;

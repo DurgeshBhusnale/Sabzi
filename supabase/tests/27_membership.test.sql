@@ -45,7 +45,7 @@ $$;
 grant usage on schema tests to anon, authenticated;
 grant execute on all functions in schema tests to anon, authenticated;
 
-select plan(25);
+select plan(26);
 \set priya '''20000000-0000-4000-8000-000000000001'''
 \set ramesh '''10000000-0000-4000-8000-000000000001'''
 \set menu '''[{"item_id":"70000000-0000-4000-8000-000000000001","price":40,"unit":"kg"}]'''
@@ -97,6 +97,11 @@ select tests.clear(:ramesh);
 select tests.grant(:ramesh, 'vendor', now() - interval '33 days', now() - interval '3 days');
 select throws_ok(format($$ select publish_menu(ist_today() + 1, %L::jsonb, null) $$, :menu), 'P0001', 'membership_required',
   'after grace the vendor is blocked');
+select tests.logout();
+delete from daily_menus where vendor_id = :ramesh and date = ist_today();
+select tests.login(:ramesh);
+select lives_ok(format($$ select set_stock_photo(%L) $$, :ramesh || '/today.jpg'),
+  'a lapsed vendor can still take today''s stock photo (only publishing is gated)');
 select tests.grant(:priya, 'buyer', now() - interval '30 days', now() - interval '1 hour');
 select tests.login(:priya);
 select is((membership_status()->>'active')::boolean, false, 'buyers have no grace');

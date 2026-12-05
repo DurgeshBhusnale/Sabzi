@@ -186,6 +186,8 @@ create or replace function private.menus_membership_gate() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null or auth.uid() <> new.vendor_id then return new; end if;
+  -- Only publishing is gated (spec §4): a row without published_at (today's stock photo) passes.
+  if new.published_at is null then return new; end if;
   if new.date = public.ist_today() and exists (
        select 1 from public.daily_menus d where d.vendor_id = new.vendor_id and d.date = new.date and d.published_at is not null) then
     return new;

@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, focusManager, type QueryClient } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import type { MembershipStatus, TypeMode } from '@sabzi/shared';
 
@@ -28,6 +28,7 @@ import { MembershipView, ReceiptView } from '../src/features/membership/Membersh
 import { en } from '../src/i18n/en';
 import { flat, renderUi } from '../src/test/render';
 import { testQueryClient } from '../src/test/shopFixtures';
+import { wireAppFocus } from '../src/lib/queryClient';
 /* eslint-enable import/first */
 
 const IDS = { razorpay_order_id: 'order_ABCDEFGHIJKLMN', razorpay_payment_id: 'pay_ABCDEFGHIJKLMN', razorpay_signature: 'a'.repeat(64) };
@@ -36,7 +37,7 @@ const status = (o: Partial<MembershipStatus> = {}): MembershipStatus => ({
   role: 'vendor', required: true, active: false, source: 'none', ends_at: null, grace_until: null, payments_enabled: true, vendor_verified: true, plan: PLAN, ...o,
 });
 
-const renderQ = (ui: ReactElement, mode: TypeMode = 'buyer') => renderUi(<QueryClientProvider client={testQueryClient()}>{ui}</QueryClientProvider>, { mode });
+const renderQ = (ui: ReactElement, mode: TypeMode = 'buyer', qc: QueryClient = testQueryClient()) => renderUi(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>, { mode });
 
 beforeEach(() => {
   mockNet = { online: true, weak: false };
@@ -143,6 +144,28 @@ describe('MembershipSheet', () => {
     await waitFor(() => expect(onMember).toHaveBeenCalled());
     expect(d.confirm).not.toHaveBeenCalled();
   });
+  it('a closed browser keeps checking: the webhook landing a few seconds later still counts', async () => {
+    const active = status({ active: true, source: 'paid', ends_at: '2027-01-06T20:00:00Z' });
+    mockStatus.mockResolvedValueOnce(status()).mockResolvedValueOnce(status()).mockResolvedValue(active);
+    const onMember = jest.fn();
+    const d = deps({ pay: jest.fn(async () => ({ status: 'cancelled' as const })) });
+    await renderQ(<MembershipSheet visible role="buyer" onClose={jest.fn()} onMember={onMember} deps={d} />);
+    await fireEvent.press(await screen.findByText('Pay ₹99'));
+    await waitFor(() => expect(onMember).toHaveBeenCalled());
+  });
+  it('after "not completed", a later status refresh that shows the payment closes the sheet as a member', async () => {
+    mockStatus.mockResolvedValue(status());
+    const onMember = jest.fn();
+    const qc = testQueryClient();
+    const d = deps({ pay: jest.fn(async () => ({ status: 'cancelled' as const })) });
+    await renderQ(<MembershipSheet visible role="buyer" onClose={jest.fn()} onMember={onMember} deps={d} />, 'buyer', qc);
+    await fireEvent.press(await screen.findByText('Pay ₹99'));
+    expect(await screen.findByText(en.membership.cancelled)).toBeTruthy();
+    expect(onMember).not.toHaveBeenCalled();
+    mockStatus.mockResolvedValue(status({ active: true, source: 'paid', ends_at: '2027-01-06T20:00:00Z' }));
+    await qc.refetchQueries({ queryKey: ['membership', 'status'] });
+    await waitFor(() => expect(onMember).toHaveBeenCalled());
+  });
   it('a confirm error polls status, then says it is still confirming', async () => {
     mockStatus.mockResolvedValue(status());
     const d = deps({ confirm: jest.fn(async () => { throw new Error('gateway_error'); }) });
@@ -193,5 +216,17 @@ describe('Profile → Membership screen', () => {
     expect(await screen.findByText('pay_ABCDEFGHIJKLMN')).toBeTruthy();
     expect(screen.getByText('7 Dec 2026 – 7 Jan 2027')).toBeTruthy();
     expect(screen.getByText('₹99')).toBeTruthy();
+  });
+});
+
+describe('app focus', () => {
+  it('coming back to the app counts as focus, so membership status refetches', () => {
+    let cb: (s: string) => void = () => undefined;
+    const fake = { addEventListener: (_e: string, f: (s: string) => void) => { cb = f; return { remove: jest.fn() }; } };
+    wireAppFocus(fake);
+    cb('background');
+    expect(focusManager.isFocused()).toBe(false);
+    cb('active');
+    expect(focusManager.isFocused()).toBe(true);
   });
 });

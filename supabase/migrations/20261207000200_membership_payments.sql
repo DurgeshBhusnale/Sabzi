@@ -85,6 +85,13 @@ $$;
  * Turns a captured Razorpay payment into membership days. Idempotent on the order: the confirm call and the webhook
  * can both arrive. The amount must equal what we stored when the checkout started (not the plan's current price).
  */
+/** Per-user, per-role key for pg_advisory_xact_lock around "start after the latest membership". */
+create or replace function private.membership_lock_key(p_user uuid, p_role public.member_role) returns bigint
+language sql immutable set search_path = '' as $$
+  select hashtextextended('membership:' || p_user::text || ':' || p_role::text, 0)
+$$;
+revoke execute on function private.membership_lock_key(uuid, public.member_role) from public, anon, authenticated;
+
 create or replace function public.activate_payment(p_order_id text, p_payment_id text, p_amount_paise int) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -104,6 +111,8 @@ begin
   update public.payments set status = 'paid', razorpay_payment_id = p_payment_id, paid_at = now(), failure_reason = null
    where id = v.id;
   if v.user_id is null then return 'activated'; end if; -- account deleted meanwhile: keep the record only
+  -- Serialise with other activations and grants for this user, so two never start at the same end date.
+  perform pg_advisory_xact_lock(private.membership_lock_key(v.user_id, v.role));
   v_start := greatest(now(), coalesce(private.latest_membership_end(v.user_id, v.role), now()));
   insert into public.memberships (user_id, role, plan_id, starts_at, ends_at, source, payment_id)
   values (v.user_id, v.role, v.plan_id, v_start, v_start + make_interval(days => v.duration_days), 'payment', v.id);

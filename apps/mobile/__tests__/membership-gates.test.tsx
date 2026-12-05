@@ -199,5 +199,6 @@ describe('pending actions list', () => {
       />,
     );
     expect(screen.getByText(en.membership.queueBlocked)).toBeTruthy();
+    expect(screen.getByText(en.common.retry)).toBeTruthy();
   });
 });

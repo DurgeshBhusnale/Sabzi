@@ -30,6 +30,8 @@ const defaultDeps: MembershipSheetDeps = {
 /** While the server confirms: check membership_status every 3 s for up to 30 s (spec §7). */
 const POLL_EVERY_MS = 3_000;
 const POLL_TRIES = 10;
+/** After a closed browser: the webhook usually lands within seconds of the payment. */
+const CANCEL_TRIES = 3;
 
 /** "Become a member": opened from a gate (Place order / Publish) or from Profile → Membership. */
 export function MembershipSheet({
@@ -52,6 +54,8 @@ export function MembershipSheet({
   const q = useMembershipStatus({ enabled: visible });
   const [state, dispatch] = useReducer(payReducer, 'idle');
   const [msg, setMsg] = useState<string | null>(null);
+  /** Status when the last Pay started; null when they haven't tapped Pay since the sheet opened. */
+  const payStart = useRef<{ before: MembershipStatus | undefined } | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -85,6 +89,7 @@ export function MembershipSheet({
 
   const pay = async () => {
     const before = q.data;
+    payStart.current = { before };
     setMsg(null);
     dispatch({ type: 'start' });
     if (!online) return dispatch({ type: 'offline' });
@@ -99,10 +104,15 @@ export function MembershipSheet({
     const result = await deps.pay(order.order_id);
     dispatch({ type: 'result', result });
     if (result.status === 'cancelled') {
-      // The browser can close after Razorpay took the money; the webhook may already have made them a member.
-      if (await landed(before)) {
-        dispatch({ type: 'statusActive' });
-        finish();
+      // The browser can close after Razorpay took the money; the webhook may already have made them a member,
+      // or land in a few seconds. Check a few times so they aren't invited to pay twice.
+      for (let i = 0; i < CANCEL_TRIES; i++) {
+        if (i > 0) await deps.sleep(POLL_EVERY_MS);
+        if (!mounted.current) return;
+        if (await landed(before)) {
+          dispatch({ type: 'statusActive' });
+          return finish();
+        }
       }
       return;
     }
@@ -127,6 +137,16 @@ export function MembershipSheet({
       dispatch({ type: 'confirmFailed' });
     }
   };
+
+  // A later status read (app back in front, pull to refresh, the webhook) that shows the payment also counts.
+  useEffect(() => {
+    if (!visible || (state !== 'cancelled' && state !== 'failed') || !payStart.current || !q.data) return;
+    if (membershipAdvanced(payStart.current.before, q.data)) {
+      payStart.current = null;
+      dispatch({ type: 'statusActive' });
+      finish();
+    }
+  }, [q.data, state, visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const s = q.data;
   const m = en.membership;
