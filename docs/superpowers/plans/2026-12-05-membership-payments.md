@@ -23,7 +23,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-05-membership-payments-design.md`
 
-**Change from the spec (§3, §7), recorded in DECISIONS:** the app uses the hosted `/pay` page in a browser tab instead of the `react-native-razorpay` native SDK.
+**Change from the approved spec (§3, §7), already updated in the spec and to be recorded in DECISIONS:** the app uses the hosted `/pay` page in a browser tab instead of the `react-native-razorpay` native SDK.
 - The native module can't be built or checked in this environment, and React Native 0.88's new architecture makes it a compatibility risk.
 - `expo-web-browser` is already installed, so there's no new dependency.
 - The app and the portal share one checkout, which Playwright can test end to end.
@@ -561,7 +561,6 @@
   - `docs/QUESTIONS.md`: real prices and perks; GST registration and invoices; fresh terms acceptance; the Play payments policy review
   - `docs/HANDOFF.md` owner to-do (Razorpay account and test keys; Supabase function secrets; the webhook URL `https://<ref>.supabase.co/functions/v1/razorpay-webhook` with events `payment.captured`, `payment.failed`, `order.paid`, `refund.processed` and the same secret; `NEXT_PUBLIC_RAZORPAY_KEY_ID` on the web host; KYC for live mode; Subscriptions for autopay later)
   - `docs/PROGRESS.md` row
-  - `docs/superpowers/specs/2026-12-05-membership-payments-design.md` §3 and §7 (the hosted `/pay` page)
 
 - [ ] **Step 1:** Run `pnpm verify`, `npx supabase db reset && npx supabase test db`, and `cd supabase/functions && deno test --allow-env tests/`. Expect everything to PASS. Paste the counts into PROGRESS.
 - [ ] **Step 2:** Run the `security-check` skill with 2.6 Payments in scope. Fix any NO-GO findings and keep the result block.
