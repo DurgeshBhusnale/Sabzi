@@ -36,7 +36,7 @@ begin
   return v;
 end $$;
 
-select plan(32);
+select plan(34);
 \set priya '''20000000-0000-4000-8000-000000000001'''
 \set arjun '''20000000-0000-4000-8000-000000000002'''
 \set ramesh '''10000000-0000-4000-8000-000000000001'''
@@ -130,11 +130,14 @@ select ok((select cancelled_at is not null from memberships where payment_id = (
 select tests.as_service();
 select is(record_payment_event('evt_1', 'payment.captured', '{}'), true, 'first delivery is new');
 select is(record_payment_event('evt_1', 'payment.captured', '{}'), false, 'a repeat is a duplicate');
+select forget_payment_event('evt_1');
+select is(record_payment_event('evt_1', 'payment.captured', '{}'), true, 'a forgotten event (processing failed) can be processed again');
 
 -- ---------------------------------------------------------------- permissions and my_payments
 select tests.login(:priya);
 select throws_ok($$ select activate_payment('order_TEST0000000003', 'pay_x', 9900) $$, '42501', null, 'users cannot activate');
 select throws_ok($$ select record_payment_event('evt_2', 'x', '{}') $$, '42501', null, 'users cannot record events');
+select throws_ok($$ select forget_payment_event('evt_1') $$, '42501', null, 'users cannot forget events');
 select throws_ok($$ select * from payment_events $$, '42501', null, 'users cannot read events');
 select is(jsonb_array_length(my_payments()), 1, 'my_payments lists my paid and refunded payments only');
 

@@ -141,6 +141,12 @@ exception when unique_violation then
   return false;
 end $$;
 
+/** The webhook calls this when processing an event failed, so Razorpay's retry of the same event is processed. */
+create or replace function public.forget_payment_event(p_event_id text) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.payment_events where event_id = p_event_id
+$$;
+
 -- ================================================================ user: history and receipts
 create or replace function public.my_payments() returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -171,8 +177,8 @@ revoke execute on function public.begin_membership_payment(), public.my_payments
 grant execute on function public.begin_membership_payment(), public.my_payments() to authenticated;
 revoke execute on function public.attach_razorpay_order(uuid, text), public.activate_payment(text, text, int),
   public.mark_payment_failed(text, text), public.mark_payment_refunded(text, int),
-  public.record_payment_event(text, text, jsonb), private.expire_payments()
+  public.record_payment_event(text, text, jsonb), public.forget_payment_event(text), private.expire_payments()
   from public, anon, authenticated;
 grant execute on function public.attach_razorpay_order(uuid, text), public.activate_payment(text, text, int),
   public.mark_payment_failed(text, text), public.mark_payment_refunded(text, int),
-  public.record_payment_event(text, text, jsonb) to service_role;
+  public.record_payment_event(text, text, jsonb), public.forget_payment_event(text) to service_role;
