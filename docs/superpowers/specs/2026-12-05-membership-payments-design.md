@@ -48,9 +48,11 @@ The owner wants it built now and **switched off** until they decide to launch. A
 
 The owner preferred autopay but agreed to start with A, on the condition that B can be added later without rework (§10). C stays as an emergency fallback: if Google Play objects, admin turns off `payments_enabled`, and vendors pay on the `/vendor` portal or through a payment link the admin sends.
 
-**Checkout method, my call:**
-- **App:** the native Razorpay Android SDK (`react-native-razorpay`). It opens UPI apps directly and is Razorpay's recommended route. The project already uses a development client, so this needs one new development build. If the SDK causes build trouble, the fallback is a Razorpay Payment Link opened with `expo-web-browser`, which needs no native code.
-- **Vendor web portal:** Razorpay Checkout.js.
+**Checkout method, my call (changed while planning, 2026-12-05):**
+- **App:** our own hosted page `/pay` (Razorpay Checkout.js), opened in a browser tab with `expo-web-browser`, which is already a dependency. It returns to the app through `pheri://membership/return`.
+- **Why not the native `react-native-razorpay` SDK:** it can't be built or checked in the cloud environment, React Native 0.88's new architecture makes it a compatibility risk, and the browser tab still opens UPI apps on Android.
+- **Vendor web portal:** the same Checkout.js helper.
+- **Later:** the native SDK can be swapped in behind the same create-order and confirm functions.
 
 ## 4. Rules
 
@@ -149,7 +151,7 @@ App / portal           Edge functions (secret key here)        Razorpay
   - The offline queue treats `membership_required` as a **permanent error**, and the queued item shows "Membership needed".
 - **Profile → Membership:** status, valid until (IST), Renew / Extend, payment history, and a receipt per payment (date, amount, Razorpay payment id, period covered).
 - **Rules that carry over:** all strings in `en.ts`; tokens only; vendor primary buttons at least 56 dp tall. There's no design file for these screens, so they follow the existing sheet and Profile patterns.
-- **Dependency:** `react-native-razorpay`, which needs a new development build.
+- **Dependency:** none new. Checkout runs on `/pay` in a browser tab, and no new development build is needed.
 
 ## 8. Vendor web portal (`/vendor`)
 
@@ -214,7 +216,7 @@ App / portal           Edge functions (secret key here)        Razorpay
   - edge functions deployed to the owner's Supabase project
   - the webhook registered in the Razorpay test dashboard
   - Playwright pays on `/vendor` with Razorpay's test UPI (`success@razorpay`) and a failing one, and checks the webhook turned the membership on
-  - the owner checks the app checkout on a phone with the new development build
+  - the owner checks the app checkout on a phone (any build; no new native build is needed)
   - this cloud session needs network access to `api.razorpay.com` and `checkout.razorpay.com`
 - **Security gate:** run `security-check` with 2.6 Payments now applicable. The result goes in the PR.
 
@@ -241,7 +243,6 @@ App / portal           Edge functions (secret key here)        Razorpay
   - the webhook URL and secret in the Razorpay dashboard
   - KYC for live mode
   - turning on Subscriptions for autopay
-  - the new development build
 - `PRD.md` and `DESIGN_BRIEF.md` are not edited, as the project rules require.
 
 ## 15. Left to the builder
