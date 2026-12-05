@@ -217,13 +217,33 @@ revoke execute on function public.accept_terms(int) from public, anon;
 grant execute on function public.accept_terms(int) to authenticated;
 
 -- ---------------------------------------------------------------- 10. "already have an account"
--- Any live account with this email (email code or Google). Same exposure as email_login_available and as
--- Supabase's own sign-in, which tells an existing address from a new one.
+-- Any live account with this email (email code or Google). This tells an existing address from a new one (owner
+-- asked for it; Supabase's own OTP sign-in already does), so it is capped per caller IP against bulk harvesting:
+-- 20 checks per IP per hour, then 'too_many_requests'.
+create table if not exists private.email_check_throttle (
+  ip text primary key,
+  window_start timestamptz not null,
+  n int not null
+);
+revoke all on private.email_check_throttle from public, anon, authenticated;
+
 create or replace function public.email_account_exists(p_email text) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from auth.users u join public.profiles p on p.user_id = u.id
-                  where lower(u.email) = lower(trim(p_email)) and p.deleted_at is null)
-$$;
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_ip text := private.request_ip();
+  v_n int;
+begin
+  if p_email is null or char_length(p_email) > 254 then raise exception 'invalid_email'; end if;
+  insert into private.email_check_throttle as t (ip, window_start, n) values (v_ip, now(), 1)
+  on conflict (ip) do update
+     set n = case when t.window_start < now() - interval '1 hour' then 1 else t.n + 1 end,
+         window_start = case when t.window_start < now() - interval '1 hour' then now() else t.window_start end
+  returning n into v_n;
+  if v_n > 20 then raise exception 'too_many_requests'; end if;
+  delete from private.email_check_throttle where window_start < now() - interval '1 day';
+  return exists (select 1 from auth.users u join public.profiles p on p.user_id = u.id
+                  where lower(u.email) = lower(trim(p_email)) and p.deleted_at is null);
+end $$;
 revoke execute on function public.email_account_exists(text) from public;
 grant execute on function public.email_account_exists(text) to anon, authenticated;
 

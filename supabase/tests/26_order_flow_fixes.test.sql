@@ -25,7 +25,7 @@ grant usage on schema tests to anon, authenticated;
 grant execute on all functions in schema tests to anon, authenticated;
 grant all on tests.ids to authenticated;
 
-select plan(23);
+select plan(26);
 \set priya '''20000000-0000-4000-8000-000000000001'''
 \set ramesh '''10000000-0000-4000-8000-000000000001'''
 \set gp '''40000000-0000-4000-8000-000000000001'''
@@ -121,6 +121,9 @@ update auth.users set email = 'priya@example.com' where id = :priya;
 select tests.as_anon();
 select is(email_account_exists(' Priya@Example.com '), true, 'an existing email is found (case and spaces ignored)');
 select is(email_account_exists('nobody@example.com'), false, 'a new email is not');
+select throws_ok($$ select email_account_exists(repeat('a', 250) || '@x.com') $$, 'P0001', 'invalid_email', 'over-long email refused');
+select lives_ok($$ select email_account_exists('n' || g || '@example.com') from generate_series(1, 18) g $$, 'up to 20 checks an hour');
+select throws_ok($$ select email_account_exists('one-more@example.com') $$, 'P0001', 'too_many_requests', 'then the caller is throttled (enumeration)');
 
 select * from finish();
 rollback;
