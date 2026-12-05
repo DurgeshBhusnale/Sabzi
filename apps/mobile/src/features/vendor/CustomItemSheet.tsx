@@ -42,9 +42,10 @@ type PhotoState =
   | { kind: 'kept'; path: string }
   | { kind: 'uploading'; uri: string }
   | { kind: 'done'; uri: string; path: string }
-  | { kind: 'failed'; uri: string }
-  | { kind: 'denied' }
-  | { kind: 'tooBig' };
+  | { kind: 'failed'; uri: string };
+
+/** Why the last camera / gallery attempt gave no photo. Shown under the photo; the current photo is kept. */
+type PhotoProblem = 'denied' | 'tooBig' | 'openFailed';
 
 /** Fields in screen order, so a failed save scrolls to the first one with an error. */
 const FIELD_ORDER: (keyof CustomItemErrors)[] = ['name', 'category_id', 'price', 'description'];
@@ -93,6 +94,7 @@ export function CustomItemSheet({
   );
   const [errors, setErrors] = useState<CustomItemErrors>({});
   const [photo, setPhoto] = useState<PhotoState>(initial?.image_path ? { kind: 'kept', path: initial.image_path } : { kind: 'none' });
+  const [photoProblem, setPhotoProblem] = useState<PhotoProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -117,10 +119,18 @@ export function CustomItemSheet({
       setPhoto({ kind: 'failed', uri });
     }
   };
+  // A refused, too big or unreadable photo leaves the current one as it is (it must not be saved away).
   const applyPhoto = async (get: () => Promise<CaptureResult>) => {
-    const r = await get();
-    if (r.kind === 'denied') setPhoto({ kind: 'denied' });
-    else if (r.kind === 'too_big') setPhoto({ kind: 'tooBig' });
+    setPhotoProblem(null);
+    let r: CaptureResult;
+    try {
+      r = await get();
+    } catch {
+      setPhotoProblem('openFailed');
+      return;
+    }
+    if (r.kind === 'denied') setPhotoProblem('denied');
+    else if (r.kind === 'too_big') setPhotoProblem('tooBig');
     else if (r.kind === 'ok') await upload(r.uri);
   };
 
@@ -204,8 +214,9 @@ export function CustomItemSheet({
           {preview ? <Image source={{ uri: preview }} style={{ width: t.heights.vendorXL * 2, height: t.heights.vendorXL * 2, borderRadius: t.radius.tile, backgroundColor: t.colors.surface2 }} testID="custom-photo-preview" /> : null}
           {photo.kind === 'uploading' ? <Text variant="caption" color="textSecondary">{s.photoUploading}</Text> : null}
           {photo.kind === 'failed' ? <Text variant="caption" color="error" testID="custom-photo-failed">{s.photoFailed}</Text> : null}
-          {photo.kind === 'denied' ? <Text variant="caption" color="error" testID="custom-photo-denied">{s.cameraDenied}</Text> : null}
-          {photo.kind === 'tooBig' ? <Text variant="caption" color="error" testID="custom-photo-too-big">{s.photoTooBig}</Text> : null}
+          {photoProblem === 'denied' ? <Text variant="caption" color="error" testID="custom-photo-denied">{s.cameraDenied}</Text> : null}
+          {photoProblem === 'tooBig' ? <Text variant="caption" color="error" testID="custom-photo-too-big">{s.photoTooBig}</Text> : null}
+          {photoProblem === 'openFailed' ? <Text variant="caption" color="error" testID="custom-photo-open-failed">{s.photoOpenFailed}</Text> : null}
           {photo.kind === 'failed' ? (
             <Button variant="secondary" label={en.common.retry} onPress={() => upload(photo.uri)} testID="custom-photo" />
           ) : (

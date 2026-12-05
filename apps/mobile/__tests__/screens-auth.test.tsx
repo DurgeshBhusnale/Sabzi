@@ -82,6 +82,13 @@ describe('S-03 phone', () => {
     await waitFor(() => expect(screen.getByTestId('otp-blocked')).toBeTruthy());
     expect(screen.getByText(/Too many tries. Try again in 5\d min/)).toBeTruthy();
   });
+  it('unticking the terms box takes the consent back on this device', async () => {
+    await renderUi(<PhoneScreen />);
+    await fireEvent.press(screen.getByTestId('consent'));
+    await waitFor(async () => expect(await AsyncStorage.getItem('sabzi.termsAccepted.v1')).toBe('1'));
+    await fireEvent.press(screen.getByTestId('consent'));
+    await waitFor(async () => expect(await AsyncStorage.getItem('sabzi.termsAccepted.v1')).toBeNull());
+  });
   it('flags an invalid number', async () => {
     await renderUi(<PhoneScreen />);
     await fireEvent.changeText(screen.getByTestId('phone-input'), '1234567890');

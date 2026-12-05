@@ -25,7 +25,7 @@ grant usage on schema tests to anon, authenticated;
 grant execute on all functions in schema tests to anon, authenticated;
 grant all on tests.ids to authenticated;
 
-select plan(26);
+select plan(33);
 \set priya '''20000000-0000-4000-8000-000000000001'''
 \set ramesh '''10000000-0000-4000-8000-000000000001'''
 \set gp '''40000000-0000-4000-8000-000000000001'''
@@ -70,6 +70,16 @@ select ok((select status = 'confirmed' and delivered_at is null and final_amount
              from orders where id = (select v from tests.ids where k = 'o2')), 'back to confirmed, can be marked for 24 h');
 select is(mark_order_delivery(array[(select v from tests.ids where k = 'o2')], 'not_delivered', 'buyer_not_there'), 1, 'marked not delivered');
 select is(mark_order_delivery(array[(select v from tests.ids where k = 'o2')], 'reset'), 1, '"not delivered" can be undone too');
+select ok((select mark_until < now() + interval '24 hours' + interval '1 minute' from orders where id = (select v from tests.ids where k = 'o2')),
+  'a second undo does not extend the window');
+
+-- Mark / undo can't keep an order open: once the window from the first undo is over, no more undos.
+select is(mark_order_delivery(array[(select v from tests.ids where k = 'o2')], 'delivered'), 1, 'marked again');
+select tests.logout();
+update orders set mark_until = now() - interval '1 minute' where id = (select v from tests.ids where k = 'o2');
+select tests.login(:ramesh);
+select throws_ok(format($$ select mark_order_delivery(array[%L]::uuid[], 'reset') $$, (select v from tests.ids where k = 'o2')),
+  'P0001', 'delivery_window_closed', 'no undo after the undo window has closed');
 
 select tests.logout();
 update orders set status = 'delivered', delivered_at = now() - interval '25 hours', mark_until = null where id = (select v from tests.ids where k = 'o2');
@@ -102,10 +112,18 @@ with x as (
           'pickup', 'placed', 80)
   returning id)
 insert into tests.ids select 'o4', id from x;
+with x as (
+  insert into orders (number, buyer_id, vendor_id, society_id, slot_date, slot_start, slot_end, cutoff_at, fulfilment, status, total, buyer_note)
+  values ('FIXAA5', :priya, :ramesh, :gp, ist_today() + 1, now() + interval '1 day', now() + interval '1 day 2 hours', now() + interval '20 hours',
+          'pickup', 'placed', 80, E' 
+	')
+  returning id)
+insert into tests.ids select 'o5', id from x;
 select tests.login(:ramesh);
 select throws_ok(format($$ select answer_order(%L, 'accept') $$, (select v from tests.ids where k = 'o3')), 'P0001', 'reply_required', 'accept needs a reply to the buyer''s note');
 select is(answer_order((select v from tests.ids where k = 'o3'), 'accept', 'Yes, fresh this morning')->>'status', 'confirmed', 'accepted with a reply');
 select is(answer_order((select v from tests.ids where k = 'o4'), 'accept')->>'status', 'confirmed', 'no buyer note: the reply stays optional');
+select is(answer_order((select v from tests.ids where k = 'o5'), 'accept')->>'status', 'confirmed', 'a note of only line breaks counts as none (as in the app)');
 
 -- ---------------------------------------------------------------- terms
 select tests.login(:priya);
@@ -117,13 +135,24 @@ select throws_ok($$ select accept_terms(1) $$, '42501', null, 'not callable sign
 
 -- ---------------------------------------------------------------- email account check
 select tests.logout();
-update auth.users set email = 'priya@example.com' where id = :priya;
+update auth.users set email = 'priya@example.com', email_confirmed_at = now() where id = :priya;
+update auth.users set email = 'ramesh@example.com', email_confirmed_at = null where id = :ramesh;
 select tests.as_anon();
 select is(email_account_exists(' Priya@Example.com '), true, 'an existing email is found (case and spaces ignored)');
 select is(email_account_exists('nobody@example.com'), false, 'a new email is not');
+select is(email_account_exists('ramesh@example.com'), false, 'an email never verified does not count (unfinished sign-up)');
 select throws_ok($$ select email_account_exists(repeat('a', 250) || '@x.com') $$, 'P0001', 'invalid_email', 'over-long email refused');
-select lives_ok($$ select email_account_exists('n' || g || '@example.com') from generate_series(1, 18) g $$, 'up to 20 checks an hour');
+select lives_ok($$ select email_account_exists('n' || g || '@example.com') from generate_series(1, 17) g $$, 'up to 20 checks an hour');
 select throws_ok($$ select email_account_exists('one-more@example.com') $$, 'P0001', 'too_many_requests', 'then the caller is throttled (enumeration)');
+
+-- Behind Cloudflare the IP is cf-connecting-ip; a made-up X-Forwarded-For on each call doesn't reset the count.
+select lives_ok($$ do $d$ begin
+  for g in 1..20 loop
+    perform set_config('request.headers', json_build_object('cf-connecting-ip', '5.5.5.5', 'x-forwarded-for', '10.0.0.' || g)::text, true);
+    perform email_account_exists('x' || g || '@example.com');
+  end loop; end $d$ $$, '20 checks from one Cloudflare IP');
+select throws_ok($$ select set_config('request.headers', '{"cf-connecting-ip":"5.5.5.5","x-forwarded-for":"10.9.9.9"}', true), email_account_exists('y@example.com') $$,
+  'P0001', 'too_many_requests', 'a spoofed X-Forwarded-For does not get round the cap');
 
 select * from finish();
 rollback;

@@ -115,6 +115,9 @@ describe('New orders', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Accept orders' }));
     await waitFor(() => expect(d.answer).toHaveBeenCalledTimes(1));
     expect(d.answer).toHaveBeenCalledWith('b1', 'accept', undefined, undefined);
+    // After the accept, the left-out order is still selected and still named.
+    expect(await screen.findByText(/accepted\. 1 order has a note from the buyer/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Accept 1' })).toBeTruthy();
   });
   it('keyboard: J moves, X selects, A opens accept for the selection', async () => {
     view([order({ id: 'k1' }), order({ id: 'k2' })], deps());

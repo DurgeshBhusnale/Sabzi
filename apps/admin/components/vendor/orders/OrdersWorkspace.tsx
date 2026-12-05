@@ -20,8 +20,11 @@ export type OrdersDeps = {
   refresh: () => Promise<void>;
 };
 
+const skippedNotice = (n: number) =>
+  `${n === 1 ? '1 order has' : `${n} orders have`} a note from the buyer. Accept ${n === 1 ? 'it' : 'them'} one by one with a reply.`;
+
 type Dialog =
-  | { kind: 'answer'; action: 'accept' | 'reject'; ids: string[] }
+  | { kind: 'answer'; action: 'accept' | 'reject'; ids: string[]; skipped?: string[] }
   | { kind: 'reprice'; order: VendorOrder }
   | { kind: 'miss'; ids: string[] }
   | { kind: 'final'; order: VendorOrder }
@@ -52,15 +55,16 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
     if (undoTimer.current) clearTimeout(undoTimer.current);
   }, []);
 
-  const done = async (text: string, failed: number) => {
-    setSelected(new Set());
-    setMessage({ text, tone: failed ? 'amber' : 'green' });
+  /** `keep`: orders still waiting (left out of a bulk accept), kept selected and named in the message. */
+  const done = async (text: string, failed: number, keep: string[] = []) => {
+    setSelected(new Set(keep));
+    setMessage({ text: keep.length ? `${text} ${skippedNotice(keep.length)}` : text, tone: failed || keep.length ? 'amber' : 'green' });
     await deps.refresh();
   };
-  const answerMany = async (action: 'accept' | 'reject', ids: string[], note: string) => {
+  const answerMany = async (action: 'accept' | 'reject', ids: string[], note: string, skipped: string[] = []) => {
     const r = await runBulk(ids, (id) => deps.answer(id, action, note || undefined, undefined));
     setDialog(null);
-    await done(bulkMessage(action === 'accept' ? 'accepted' : 'rejected', r), r.failed.length);
+    await done(bulkMessage(action === 'accept' ? 'accepted' : 'rejected', r), r.failed.length, skipped);
   };
   const mark = async (ids: string[], outcome: 'delivered' | 'not_delivered', opts: { reason?: string; finalAmount?: number } = {}) => {
     setDialog(null);
@@ -95,9 +99,9 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
     if (ids.length === 1) return setDialog({ kind: 'answer', action: 'accept', ids });
     const byId = new Map(orders.map((o) => [o.id, o]));
     const plain = ids.filter((id) => !replyRequired(byId.get(id) ?? { buyer_note: null }));
-    const skipped = ids.length - plain.length;
-    if (skipped) setMessage({ text: `${skipped === 1 ? '1 order has' : `${skipped} orders have`} a note from the buyer. Accept ${skipped === 1 ? 'it' : 'them'} one by one with a reply.`, tone: 'amber' });
-    if (plain.length) setDialog({ kind: 'answer', action: 'accept', ids: plain });
+    const skipped = ids.filter((id) => !plain.includes(id));
+    if (skipped.length) setMessage({ text: skippedNotice(skipped.length), tone: 'amber' });
+    if (plain.length) setDialog({ kind: 'answer', action: 'accept', ids: plain, skipped });
   };
   const undoPast = async (o: VendorOrder) => {
     try {
@@ -245,7 +249,7 @@ export function OrdersWorkspace({ orders, past, pastLoading, paused, now = new D
         </div>
       ) : null}
 
-      {dialog?.kind === 'answer' ? <AnswerDialog action={dialog.action} count={dialog.ids.length} order={dialog.ids.length === 1 ? orders.find((o) => o.id === dialog.ids[0]) : undefined} onCancel={() => setDialog(null)} onConfirm={(note) => answerMany(dialog.action, dialog.ids, note)} /> : null}
+      {dialog?.kind === 'answer' ? <AnswerDialog action={dialog.action} count={dialog.ids.length} order={dialog.ids.length === 1 ? orders.find((o) => o.id === dialog.ids[0]) : undefined} onCancel={() => setDialog(null)} onConfirm={(note) => answerMany(dialog.action, dialog.ids, note, dialog.skipped)} /> : null}
       {dialog?.kind === 'reprice' ? (
         <RepriceDialog order={dialog.order} onCancel={() => setDialog(null)} onConfirm={async (prices, note) => {
           try {

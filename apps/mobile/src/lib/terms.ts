@@ -22,6 +22,10 @@ export async function rememberTermsAccepted(): Promise<void> {
   await AsyncStorage.setItem(KEY, '1').catch(() => undefined);
 }
 
+export async function forgetTermsAccepted(): Promise<void> {
+  await AsyncStorage.removeItem(KEY).catch(() => undefined);
+}
+
 /** Records the acceptance on the signed-in user's profile. Best effort: a failure is retried on the next start. */
 export async function recordTermsOnProfile(): Promise<void> {
   try {
@@ -42,9 +46,10 @@ export function useTermsConsent() {
       live = false;
     };
   }, []);
+  // Ticking remembers it on the device; unticking takes it back, so nothing is recorded on the profile later.
   const setConsent = useCallback((v: boolean) => {
     setChecked(v);
-    if (v) void rememberTermsAccepted();
+    void (v ? rememberTermsAccepted() : forgetTermsAccepted());
   }, []);
   return { loading: stored === null, alreadyAccepted: stored === true, consent: stored === true || checked, setConsent };
 }

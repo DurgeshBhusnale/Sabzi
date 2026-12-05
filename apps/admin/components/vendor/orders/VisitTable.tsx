@@ -83,7 +83,7 @@ export function VisitTable({ visit, mode, now, selected, focusedId, onToggle, on
                       ) : null}
                       {mode === 'confirmed' && o.status === 'confirmed' ? (
                         <>
-                          <Button disabled={!canMark} title={canMark ? undefined : 'You can mark from 1 hour before the visit'} onClick={() => actions.delivered(o)}>Delivered</Button>
+                          <Button disabled={!canMark} title={canMark ? undefined : 'You can mark from 30 minutes before the visit'} onClick={() => actions.delivered(o)}>Delivered</Button>
                           <Button variant="secondary" disabled={!canMark} onClick={() => actions.notDelivered(o)}>Not delivered</Button>
                           {o.lines.some((l) => l.unit === 'kg') ? <Button variant="tertiary" disabled={!canMark} onClick={() => actions.finalAmount(o)}>Weighed amount</Button> : null}
                         </>

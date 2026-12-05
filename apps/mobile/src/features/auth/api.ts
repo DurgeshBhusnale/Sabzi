@@ -98,12 +98,14 @@ export async function emailAccountExists(email: string, c: Client = getSupabase(
   return error ? null : data === true;
 }
 
-export async function sendEmailOtp(email: string, c: Client = getSupabase(), opts: { allowSignUp?: boolean; mode?: EmailMode } = {}): Promise<OtpResult> {
+/** `resend`: a code was already sent to this email on this screen, so skip the account check (the first send of a
+ * sign-up has already created the account). */
+export async function sendEmailOtp(email: string, c: Client = getSupabase(), opts: { allowSignUp?: boolean; mode?: EmailMode; resend?: boolean } = {}): Promise<OtpResult> {
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return { ok: false, code: 'invalid_email' };
   // Create account: an email that already has an account is sent to Sign in instead (and the other way round).
   // If the check fails (offline) we carry on as before: Supabase signs in an existing email either way.
-  if (opts.mode) {
+  if (opts.mode && !opts.resend) {
     const exists = await emailAccountExists(parsed.data, c);
     if (opts.mode === 'signup' && exists === true) return { ok: false, code: 'email_account_exists' };
     if (opts.mode === 'signin' && exists === false) return { ok: false, code: 'email_no_account' };

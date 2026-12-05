@@ -115,6 +115,14 @@ describe('email sign-in / sign-up', () => {
     expect(rpc).toHaveBeenCalledWith('email_account_exists', { p_email: 'riya@example.com' });
     expect(signInWithOtp).not.toHaveBeenCalled();
   });
+  it('Create account, Resend code: no account check (the first send already made the account)', async () => {
+    const signInWithOtp = jest.fn(async () => ({ error: null }));
+    const rpc = jest.fn(async () => ({ data: true, error: null }));
+    const c = { rpc, auth: { signInWithOtp } } as unknown as Client;
+    expect(await sendEmailOtp('riya@example.com', c, { mode: 'signup', resend: true })).toEqual({ ok: true });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(signInWithOtp).toHaveBeenCalledWith({ email: 'riya@example.com', options: { shouldCreateUser: true } });
+  });
   it('Sign in: an email without an account is not sent a code, and sign-in never creates one', async () => {
     const signInWithOtp = jest.fn(async () => ({ error: null }));
     const none = { rpc: jest.fn(async () => ({ data: false, error: null })), auth: { signInWithOtp } } as unknown as Client;
@@ -130,7 +138,7 @@ describe('email sign-in / sign-up', () => {
     expect(screen.getByText('Create your account')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('email-input'), 'riya@example.com');
     await fireEvent.press(screen.getByTestId('send-email-code'));
-    expect(send).toHaveBeenCalledWith('riya@example.com', undefined, { mode: 'signup' });
+    expect(send).toHaveBeenCalledWith('riya@example.com', undefined, { mode: 'signup', resend: false });
     await waitFor(() => expect(screen.getByText('An account with this email already exists.')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('email-switch-mode'));
     expect(router.replace).toHaveBeenLastCalledWith({ pathname: '/(auth)/email', params: { mode: 'signin', email: 'riya@example.com' } });

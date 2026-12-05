@@ -56,7 +56,7 @@ export default function EmailLogin({
     setBusy(true);
     setError(null);
     setSwitchTo(null);
-    const r = await send(email, undefined, mode ? { mode } : undefined);
+    const r = await send(email, undefined, mode ? { mode, resend: sent } : undefined);
     setBusy(false);
     if (r.ok) {
       setSent(true);

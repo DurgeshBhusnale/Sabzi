@@ -5,7 +5,8 @@
 --  3. Terms acceptance is recorded on the profile (DPDP proof); the app remembers it on the device.
 --  4. A buyer note asks for a reply: accept and change price then need a vendor note too (reject always did).
 --  5. A marked order (delivered / not delivered) can be undone for 24 hours. The undone order goes back to
---     Confirmed and can be marked again for 24 hours from the undo (or until the usual deadline, if later).
+--     Confirmed and can be marked again for 24 hours from the first undo (or until the usual deadline, if later).
+--     Later marks and undos stay inside that same window, so mark / undo can't keep an order open for ever.
 -- 10. email_account_exists: "this email already has an account" on the Create account screen.
 
 -- ---------------------------------------------------------------- 5. undo window
@@ -34,13 +35,15 @@ begin
   if p_order_ids is null or cardinality(p_order_ids) = 0 or cardinality(p_order_ids) > 200 then raise exception 'order_not_found'; end if;
 
   if p_outcome = 'reset' then
-    -- Undo a mark within 24 hours of making it.
+    -- Undo a mark within 24 hours of making it. The first undo opens a 24-hour window (mark_until); a later undo
+    -- must fall inside that window and does not extend it.
     update public.orders o
        set status = 'confirmed', delivered_at = null, closed_at = null, missed_reason = null, final_amount = null,
-           mark_until = now() + interval '24 hours', last_actor = 'vendor'
+           mark_until = coalesce(o.mark_until, now() + interval '24 hours'), last_actor = 'vendor'
      where o.id = any(p_order_ids) and o.vendor_id = v_uid
        and o.status in ('delivered', 'not_delivered')
-       and o.delivered_at > now() - interval '24 hours';
+       and o.delivered_at > now() - interval '24 hours'
+       and (o.mark_until is null or now() < o.mark_until);
   else
     -- Mark a confirmed order (from 30 min before the visit), or change the final amount of a delivered one
     -- within 24 hours (keeps the time it was delivered).
@@ -50,7 +53,6 @@ begin
            closed_at = case when o.status = 'delivered' and p_outcome = 'delivered' then o.closed_at else now() end,
            missed_reason = case when p_outcome = 'not_delivered' then p_reason else null end,
            final_amount = case when p_outcome = 'delivered' then p_final_amount else null end,
-           mark_until = null,
            last_actor = 'vendor'
      where o.id = any(p_order_ids) and o.vendor_id = v_uid
        and ((o.status = 'confirmed'
@@ -96,7 +98,9 @@ begin
   end if;
 
   if o.status <> 'placed' then raise exception 'order_closed'; end if;
-  if v_note is null and nullif(trim(coalesce(o.buyer_note, '')), '') is not null then raise exception 'reply_required'; end if;
+  -- Same test as the app's replyRequired (JS trim): a note of only spaces, tabs or line breaks counts as none.
+  if v_note is null and coalesce(btrim(o.buyer_note, E' 	
+'), '') <> '' then raise exception 'reply_required'; end if;
 
   if p_action = 'accept' then
     update public.orders set status = 'confirmed', vendor_note = v_note, last_actor = 'vendor', answered_at = now(), confirmed_at = now()
@@ -147,7 +151,8 @@ begin
         'created_at', o.created_at, 'answered_at', o.answered_at, 'delivered_at', o.delivered_at, 'missed_reason', o.missed_reason,
         'last_actor', o.last_actor, 'lines', public.order_lines_json(o.id),
         'mark_until', public.order_mark_deadline(o.slot_start, o.mark_until),
-        'undo_until', case when o.status in ('delivered', 'not_delivered') then o.delivered_at + interval '24 hours' end)
+        'undo_until', case when o.status in ('delivered', 'not_delivered')
+                           then least(o.delivered_at + interval '24 hours', coalesce(o.mark_until, 'infinity'::timestamptz)) end)
       order by o.slot_start, o.created_at)
       from public.orders o
       join public.profiles p on p.user_id = o.buyer_id
@@ -218,8 +223,23 @@ grant execute on function public.accept_terms(int) to authenticated;
 
 -- ---------------------------------------------------------------- 10. "already have an account"
 -- Any live account with this email (email code or Google). This tells an existing address from a new one (owner
--- asked for it; Supabase's own OTP sign-in already does), so it is capped per caller IP against bulk harvesting:
--- 20 checks per IP per hour, then 'too_many_requests'.
+-- asked for it; Supabase's own OTP sign-in already does), so it is capped against bulk harvesting: 20 checks per
+-- caller IP per hour, and 2000 per hour in all (a backstop if an IP can't be trusted), then 'too_many_requests'.
+-- The app treats a failed check as "unknown" and carries on, so the caps never block sign-in. Only verified
+-- emails count, so an unfinished sign-up doesn't lock the address.
+--
+-- The caller IP: cf-connecting-ip is set by Cloudflare in front of Supabase and can't be supplied by the client.
+-- X-Forwarded-For can (its first hop is whatever the client sent), so it is only the fallback (local dev).
+create or replace function private.request_ip() returns text
+language sql stable set search_path = '' as $$
+  with h as (select coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json as j)
+  select coalesce(nullif(trim(h.j->>'cf-connecting-ip'), ''),
+                  nullif(trim(split_part(h.j->>'x-forwarded-for', ',', 1)), ''),
+                  'unknown')
+    from h
+$$;
+revoke execute on function private.request_ip() from public, anon, authenticated;
+
 create table if not exists private.email_check_throttle (
   ip text primary key,
   window_start timestamptz not null,
@@ -240,9 +260,16 @@ begin
          window_start = case when t.window_start < now() - interval '1 hour' then now() else t.window_start end
   returning n into v_n;
   if v_n > 20 then raise exception 'too_many_requests'; end if;
+  insert into private.email_check_throttle as t (ip, window_start, n) values ('*all*', now(), 1)
+  on conflict (ip) do update
+     set n = case when t.window_start < now() - interval '1 hour' then 1 else t.n + 1 end,
+         window_start = case when t.window_start < now() - interval '1 hour' then now() else t.window_start end
+  returning n into v_n;
+  if v_n > 2000 then raise exception 'too_many_requests'; end if;
   delete from private.email_check_throttle where window_start < now() - interval '1 day';
   return exists (select 1 from auth.users u join public.profiles p on p.user_id = u.id
-                  where lower(u.email) = lower(trim(p_email)) and p.deleted_at is null);
+                  where lower(u.email) = lower(trim(p_email)) and u.email_confirmed_at is not null
+                    and p.deleted_at is null);
 end $$;
 revoke execute on function public.email_account_exists(text) from public;
 grant execute on function public.email_account_exists(text) to anon, authenticated;

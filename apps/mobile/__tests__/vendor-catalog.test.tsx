@@ -110,6 +110,24 @@ describe('custom item: category, photo, description, unit incl. pack/box (spec Â
     expect(screen.getByTestId('custom-photo-preview')).toBeTruthy();
   });
 
+  it('a too big or unreadable gallery photo keeps the photo already there', async () => {
+    const pickPhoto = jest.fn().mockResolvedValueOnce({ kind: 'too_big' }).mockRejectedValueOnce(new Error('cloud-only photo'));
+    const d = deps({ pickPhoto });
+    await renderUi(<CustomItemSheet visible initialName="Kokum" categories={categories} onClose={jest.fn()} onSaved={jest.fn()} deps={d} />, { mode: 'vendor' });
+    await fireEvent.press(screen.getByTestId('custom-photo'));
+    await waitFor(() => expect(d.upload).toHaveBeenCalledWith('file:///kokum.jpg'));
+    await fireEvent.press(screen.getByTestId('custom-photo-gallery'));
+    expect(await screen.findByTestId('custom-photo-too-big')).toBeTruthy();
+    expect(screen.getByTestId('custom-photo-preview')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('custom-photo-gallery'));
+    expect(await screen.findByTestId('custom-photo-open-failed')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('custom-cat-vegetables'));
+    await fireEvent.press(screen.getByTestId('price-value'));
+    await fireEvent.changeText(screen.getByTestId('price-typing'), '30');
+    await fireEvent.press(screen.getByTestId('custom-item-save'));
+    expect(d.save).toHaveBeenCalledWith(expect.objectContaining({ image_path: 'vendor-id/custom-1.jpg' }));
+  });
+
   it('category + pack unit + description + photo', async () => {
     const d = deps();
     const onSaved = jest.fn();
