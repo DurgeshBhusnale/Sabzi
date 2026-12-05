@@ -343,6 +343,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"membership_reminders": {
+                  Row: {
+                    "kind": string,"membership_id": string,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": string,"membership_id": string,"sent_at"?: string
+                  }
+                  Update: {
+                    "kind"?: string,"membership_id"?: string,"sent_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "membership_reminders_membership_id_fkey"
+      columns: ["membership_id"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"memberships": {
                   Row: {
                     "cancel_reason": string | null,"cancelled_at": string | null,"created_at": string,"ends_at": string,"granted_by": string | null,"id": string,"note": string | null,"payment_id": string | null,"plan_id": string | null,"role": Database["public"]['Enums']["member_role"],"source": Database["public"]['Enums']["membership_source"],"starts_at": string,"user_id": string
@@ -1245,6 +1265,9 @@ isOneToOne: false
 "follower_count":
 { Args: { "p_society_id"?: string,"p_vendor_id": string }; Returns: number
                            },
+"forget_payment_event":
+{ Args: { "p_event_id": string }; Returns: undefined
+                           },
 "generate_vendor_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1643,7 +1666,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "admin_level": "owner"|"field_staff","item_review_status": "pending"|"approved"|"rejected","member_role": "buyer"|"vendor","membership_source": "payment"|"admin_grant"|"autopay","notif_type": "arrival"|"leaving_soon"|"deal"|"not_coming"|"request_reply"|"vendor_new_requests"|"vendor_new_rating"|"society_added"|"vendor_item_review","order_fulfilment": "pickup"|"door","order_status": "placed"|"price_changed"|"confirmed"|"rejected"|"cancelled"|"expired"|"delivered"|"not_delivered","payment_status": "created"|"paid"|"failed"|"refunded"|"mismatch"|"expired","pilot_area": "karve_nagar"|"sus_pashan","price_unit": "kg"|"g500"|"g250"|"bunch"|"piece"|"pack"|"box","report_reason": "wrong_weight"|"bad_quality"|"rude"|"fake_listing"|"other","report_status": "open"|"actioned"|"dismissed","request_miss_reason": "buyer_not_there"|"vendor_unavailable"|"other","review_status": "visible"|"hidden","stop_event_type": "arrived"|"leaving_soon"|"left"|"not_going","user_role": "buyer"|"vendor"|"admin","vehicle_type": "tempo"|"thela","vendor_status": "pending"|"needs_info"|"verified"|"rejected"|"suspended"
+            "admin_level": "owner"|"field_staff","item_review_status": "pending"|"approved"|"rejected","member_role": "buyer"|"vendor","membership_source": "payment"|"admin_grant"|"autopay","notif_type": "arrival"|"leaving_soon"|"deal"|"not_coming"|"request_reply"|"vendor_new_requests"|"vendor_new_rating"|"society_added"|"vendor_item_review"|"membership_expiring"|"membership_expired","order_fulfilment": "pickup"|"door","order_status": "placed"|"price_changed"|"confirmed"|"rejected"|"cancelled"|"expired"|"delivered"|"not_delivered","payment_status": "created"|"paid"|"failed"|"refunded"|"mismatch"|"expired","pilot_area": "karve_nagar"|"sus_pashan","price_unit": "kg"|"g500"|"g250"|"bunch"|"piece"|"pack"|"box","report_reason": "wrong_weight"|"bad_quality"|"rude"|"fake_listing"|"other","report_status": "open"|"actioned"|"dismissed","request_miss_reason": "buyer_not_there"|"vendor_unavailable"|"other","review_status": "visible"|"hidden","stop_event_type": "arrived"|"leaving_soon"|"left"|"not_going","user_role": "buyer"|"vendor"|"admin","vehicle_type": "tempo"|"thela","vendor_status": "pending"|"needs_info"|"verified"|"rejected"|"suspended"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1763,7 +1786,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "admin_level": ["owner", "field_staff"],"item_review_status": ["pending", "approved", "rejected"],"member_role": ["buyer", "vendor"],"membership_source": ["payment", "admin_grant", "autopay"],"notif_type": ["arrival", "leaving_soon", "deal", "not_coming", "request_reply", "vendor_new_requests", "vendor_new_rating", "society_added", "vendor_item_review"],"order_fulfilment": ["pickup", "door"],"order_status": ["placed", "price_changed", "confirmed", "rejected", "cancelled", "expired", "delivered", "not_delivered"],"payment_status": ["created", "paid", "failed", "refunded", "mismatch", "expired"],"pilot_area": ["karve_nagar", "sus_pashan"],"price_unit": ["kg", "g500", "g250", "bunch", "piece", "pack", "box"],"report_reason": ["wrong_weight", "bad_quality", "rude", "fake_listing", "other"],"report_status": ["open", "actioned", "dismissed"],"request_miss_reason": ["buyer_not_there", "vendor_unavailable", "other"],"review_status": ["visible", "hidden"],"stop_event_type": ["arrived", "leaving_soon", "left", "not_going"],"user_role": ["buyer", "vendor", "admin"],"vehicle_type": ["tempo", "thela"],"vendor_status": ["pending", "needs_info", "verified", "rejected", "suspended"]
+            "admin_level": ["owner", "field_staff"],"item_review_status": ["pending", "approved", "rejected"],"member_role": ["buyer", "vendor"],"membership_source": ["payment", "admin_grant", "autopay"],"notif_type": ["arrival", "leaving_soon", "deal", "not_coming", "request_reply", "vendor_new_requests", "vendor_new_rating", "society_added", "vendor_item_review", "membership_expiring", "membership_expired"],"order_fulfilment": ["pickup", "door"],"order_status": ["placed", "price_changed", "confirmed", "rejected", "cancelled", "expired", "delivered", "not_delivered"],"payment_status": ["created", "paid", "failed", "refunded", "mismatch", "expired"],"pilot_area": ["karve_nagar", "sus_pashan"],"price_unit": ["kg", "g500", "g250", "bunch", "piece", "pack", "box"],"report_reason": ["wrong_weight", "bad_quality", "rude", "fake_listing", "other"],"report_status": ["open", "actioned", "dismissed"],"request_miss_reason": ["buyer_not_there", "vendor_unavailable", "other"],"review_status": ["visible", "hidden"],"stop_event_type": ["arrived", "leaving_soon", "left", "not_going"],"user_role": ["buyer", "vendor", "admin"],"vehicle_type": ["tempo", "thela"],"vendor_status": ["pending", "needs_info", "verified", "rejected", "suspended"]
           }
         }
 } as const

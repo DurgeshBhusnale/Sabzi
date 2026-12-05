@@ -11,6 +11,8 @@ import {
   vendorOrderUpdateMessage,
   societyAddedMessage,
   itemReviewMessage,
+  membershipExpiredMessage,
+  membershipExpiringMessage,
   vendorRatingMessage,
   type Message,
   type MsgItem,
@@ -56,7 +58,9 @@ export type Context = {
   order_count?: number;
   /** Vendor catalogue: one of the vendor's own products was reviewed. */
   item?: { id: string; name: string; status: 'approved' | 'rejected'; reason: string | null };
-  /** Absent for society_added (no vendor involved). */
+  /** Membership expiry reminder (no vendor involved). */
+  membership?: { id: string; role: 'buyer' | 'vendor'; ends_at: string; reminder: 'd3' | 'd1' | 'expired' };
+  /** Absent for society_added and membership (no vendor involved). */
   vendor?: { id: string; display_name: string; verified: boolean };
   gate?: { id: string; name: string };
   society?: { id: string; name: string };
@@ -130,6 +134,11 @@ export function selectRecipients(kind: NotifKind, recipients: Recipient[]): Reci
         // Transactional: the answer to the vendor's own request.
         ok = true;
         break;
+      case 'membership_expiring':
+      case 'membership_expired':
+        // Transactional: about the user's own membership.
+        ok = true;
+        break;
     }
     if (ok) seen.add(r.user_id);
     return ok;
@@ -160,6 +169,10 @@ export function buildMessage(kind: NotifKind, c: Context, now: Date = new Date()
       return vendorNewOrdersMessage(c.order_count ?? 1);
     case 'vendor_item_review':
       return itemReviewMessage(c.item!.name, c.item!.status, c.item!.reason);
+    case 'membership_expiring':
+      return membershipExpiringMessage(c.membership!.role, c.membership!.reminder === 'd1' ? 1 : 3, c.membership!.ends_at);
+    case 'membership_expired':
+      return membershipExpiredMessage(c.membership!.role);
     case 'order_arrival':
       // Copy depends on each recipient's fulfilment; this is the pickup version (see handleNotify).
       return orderArrivalMessage(vendor, c.gate!.name, 'pickup');
@@ -176,6 +189,10 @@ function kindFor(input: string, c: Context): NotifKind | null {
   if (input === 'order') return c.order && ORDER_UPDATE_STATUSES.has(c.order.status) ? 'order_update' : null;
   if (input.startsWith('vendor_order_')) return c.order ? 'vendor_order_update' : null;
   if (input === 'item_review') return c.item && (c.item.status === 'approved' || c.item.status === 'rejected') ? 'vendor_item_review' : null;
+  if (input === 'membership') {
+    if (!c.membership) return null;
+    return c.membership.reminder === 'expired' ? 'membership_expired' : 'membership_expiring';
+  }
   if (input === 'vendor_orders') return (c.order_count ?? 0) > 0 ? 'vendor_new_orders' : null;
   return null;
 }
@@ -207,7 +224,7 @@ export async function handleNotify(req: Request, deps: NotifyDeps): Promise<Resp
     if (!ctx) return json({ skipped: 'undone' });
   }
   if (ctx.vendor && !ctx.vendor.verified) return json({ skipped: 'vendor_not_verified' });
-  if (!ctx.vendor && body.kind !== 'society_added') return json({ skipped: 'not_found' });
+  if (!ctx.vendor && body.kind !== 'society_added' && body.kind !== 'membership') return json({ skipped: 'not_found' });
 
   const kind = kindFor(body.kind, ctx);
   if (!kind) return json({ skipped: 'no_notification_for_event' });
@@ -242,6 +259,7 @@ async function deliver(kind: NotifKind, recipients: Recipient[], ctx: Context, d
   if (ctx.deal) payloadBase.deal_id = ctx.deal.id;
   if (ctx.order) payloadBase.order_id = ctx.order.id;
   if (ctx.item) payloadBase.item_id = ctx.item.id;
+  if (ctx.membership) payloadBase.membership_id = ctx.membership.id;
   const payloadFor = (r: Recipient) => {
     const m = msgFor(r);
     return {
