@@ -1,6 +1,6 @@
 # Membership and Razorpay payments
 
-Date: 2026-12-05 · Owner: Durgesh · Status: draft for owner approval (owner chose: pass first, autopay later; accepted the defaults table on 2026-12-05)
+Date: 2026-12-05 · Owner: Durgesh · Status: approved by owner 2026-12-05 (pass first, autopay later)
 
 This spec **overrides** `CLAUDE.md` §6 ("no online payments, fees or wallets, no subscriptions") and PRD §1 / non-goals **for membership payments only**. Everything else in that list (wallets, coupons, payment for vegetables, udhaar) stays out.
 
