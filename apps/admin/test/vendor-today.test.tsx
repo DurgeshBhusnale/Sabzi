@@ -16,7 +16,7 @@ const vendor = (o: Record<string, unknown> = {}) => ({ user_id: 'v', display_nam
 
 describe('portal navigation', () => {
   it('has every section in the agreed order', () => {
-    expect(VENDOR_NAV.map((n) => n.label)).toEqual(["Today", 'Orders', "Today's menu", 'My items', 'Stops', 'Reports', 'Reviews', 'QR code', 'Profile']);
+    expect(VENDOR_NAV.map((n) => n.label)).toEqual(["Today", 'Orders', "Today's menu", 'My items', 'Stops', 'Reports', 'Reviews', 'QR code', 'Membership', 'Profile']);
   });
   it('sidebar shows the new-orders count and marks the current page', () => {
     render(<PortalSidebar pathname="/vendor/orders" vendorName="Ramesh Sabzi" status="verified" rating="4.6★ (23)" newOrders={7} onSignOut={() => undefined} />);

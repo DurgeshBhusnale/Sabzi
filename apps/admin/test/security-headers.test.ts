@@ -13,7 +13,8 @@ describe('SESS-01 security headers', () => {
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'self'");
     expect(csp).toContain("form-action 'self'");
-    expect(csp).toMatch(/script-src 'self' 'unsafe-inline'(;|$)/);
+    // Membership payments (2026-12-05): Razorpay Checkout.js is the only outside script.
+    expect(csp).toMatch(/script-src 'self' 'unsafe-inline' https:\/\/checkout\.razorpay\.com(;|$)/);
     expect(csp).not.toContain('unsafe-eval');
     expect(csp).toContain('upgrade-insecure-requests');
   });

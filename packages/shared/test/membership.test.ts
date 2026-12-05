@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkoutReturnUrl,
   confirmPaymentSchema,
   formatPaise,
   istDateLabel,
   membershipBanner,
   membershipSettingsSchema,
+  parseCheckoutReturn,
   planInputSchema,
   planLabel,
   type MembershipStatus,
@@ -137,5 +139,25 @@ describe('membership reminder copy', () => {
   });
   it('tells an expired buyer how to keep ordering', () => {
     expect(membershipExpiredMessage('buyer').body).toMatch(/order/i);
+  });
+});
+
+describe('checkout return link (pheri://membership/return)', () => {
+  const ids = { razorpay_order_id: 'order_ABCDEFGHIJKLMN', razorpay_payment_id: 'pay_ABCDEFGHIJKLMN', razorpay_signature: 'a'.repeat(64) };
+  it('a success link carries the three ids', () => {
+    const url = checkoutReturnUrl({ status: 'success', ids });
+    expect(url.startsWith('pheri://membership/return?status=success&order_id=order_')).toBe(true);
+    expect(parseCheckoutReturn(url)).toEqual({ status: 'success', ids });
+  });
+  it('cancelled and failed links round-trip', () => {
+    expect(parseCheckoutReturn(checkoutReturnUrl({ status: 'cancelled' }))).toEqual({ status: 'cancelled' });
+    expect(parseCheckoutReturn(checkoutReturnUrl({ status: 'failed', reason: 'Payment declined' }))).toEqual({ status: 'failed', reason: 'Payment declined' });
+  });
+  it('a success link with a malformed signature counts as failed', () => {
+    const url = checkoutReturnUrl({ status: 'success', ids }).replace('a'.repeat(64), 'zz');
+    expect(parseCheckoutReturn(url).status).toBe('failed');
+  });
+  it('anything else is cancelled', () => {
+    expect(parseCheckoutReturn('https://evil.example/?status=success')).toEqual({ status: 'cancelled' });
   });
 });

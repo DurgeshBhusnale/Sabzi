@@ -101,3 +101,50 @@ export function istDateLabel(iso: string): string {
   const d = new Date(new Date(iso).getTime() + IST_OFFSET_MINUTES * 60_000);
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
+
+/** Result of Razorpay Checkout on our hosted /pay page, carried back to the app in a deep link. */
+export type CheckoutResult = { status: 'success'; ids: ConfirmPayment } | { status: 'cancelled' } | { status: 'failed'; reason: string };
+
+/** The only place /pay ever sends the browser back to (no open redirect). */
+export const CHECKOUT_RETURN = 'pheri://membership/return';
+
+const query = (pairs: [string, string][]) => pairs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+
+export function checkoutReturnUrl(r: CheckoutResult): string {
+  if (r.status === 'success') {
+    return `${CHECKOUT_RETURN}?${query([
+      ['status', 'success'],
+      ['order_id', r.ids.razorpay_order_id],
+      ['payment_id', r.ids.razorpay_payment_id],
+      ['signature', r.ids.razorpay_signature],
+    ])}`;
+  }
+  if (r.status === 'failed') return `${CHECKOUT_RETURN}?${query([['status', 'failed'], ['reason', r.reason.slice(0, 200)]])}`;
+  return `${CHECKOUT_RETURN}?status=cancelled`;
+}
+
+/** Hermes-safe (no URL with custom schemes): parse our own return link; anything unexpected is "cancelled". */
+export function parseCheckoutReturn(url: string): CheckoutResult {
+  if (!url.startsWith(`${CHECKOUT_RETURN}?`)) return { status: 'cancelled' };
+  const params: Record<string, string> = {};
+  for (const part of url.slice(CHECKOUT_RETURN.length + 1).split('&')) {
+    const [k, v = ''] = part.split('=');
+    if (k) {
+      try {
+        params[k] = decodeURIComponent(v);
+      } catch {
+        params[k] = '';
+      }
+    }
+  }
+  if (params.status === 'success') {
+    const ids = confirmPaymentSchema.safeParse({
+      razorpay_order_id: params.order_id,
+      razorpay_payment_id: params.payment_id,
+      razorpay_signature: params.signature,
+    });
+    return ids.success ? { status: 'success', ids: ids.data } : { status: 'failed', reason: 'invalid_return' };
+  }
+  if (params.status === 'failed') return { status: 'failed', reason: params.reason || 'failed' };
+  return { status: 'cancelled' };
+}
