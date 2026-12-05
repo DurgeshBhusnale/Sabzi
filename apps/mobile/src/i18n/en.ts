@@ -751,6 +751,10 @@ export const en = {
       refunded: 'Refunded',
     },
     period: (from: string, to: string) => `${from} – ${to}`,
+    neededToOrder: 'You need a Pheri membership to place orders.',
+    queueBlocked: 'Membership needed',
+    bannerExpiring: (date: string, role: 'buyer' | 'vendor') => `Your membership ends on ${date}. Renew to keep ${role === 'vendor' ? 'publishing' : 'ordering'}.`,
+    bannerExpired: (role: 'buyer' | 'vendor') => `Your membership has ended. Renew to ${role === 'vendor' ? 'publish your menu' : 'place orders'}.`,
   },
   errors: {
     unknown: 'Something went wrong on our side. Please try again.',

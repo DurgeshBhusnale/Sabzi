@@ -30,6 +30,10 @@ export function notificationTarget(n: NotificationRow): { pathname: string; para
     case 'vendor_item_review':
       // Vendor catalogue: the team approved or turned down one of his own products.
       return { pathname: '/vendor/items', params: { tab: 'own' } };
+    case 'membership_expiring':
+    case 'membership_expired':
+      // Membership reminders (spec 2026-12-05 §8): the same screen for buyers and vendors.
+      return { pathname: '/account/membership' };
     case 'society_added':
       // The society the buyer asked for is on the app: open the picker so they can add it.
       return { pathname: '/buyer-setup/society' };

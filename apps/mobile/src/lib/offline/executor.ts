@@ -6,7 +6,7 @@ import { releaseKept } from '../keepFile';
 import { PermanentError, type Executor, type QueuedAction } from './queue';
 
 /** Server answers that will never succeed on retry. */
-const PERMANENT = new Set(['arrival_cooldown', 'deal_limit', 'invalid_price', 'not_a_stop_today', 'vendor_suspended', 'vendor_not_verified', 'menu_empty', 'invalid_item', 'item_not_on_menu', 'deal_price_invalid', 'already_left', 'already_sent', 'not_arrived', 'wrong_role']);
+const PERMANENT = new Set(['arrival_cooldown', 'deal_limit', 'invalid_price', 'not_a_stop_today', 'vendor_suspended', 'vendor_not_verified', 'menu_empty', 'invalid_item', 'item_not_on_menu', 'deal_price_invalid', 'already_left', 'already_sent', 'not_arrived', 'wrong_role', 'membership_required']);
 
 export function classify(e: unknown): never {
   if (e instanceof AppErrorException && PERMANENT.has(e.appError.code)) throw new PermanentError(e.appError.code);

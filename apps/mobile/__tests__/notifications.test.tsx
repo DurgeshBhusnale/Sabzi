@@ -4,7 +4,7 @@ import { renderUi } from '../src/test/render';
 import { InAppBanner } from '../src/features/notifications/InAppBanner';
 import { NotificationsBlockedBanner } from '../src/features/notifications/BlockedBanner';
 import { notificationTarget } from '../src/features/buyer/notificationCopy';
-import { tapDecision } from '../src/features/notifications/notificationTap';
+import { tapDecision, targetOf } from '../src/features/notifications/notificationTap';
 
 describe('§9.2 in-app banner', () => {
   it('shows the alert and auto-hides after 5 seconds', async () => {
@@ -71,6 +71,11 @@ describe('TECH-09: notification tap decision', () => {
   it('signed out: remembers the buyer screen for after login', () => {
     expect(tapDecision(arrival, { status: 'signedOut', role: null })).toEqual({ kind: 'pending', href: '/buyer/vendor/v1?society=s1' });
     expect(tapDecision({ type: 'vendor_new_rating' }, { status: 'signedOut', role: null })).toEqual({ kind: 'ignore' });
+  });
+  it('membership reminders open Profile → Membership for buyers and vendors', () => {
+    expect(tapDecision({ type: 'membership_expiring' }, { status: 'signedIn', role: 'vendor' })).toEqual({ kind: 'go' });
+    expect(tapDecision({ type: 'membership_expired' }, { status: 'signedIn', role: 'buyer' })).toEqual({ kind: 'go' });
+    expect(targetOf({ type: 'membership_expired' })).toEqual({ pathname: '/account/membership' });
   });
   it('ignores targets for the other role', () => {
     expect(tapDecision(arrival, { status: 'signedIn', role: 'vendor' })).toEqual({ kind: 'ignore' });
