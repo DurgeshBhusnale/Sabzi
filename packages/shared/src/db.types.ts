@@ -403,14 +403,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "address_flat": string | null,"address_label": string | null,"address_tower": string | null,"answered_at": string | null,"buyer_disputed_at": string | null,"buyer_id": string,"buyer_note": string | null,"client_id": string | null,"closed_at": string | null,"confirmed_at": string | null,"created_at": string,"cutoff_at": string,"delivered_at": string | null,"final_amount": number | null,"fulfilment": Database["public"]['Enums']["order_fulfilment"],"gate_name": string | null,"id": string,"last_actor": string,"missed_reason": Database["public"]['Enums']["request_miss_reason"] | null,"number": string,"slot_date": string,"slot_end": string,"slot_start": string,"society_id": string,"status": Database["public"]['Enums']["order_status"],"stop_id": string | null,"total": number,"updated_at": string,"vendor_id": string,"vendor_note": string | null,"order_summary_json": Json | null
+                    "address_flat": string | null,"address_label": string | null,"address_tower": string | null,"answered_at": string | null,"buyer_disputed_at": string | null,"buyer_id": string,"buyer_note": string | null,"client_id": string | null,"closed_at": string | null,"confirmed_at": string | null,"created_at": string,"cutoff_at": string,"delivered_at": string | null,"final_amount": number | null,"fulfilment": Database["public"]['Enums']["order_fulfilment"],"gate_name": string | null,"id": string,"last_actor": string,"mark_until": string | null,"missed_reason": Database["public"]['Enums']["request_miss_reason"] | null,"number": string,"slot_date": string,"slot_end": string,"slot_start": string,"society_id": string,"status": Database["public"]['Enums']["order_status"],"stop_id": string | null,"total": number,"updated_at": string,"vendor_id": string,"vendor_note": string | null,"order_summary_json": Json | null
                   }
                   ComputedFields: "order_summary_json"
                   Insert: {
-                    "address_flat"?: string | null,"address_label"?: string | null,"address_tower"?: string | null,"answered_at"?: string | null,"buyer_disputed_at"?: string | null,"buyer_id": string,"buyer_note"?: string | null,"client_id"?: string | null,"closed_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"cutoff_at": string,"delivered_at"?: string | null,"final_amount"?: number | null,"fulfilment": Database["public"]['Enums']["order_fulfilment"],"gate_name"?: string | null,"id"?: string,"last_actor"?: string,"missed_reason"?: Database["public"]['Enums']["request_miss_reason"] | null,"number": string,"slot_date": string,"slot_end": string,"slot_start": string,"society_id": string,"status"?: Database["public"]['Enums']["order_status"],"stop_id"?: string | null,"total": number,"updated_at"?: string,"vendor_id": string,"vendor_note"?: string | null
+                    "address_flat"?: string | null,"address_label"?: string | null,"address_tower"?: string | null,"answered_at"?: string | null,"buyer_disputed_at"?: string | null,"buyer_id": string,"buyer_note"?: string | null,"client_id"?: string | null,"closed_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"cutoff_at": string,"delivered_at"?: string | null,"final_amount"?: number | null,"fulfilment": Database["public"]['Enums']["order_fulfilment"],"gate_name"?: string | null,"id"?: string,"last_actor"?: string,"mark_until"?: string | null,"missed_reason"?: Database["public"]['Enums']["request_miss_reason"] | null,"number": string,"slot_date": string,"slot_end": string,"slot_start": string,"society_id": string,"status"?: Database["public"]['Enums']["order_status"],"stop_id"?: string | null,"total": number,"updated_at"?: string,"vendor_id": string,"vendor_note"?: string | null
                   }
                   Update: {
-                    "address_flat"?: string | null,"address_label"?: string | null,"address_tower"?: string | null,"answered_at"?: string | null,"buyer_disputed_at"?: string | null,"buyer_id"?: string,"buyer_note"?: string | null,"client_id"?: string | null,"closed_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"cutoff_at"?: string,"delivered_at"?: string | null,"final_amount"?: number | null,"fulfilment"?: Database["public"]['Enums']["order_fulfilment"],"gate_name"?: string | null,"id"?: string,"last_actor"?: string,"missed_reason"?: Database["public"]['Enums']["request_miss_reason"] | null,"number"?: string,"slot_date"?: string,"slot_end"?: string,"slot_start"?: string,"society_id"?: string,"status"?: Database["public"]['Enums']["order_status"],"stop_id"?: string | null,"total"?: number,"updated_at"?: string,"vendor_id"?: string,"vendor_note"?: string | null
+                    "address_flat"?: string | null,"address_label"?: string | null,"address_tower"?: string | null,"answered_at"?: string | null,"buyer_disputed_at"?: string | null,"buyer_id"?: string,"buyer_note"?: string | null,"client_id"?: string | null,"closed_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"cutoff_at"?: string,"delivered_at"?: string | null,"final_amount"?: number | null,"fulfilment"?: Database["public"]['Enums']["order_fulfilment"],"gate_name"?: string | null,"id"?: string,"last_actor"?: string,"mark_until"?: string | null,"missed_reason"?: Database["public"]['Enums']["request_miss_reason"] | null,"number"?: string,"slot_date"?: string,"slot_end"?: string,"slot_start"?: string,"society_id"?: string,"status"?: Database["public"]['Enums']["order_status"],"stop_id"?: string | null,"total"?: number,"updated_at"?: string,"vendor_id"?: string,"vendor_note"?: string | null
                   }
                   Relationships: [
                     {
@@ -487,14 +487,14 @@ isOneToOne: true
                   ]
                 },"profiles": {
                   Row: {
-                    "admin_active": boolean,"admin_level": Database["public"]['Enums']["admin_level"] | null,"created_at": string,"deleted_at": string | null,"email": string | null,"email_verified": boolean,"name": string | null,"notify_prefs": NonNullable<Json>,"push_token": string | null,"role": Database["public"]['Enums']["user_role"] | null,"updated_at": string,"user_id": string
+                    "admin_active": boolean,"admin_level": Database["public"]['Enums']["admin_level"] | null,"created_at": string,"deleted_at": string | null,"email": string | null,"email_verified": boolean,"name": string | null,"notify_prefs": NonNullable<Json>,"push_token": string | null,"role": Database["public"]['Enums']["user_role"] | null,"terms_accepted_at": string | null,"terms_version": number | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_active"?: boolean,"admin_level"?: Database["public"]['Enums']["admin_level"] | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"email_verified"?: boolean,"name"?: string | null,"notify_prefs"?: NonNullable<Json>,"push_token"?: string | null,"role"?: Database["public"]['Enums']["user_role"] | null,"updated_at"?: string,"user_id": string
+                    "admin_active"?: boolean,"admin_level"?: Database["public"]['Enums']["admin_level"] | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"email_verified"?: boolean,"name"?: string | null,"notify_prefs"?: NonNullable<Json>,"push_token"?: string | null,"role"?: Database["public"]['Enums']["user_role"] | null,"terms_accepted_at"?: string | null,"terms_version"?: number | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "admin_active"?: boolean,"admin_level"?: Database["public"]['Enums']["admin_level"] | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"email_verified"?: boolean,"name"?: string | null,"notify_prefs"?: NonNullable<Json>,"push_token"?: string | null,"role"?: Database["public"]['Enums']["user_role"] | null,"updated_at"?: string,"user_id"?: string
+                    "admin_active"?: boolean,"admin_level"?: Database["public"]['Enums']["admin_level"] | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"email_verified"?: boolean,"name"?: string | null,"notify_prefs"?: NonNullable<Json>,"push_token"?: string | null,"role"?: Database["public"]['Enums']["user_role"] | null,"terms_accepted_at"?: string | null,"terms_version"?: number | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -997,7 +997,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "action_record":
+            "accept_terms":
+{ Args: { "p_version": number }; Returns: undefined
+                           },
+"action_record":
 { Args: { "p_action": string,"p_client_id": string,"p_result": Json }; Returns: Json
                            },
 "action_seen":
@@ -1098,6 +1101,9 @@ isOneToOne: false
                            },
 "delivery_deadline":
 { Args: { "p_slot_start": string }; Returns: string
+                           },
+"email_account_exists":
+{ Args: { "p_email": string }; Returns: boolean
                            },
 "email_login_available":
 { Args: { "p_email": string }; Returns: boolean
@@ -1233,6 +1239,9 @@ isOneToOne: false
                            },
 "order_lines_json":
 { Args: { "p_order_id": string }; Returns: Json
+                           },
+"order_mark_deadline":
+{ Args: { "p_mark_until": string,"p_slot_start": string }; Returns: string
                            },
 "order_qty_ok":
 { Args: { "p_qty": number,"p_unit": Database["public"]['Enums']["price_unit"] }; Returns: boolean
