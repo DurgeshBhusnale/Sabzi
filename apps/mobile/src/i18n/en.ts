@@ -277,6 +277,7 @@ export const en = {
     pmcId: 'PMC vendor ID (optional)',
     pmcPhoto: 'Photo of PMC ID (optional)',
     canDeliver: 'I can deliver to homes',
+    canDeliverHint: 'Buyers can choose delivery to their door when they order.',
     allowCalls: 'Buyers can call me',
     allowCallsHint: 'Your number shows on your page only if this is on.',
     itemsTitle: 'Your usual items',
