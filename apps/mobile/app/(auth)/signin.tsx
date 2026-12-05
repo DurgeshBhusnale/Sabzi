@@ -46,7 +46,10 @@ export default function SignIn({ google = signInWithGoogle }: { google?: typeof 
           {/* FUTURE: phone OTP sign-in (needs DLT registration for SMS). Turn on with AUTH_METHODS.phoneOtp. */}
           {AUTH_METHODS.phoneOtp ? <Button label={en.auth.phoneTitle} variant="secondary" onPress={() => router.push('/(auth)/phone')} /> : null}
           {AUTH_METHODS.emailOtp ? (
-            <Button label={en.auth.continueEmail} variant="secondary" disabled={!consent} onPress={() => router.push('/(auth)/email')} testID="email-signin" />
+            <>
+              <Button label={en.auth.signInEmail} variant="secondary" disabled={!consent} onPress={() => router.push({ pathname: '/(auth)/email', params: { mode: 'signin' } })} testID="email-signin" />
+              <Button label={en.auth.createAccountEmail} variant="secondary" disabled={!consent} onPress={() => router.push({ pathname: '/(auth)/email', params: { mode: 'signup' } })} testID="email-signup" />
+            </>
           ) : null}
         </View>
       }

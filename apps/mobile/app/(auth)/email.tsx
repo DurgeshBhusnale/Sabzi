@@ -1,26 +1,32 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 import { AUTH_METHODS, LIMITS } from '@sabzi/shared';
 import { useTheme } from '../../src/theme/ThemeProvider';
-import { Button, OtpInput, Screen, Text, TextInput, TopAppBar } from '../../src/ui';
-import { sendEmailOtp, verifyEmailOtp } from '../../src/features/auth/api';
+import { Banner, Button, OtpInput, Screen, Text, TextInput, TopAppBar } from '../../src/ui';
+import { sendEmailOtp, verifyEmailOtp, type EmailMode } from '../../src/features/auth/api';
 import { useSession } from '../../src/features/auth/session';
 import { track } from '../../src/lib/analytics';
 import { en } from '../../src/i18n/en';
 
 /**
- * S-05 email sign-in / sign-up: email → code (LIMITS.emailOtpLength digits) → signed in (new emails get a new account).
- * Then role → profile building (name + mobile number) like Google users.
+ * S-05 email sign-in / sign-up: email → code (LIMITS.emailOtpLength digits) → signed in.
+ * `mode=signup` (Create account): an email that already has an account says so and offers Sign in instead.
+ * `mode=signin`: an email without an account offers Create an account. No mode: one flow for both (new emails get
+ * an account). Then role → profile building (name + mobile number) like Google users.
  */
 export default function EmailLogin({
   send = sendEmailOtp,
   verify = verifyEmailOtp,
   codeLength = LIMITS.emailOtpLength,
-}: { send?: typeof sendEmailOtp; verify?: typeof verifyEmailOtp; codeLength?: number }) {
+  mode: modeProp,
+}: { send?: typeof sendEmailOtp; verify?: typeof verifyEmailOtp; codeLength?: number; mode?: EmailMode }) {
   const t = useTheme();
   const { refresh } = useSession();
-  const [email, setEmail] = useState('');
+  const params = useLocalSearchParams<{ mode?: string; email?: string }>();
+  const mode: EmailMode | undefined = modeProp ?? (params.mode === 'signup' || params.mode === 'signin' ? params.mode : undefined);
+  const [email, setEmail] = useState(typeof params.email === 'string' ? params.email : '');
+  const [switchTo, setSwitchTo] = useState<EmailMode | null>(null);
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -49,13 +55,21 @@ export default function EmailLogin({
   const doSend = async () => {
     setBusy(true);
     setError(null);
-    const r = await send(email);
+    setSwitchTo(null);
+    const r = await send(email, undefined, mode ? { mode } : undefined);
     setBusy(false);
     if (r.ok) {
       setSent(true);
       setSeconds(LIMITS.otpResendSeconds);
-    } else setError((en.errors as Record<string, string>)[r.code] ?? en.errors.unknown);
+    } else if (r.code === 'email_account_exists') setSwitchTo('signin');
+    else if (r.code === 'email_no_account') setSwitchTo('signup');
+    else setError((en.errors as Record<string, string>)[r.code] ?? en.errors.unknown);
   };
+  /** Same screen in the other mode, with the email kept. */
+  const goTo = (next: EmailMode) => router.replace({ pathname: '/(auth)/email', params: { mode: next, email: email.trim() } });
+
+  const title = mode === 'signup' ? en.auth.signUpEmailTitle : mode === 'signin' ? en.auth.signInEmailTitle : en.auth.emailTitle;
+  const body = mode === 'signup' ? en.auth.signUpEmailBody : mode === 'signin' ? en.auth.signInEmailBody : en.auth.emailBody;
 
   const onCode = async (v: string) => {
     setCode(v);
@@ -73,12 +87,22 @@ export default function EmailLogin({
 
   return (
     <Screen header={<TopAppBar onBack={() => (sent ? setSent(false) : router.back())} />}>
-      <Text variant="h1" accessibilityRole="header">{en.auth.emailTitle}</Text>
-      <Text color="textSecondary">{sent ? en.auth.codeSentTo(email.trim()) : en.auth.emailBody}</Text>
+      <Text variant="h1" accessibilityRole="header">{title}</Text>
+      <Text color="textSecondary">{sent ? en.auth.codeSentTo(email.trim()) : body}</Text>
       {!sent ? (
         <>
-          <TextInput label={en.auth.emailLabel} kind="email" autoComplete="email" value={email} onChangeText={(v) => { setEmail(v); setError(null); }} error={error} testID="email-input" autoFocus />
-          <Button label={en.auth.sendCode} onPress={doSend} loading={busy} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} testID="send-email-code" />
+          <TextInput label={en.auth.emailLabel} kind="email" autoComplete="email" value={email} onChangeText={(v) => { setEmail(v); setError(null); setSwitchTo(null); }} error={error} testID="email-input" autoFocus />
+          {switchTo ? (
+            <View style={{ gap: t.spacing.xs }} testID={switchTo === 'signin' ? 'email-exists' : 'email-no-account'}>
+              <Banner kind="info" message={switchTo === 'signin' ? en.auth.accountExists : en.auth.noAccount} />
+              <Button label={switchTo === 'signin' ? en.auth.signInInstead : en.auth.createInstead} onPress={() => goTo(switchTo)} testID="email-switch-mode" />
+            </View>
+          ) : (
+            <Button label={en.auth.sendCode} onPress={doSend} loading={busy} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} testID="send-email-code" />
+          )}
+          {mode ? (
+            <Button label={mode === 'signup' ? en.auth.haveAccountSignIn : en.auth.newHereCreate} variant="tertiary" onPress={() => goTo(mode === 'signup' ? 'signin' : 'signup')} testID="email-other-mode" />
+          ) : null}
         </>
       ) : (
         <View style={{ gap: t.spacing.sm }}>
