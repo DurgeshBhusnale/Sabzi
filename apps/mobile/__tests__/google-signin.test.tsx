@@ -26,6 +26,10 @@ import SignIn from '../app/(auth)/signin';
 import ProfileStep from '../app/(auth)/name';
 // eslint-disable-next-line import/first
 import EmailLogin from '../app/(auth)/email';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// The terms checkbox is remembered on the device: every test starts on a fresh device.
+beforeEach(() => AsyncStorage.clear());
 
 function fakeAuth(over: Record<string, unknown> = {}) {
   const auth = {
@@ -162,5 +166,20 @@ describe('email sign-in / sign-up', () => {
     await fireEvent.press(screen.getByTestId('consent'));
     expect(screen.getByTestId('email-signin').props.accessibilityState.disabled).toBe(false);
     expect(screen.getByText('Continue with Google')).toBeTruthy();
+  });
+  it('the terms checkbox shows once per device, not after every log out', async () => {
+    await renderUi(<SignIn google={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId('consent'));
+    // signed out and back on the sign-in screen
+    await renderUi(<SignIn google={jest.fn()} />);
+    await waitFor(() => expect(screen.getByTestId('consent-given')).toBeTruthy());
+    expect(screen.queryByTestId('consent')).toBeNull();
+    expect(screen.getByText('By continuing you agree to our Terms and Privacy Policy.')).toBeTruthy();
+    expect(screen.getByTestId('email-signin').props.accessibilityState.disabled).toBe(false);
+    expect(screen.getByText('Terms')).toBeTruthy();
+  });
+  it('logging out keeps the terms acceptance on the device', async () => {
+    const { USER_STORAGE_KEYS } = jest.requireActual('../src/lib/signOutCleanup');
+    expect(USER_STORAGE_KEYS.some((k: string) => k.startsWith('sabzi.termsAccepted'))).toBe(false);
   });
 });
