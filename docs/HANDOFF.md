@@ -90,7 +90,7 @@ Full steps are in `docs/RELEASE_CHECKLIST.md`. In short:
     - `npx supabase secrets set ALLOWED_ORIGINS=https://pheri.anchorlit.in --project-ref <ref>`. Without it the admin site can't call `admin-invite` (only localhost is allowed).
     - Supabase → Authentication: password minimum **12** with *lowercase, uppercase and digits*; *Secure password change* **on**; *Email OTP Expiration* **300**; leaked-password protection on (Pro).
     - Do the hosted checks HOST-01…05 in the fix list.
-12. **Membership and Razorpay (2026-12-05)**, all optional until you want to charge. Nothing is charged while Settings → Membership has online payment off.
+12. **Membership and Razorpay (2026-12-05)**, step by step in `docs/RAZORPAY_SETUP.md`. All optional until you want to charge. Nothing is charged while Settings → Membership has online payment off.
     - Razorpay account → **Test mode** → API keys. Never paste the secret in a chat or commit it.
     - Supabase function secrets: `npx supabase secrets set RAZORPAY_KEY_ID=… RAZORPAY_KEY_SECRET=… RAZORPAY_WEBHOOK_SECRET=<a long random string> --project-ref <ref>`.
     - Razorpay → Webhooks: URL `https://<ref>.supabase.co/functions/v1/razorpay-webhook`, events `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, secret = the same `RAZORPAY_WEBHOOK_SECRET`.
