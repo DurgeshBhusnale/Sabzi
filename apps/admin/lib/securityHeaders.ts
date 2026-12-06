@@ -12,6 +12,9 @@ export type HeaderOpts = {
   sentryDsn?: string | null;
 };
 
+const RAZORPAY_CHECKOUT = 'https://checkout.razorpay.com';
+const RAZORPAY_API = 'https://api.razorpay.com';
+
 function origin(url: string | null | undefined): string | null {
   if (!url) return null;
   try {
@@ -39,13 +42,14 @@ export function contentSecurityPolicy({ supabaseUrl, dev, posthogHost, sentryDsn
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     // Next.js inlines its bootstrap scripts; dev mode also needs eval for fast refresh.
-    'script-src': ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), ...extra(posthogStatic)],
+    // Razorpay Checkout.js (membership payments) loads from checkout.razorpay.com and frames api.razorpay.com.
+    'script-src': ["'self'", "'unsafe-inline'", RAZORPAY_CHECKOUT, ...(dev ? ["'unsafe-eval'"] : []), ...extra(posthogStatic)],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
     'img-src': ["'self'", 'data:', 'blob:', supaHttp],
     'media-src': ["'self'", 'blob:'],
-    'connect-src': ["'self'", supaHttp, supaWs, ...(dev ? ['ws:'] : []), ...extra(posthog, posthogStatic, sentry)],
-    'frame-src': ["'self'", 'blob:'],
+    'connect-src': ["'self'", supaHttp, supaWs, RAZORPAY_CHECKOUT, RAZORPAY_API, 'https://lumberjack.razorpay.com', ...(dev ? ['ws:'] : []), ...extra(posthog, posthogStatic, sentry)],
+    'frame-src': ["'self'", 'blob:', RAZORPAY_CHECKOUT, RAZORPAY_API],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
@@ -63,7 +67,7 @@ export function securityHeaders(opts: HeaderOpts): { key: string; value: string 
     { key: 'X-Content-Type-Options', value: 'nosniff' },
     { key: 'X-Frame-Options', value: 'DENY' },
     { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-    { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+    { key: 'Permissions-Policy', value: `camera=(), microphone=(), geolocation=(), payment=(self "${RAZORPAY_CHECKOUT}" "${RAZORPAY_API}"), usb=()` },
     ...(opts.dev ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]),
   ];
 }

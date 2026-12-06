@@ -48,3 +48,14 @@ Claude adds questions here when something is unclear, notes the default it chose
 2. **Buyer phone numbers in admin.** Buyer pages show a masked number only, like the vendor list. Should owners be able to see a buyer's full number for disputes? (Default: no.)
 3. **Editing a live product.** A new name, photo or description takes the product off sale until the team approves it again. Zomato instead keeps the old version live until the new one is approved. Is the simpler rule fine for the pilot? (Default: yes.)
 4. **"Not taking orders today"** blocks orders for every visit, including tomorrow's, until midnight. Should it block only today's visits? (Default: all, the safer reading of "today".)
+
+
+## 2026-12-05 — Membership and Razorpay payments
+
+Membership is built but **off**. Nothing changes for users until these are answered and you switch it on in Settings → Membership.
+
+1. **Prices and perks.** Plans are placeholders: ₹99 / 30 days for buyers and vendors, incl. GST. What should each cost, for how long, and what perks should the sheet list?
+2. **GST.** Are you GST-registered? If yes, members may need a GST invoice (with your GSTIN) instead of the plain receipt we show. (Default: plain receipt, price includes GST.)
+3. **Terms.** The terms page now mentions memberships and a new refund policy page exists. Should existing users accept the terms again when membership goes live? (Default: no; the terms version is unchanged.)
+4. **Google Play.** Memberships unlock a physical-goods marketplace (ordering vegetables, a vendor publishing a menu), which Play's payments policy normally exempts from Play Billing. Please confirm with a Play policy review before release. Fallback if Play objects: vendors pay on the web portal only.
+5. **For-vendors page.** It doesn't show the membership price yet (the price is a placeholder). Razorpay's KYC review may want prices on the site; add them when they're final.

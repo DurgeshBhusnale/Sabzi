@@ -145,3 +145,24 @@ describe('offline action queue (M8)', () => {
     expect(seen).toContain(1);
   });
 });
+
+describe('membership gate in the offline queue (Review Focus 3)', () => {
+  it('a queued publish refused with membership_required fails once and stops retrying', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { classify } = require('../src/lib/offline/executor') as typeof import('../src/lib/offline/executor');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { AppErrorException, toAppError } = require('../src/lib/errors') as typeof import('../src/lib/errors');
+    let calls = 0;
+    let t = 1_000_000;
+    const q = new ActionQueue(memStorage(), async () => {
+      calls++;
+      classify(new AppErrorException(toAppError({ message: 'membership_required' })));
+    }, () => t);
+    await q.enqueue(action('m1', 'publish_menu'));
+    await q.flush(true);
+    t += 60 * 60_000;
+    await q.flush(true);
+    expect(calls).toBe(1);
+    expect(q.list()[0]).toMatchObject({ status: 'failed', lastError: 'membership_required' });
+  });
+});

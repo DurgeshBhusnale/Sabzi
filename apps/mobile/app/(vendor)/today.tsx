@@ -16,6 +16,7 @@ import { useInvalidateVendor, useMyVendor, useStats, useStopsToday, useTodayMenu
 import { currentStop } from '../../src/features/vendor/arrival';
 import { eventOpenCount } from '../../src/features/vendor/api';
 import { orderKeys } from '../../src/features/orders/api';
+import { MyMembershipBanner } from '../../src/features/membership/MembershipBanner';
 
 /** V-04 */
 export default function VendorToday() {
@@ -44,6 +45,7 @@ export default function VendorToday() {
         <NetworkBanner dataUpdatedAt={menu.dataUpdatedAt || undefined} />
         <PendingActionsChip />
         <NotificationsBlockedBanner role="vendor" />
+        <MyMembershipBanner role="vendor" />
         <UnmarkedOrdersCard orders={orders.data} onOpen={() => router.push({ pathname: '/(vendor)/orders', params: { tab: 'confirmed' } })} />
       </View>
       <TodayView

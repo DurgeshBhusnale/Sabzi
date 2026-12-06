@@ -13,3 +13,4 @@ export * from './produce.ts';
 export * from './orders.ts';
 export * from './catalogue.ts';
 export * from './vendorOrders.ts';
+export * from './membership.ts';

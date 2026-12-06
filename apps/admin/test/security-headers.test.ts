@@ -13,7 +13,8 @@ describe('SESS-01 security headers', () => {
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'self'");
     expect(csp).toContain("form-action 'self'");
-    expect(csp).toMatch(/script-src 'self' 'unsafe-inline'(;|$)/);
+    // Membership payments (2026-12-05): Razorpay Checkout.js is the only outside script.
+    expect(csp).toMatch(/script-src 'self' 'unsafe-inline' https:\/\/checkout\.razorpay\.com(;|$)/);
     expect(csp).not.toContain('unsafe-eval');
     expect(csp).toContain('upgrade-insecure-requests');
   });
@@ -28,7 +29,7 @@ describe('SESS-01 security headers', () => {
   it('allows PostHog and Sentry only when they are configured', () => {
     expect(contentSecurityPolicy(prod)).not.toMatch(/posthog|sentry/);
     const csp = contentSecurityPolicy({ ...prod, posthogHost: 'https://eu.i.posthog.com', sentryDsn: 'https://abc123@o42.ingest.de.sentry.io/7' });
-    expect(csp).toContain('connect-src \'self\' https://abc.supabase.co wss://abc.supabase.co https://eu.i.posthog.com https://eu-assets.i.posthog.com https://o42.ingest.de.sentry.io');
+    expect(csp).toContain('connect-src \'self\' https://abc.supabase.co wss://abc.supabase.co https://checkout.razorpay.com https://api.razorpay.com https://lumberjack.razorpay.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://o42.ingest.de.sentry.io');
     expect(csp).toMatch(/script-src [^;]*https:\/\/eu-assets\.i\.posthog\.com/);
     expect(csp).not.toContain('abc123');
     // A non-https value is ignored rather than widening the policy.

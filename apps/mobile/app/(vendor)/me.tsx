@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { ListChecks, QrCode, Settings, Star, Store, UserRound } from 'lucide-react-native';
+import { BadgeCheck, ListChecks, QrCode, Settings, Star, Store, UserRound } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { Button, Card, Screen, SkeletonBlock, StatTile, Text, TopAppBar } from '../../src/ui';
 import { LinkRow } from '../../src/features/account/ProfileScreen';
 import { useFollowerCounts, useInvalidateVendor, useStats, vendorKeys } from '../../src/features/vendor/hooks';
 import { en } from '../../src/i18n/en';
+import { useMembershipRow } from '../../src/features/membership/hooks';
+import { statusLine } from '../../src/features/membership/logic';
 
 /** V-14: numbers (VEN-11) and links. New vendor with zeros gets encouraging copy. */
 export default function VendorMe() {
@@ -13,6 +15,7 @@ export default function VendorMe() {
   const stats = useStats();
   const counts = useFollowerCounts();
   const invalidate = useInvalidateVendor();
+  const membership = useMembershipRow();
   const max = Math.max(1, ...(counts.data ?? []).map((c) => c.followers));
   const zero = (stats.data?.followers ?? 0) === 0;
   return (
@@ -55,6 +58,9 @@ export default function VendorMe() {
         <LinkRow icon={Star} label={en.vendor.myReviews} onPress={() => router.push('/vendor/reviews')} />
         <LinkRow icon={Store} label={en.vendor.businessDetails} onPress={() => router.push('/vendor-setup/details')} />
         <LinkRow icon={ListChecks} label={en.vendorItems.meLink} onPress={() => router.push('/vendor/items')} testID="me-items" />
+        {membership ? (
+          <LinkRow icon={BadgeCheck} label={en.membership.title} sub={statusLine(membership, 'vendor')} onPress={() => router.push('/account/membership')} testID="me-membership" />
+        ) : null}
         <LinkRow icon={UserRound} label={en.vendor.profileLink} onPress={() => router.push('/account/profile')} testID="me-profile" />
         <LinkRow icon={Settings} label={en.profile.settings} onPress={() => router.push('/account/settings')} last />
       </Card>

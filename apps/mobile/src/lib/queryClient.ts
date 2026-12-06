@@ -1,6 +1,20 @@
-import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+import { AppState } from 'react-native';
+import { MutationCache, QueryCache, QueryClient, focusManager } from '@tanstack/react-query';
 import { errorCode, isUnexpectedError } from './errors';
 import { reportError } from './monitoring';
+
+type AppStateLike = { addEventListener: (event: 'change', listener: (state: string) => void) => { remove: () => void } };
+
+/**
+ * React Native has no window focus: tell React Query the app is "focused" when it comes back to the front,
+ * so queries that opt in (`refetchOnWindowFocus: true`, e.g. membership status after paying in the browser) refetch.
+ */
+export function wireAppFocus(appState: AppStateLike = AppState as unknown as AppStateLike): void {
+  focusManager.setEventListener((handleFocus) => {
+    const sub = appState.addEventListener('change', (s) => handleFocus(s === 'active'));
+    return () => sub.remove();
+  });
+}
 
 /**
  * Every failed query and mutation passes through here. Unexpected ones (unknown error code, not a lost
@@ -13,6 +27,7 @@ function keyName(key: readonly unknown[] | undefined): string {
 }
 
 export function makeQueryClient(): QueryClient {
+  wireAppFocus();
   return new QueryClient({
     queryCache: new QueryCache({
       onError: (err, query) => {

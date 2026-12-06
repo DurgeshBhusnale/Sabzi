@@ -1,7 +1,7 @@
 export type AdminLevel = 'owner' | 'field_staff';
 
 export type NavItem = { href: string; label: string; ownerOnly?: boolean; icon: NavIcon };
-export type NavIcon = 'dashboard' | 'societies' | 'requests' | 'vendors' | 'buyers' | 'stops' | 'items' | 'categories' | 'orders' | 'moderation' | 'team' | 'settings';
+export type NavIcon = 'dashboard' | 'societies' | 'requests' | 'vendors' | 'buyers' | 'stops' | 'items' | 'categories' | 'orders' | 'members' | 'payments' | 'moderation' | 'team' | 'settings';
 
 /** Left sidebar (design brief §3, plus Society requests; shop revamp adds Categories and Orders). */
 export const NAV: NavItem[] = [
@@ -16,6 +16,9 @@ export const NAV: NavItem[] = [
   { href: '/items', icon: 'items', label: 'Items' },
   { href: '/categories', icon: 'categories', label: 'Categories' },
   { href: '/orders', icon: 'orders', label: 'Orders' },
+  /** Membership 2026-12-05: owner only (money) */
+  { href: '/members', icon: 'members', label: 'Members', ownerOnly: true },
+  { href: '/payments', icon: 'payments', label: 'Payments', ownerOnly: true },
   { href: '/moderation', icon: 'moderation', label: 'Moderation' },
   { href: '/team', icon: 'team', label: 'Team', ownerOnly: true },
   { href: '/settings', icon: 'settings', label: 'Settings', ownerOnly: true },

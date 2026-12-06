@@ -7,6 +7,7 @@ import { DAY_SHORT } from '@sabzi/shared/stops';
 import { REPORT_REASON_LABELS, type PriceUnit, type ReportReason } from '@sabzi/shared/constants';
 import type { AdminOrder } from '@sabzi/shared/orders';
 import { Badge, Button, Card, Confirm, Empty, Field, Input, PageTitle, Skeleton, Table, Tabs } from '../../../../components/ui';
+import { MembershipCard } from '../../../../components/membership';
 import { OrdersPanel } from '../../../../components/orders';
 import { NotesAndHistory } from '../../../../components/notes';
 import { VendorItemsPanel } from '../../../../components/vendorItems';
@@ -104,6 +105,7 @@ export default function VendorDetailPage() {
         {d.data.orders_paused ? <Badge tone="amber">Not taking orders today</Badge> : null}
         {openReports ? <Badge tone="red">{`${openReports} open ${openReports === 1 ? 'report' : 'reports'}`}</Badge> : null}
       </div>
+      <div className="mb-lg"><MembershipCard userId={id} /></div>
       <div className="mb-lg">
         <Tabs value={tab} onChange={setTab} options={VENDOR_TABS.map((t) => ({ value: t.value, label: t.label, count: counts[t.value] }))} />
       </div>

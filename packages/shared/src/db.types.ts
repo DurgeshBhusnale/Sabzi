@@ -329,6 +329,78 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"membership_plans": {
+                  Row: {
+                    "active": boolean,"created_at": string,"duration_days": number,"id": string,"name": string,"perks": (string)[],"price_paise": number,"razorpay_plan_id": string | null,"role": Database["public"]['Enums']["member_role"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"duration_days": number,"id"?: string,"name": string,"perks"?: (string)[],"price_paise": number,"razorpay_plan_id"?: string | null,"role": Database["public"]['Enums']["member_role"],"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"duration_days"?: number,"id"?: string,"name"?: string,"perks"?: (string)[],"price_paise"?: number,"razorpay_plan_id"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"membership_reminders": {
+                  Row: {
+                    "kind": string,"membership_id": string,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": string,"membership_id": string,"sent_at"?: string
+                  }
+                  Update: {
+                    "kind"?: string,"membership_id"?: string,"sent_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "membership_reminders_membership_id_fkey"
+      columns: ["membership_id"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"memberships": {
+                  Row: {
+                    "cancel_reason": string | null,"cancelled_at": string | null,"created_at": string,"ends_at": string,"granted_by": string | null,"id": string,"note": string | null,"payment_id": string | null,"plan_id": string | null,"role": Database["public"]['Enums']["member_role"],"source": Database["public"]['Enums']["membership_source"],"starts_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_reason"?: string | null,"cancelled_at"?: string | null,"created_at"?: string,"ends_at": string,"granted_by"?: string | null,"id"?: string,"note"?: string | null,"payment_id"?: string | null,"plan_id"?: string | null,"role": Database["public"]['Enums']["member_role"],"source": Database["public"]['Enums']["membership_source"],"starts_at": string,"user_id": string
+                  }
+                  Update: {
+                    "cancel_reason"?: string | null,"cancelled_at"?: string | null,"created_at"?: string,"ends_at"?: string,"granted_by"?: string | null,"id"?: string,"note"?: string | null,"payment_id"?: string | null,"plan_id"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"source"?: Database["public"]['Enums']["membership_source"],"starts_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "memberships_granted_by_fkey"
+      columns: ["granted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "memberships_payment_fk"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "memberships_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "membership_plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "memberships_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"menu_items": {
                   Row: {
                     "deal_at": string | null,"deal_price": number | null,"is_sold_out": boolean,"item_id": string,"menu_id": string,"price": number,"sort": number,"unit": Database["public"]['Enums']["price_unit"]
@@ -464,6 +536,46 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"payment_events": {
+                  Row: {
+                    "event_id": string,"payload": NonNullable<Json>,"received_at": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"payload"?: NonNullable<Json>,"received_at"?: string,"type": string
+                  }
+                  Update: {
+                    "event_id"?: string,"payload"?: NonNullable<Json>,"received_at"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount_paise": number,"created_at": string,"currency": string,"duration_days": number,"failure_reason": string | null,"id": string,"paid_at": string | null,"plan_id": string | null,"razorpay_order_id": string | null,"razorpay_payment_id": string | null,"refunded_paise": number,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["payment_status"],"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"created_at"?: string,"currency"?: string,"duration_days": number,"failure_reason"?: string | null,"id"?: string,"paid_at"?: string | null,"plan_id"?: string | null,"razorpay_order_id"?: string | null,"razorpay_payment_id"?: string | null,"refunded_paise"?: number,"role": Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["payment_status"],"user_id"?: string | null
+                  }
+                  Update: {
+                    "amount_paise"?: number,"created_at"?: string,"currency"?: string,"duration_days"?: number,"failure_reason"?: string | null,"id"?: string,"paid_at"?: string | null,"plan_id"?: string | null,"razorpay_order_id"?: string | null,"razorpay_payment_id"?: string | null,"refunded_paise"?: number,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["payment_status"],"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "membership_plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
                   ]
                 },"profile_phones": {
                   Row: {
@@ -1006,6 +1118,9 @@ isOneToOne: false
 "action_seen":
 { Args: { "p_client_id": string }; Returns: Json
                            },
+"activate_payment":
+{ Args: { "p_amount_paise": number,"p_order_id": string,"p_payment_id": string }; Returns: string
+                           },
 "add_my_product":
 { Args: { "p_category_id": string,"p_description"?: string,"p_image_path"?: string,"p_name": string,"p_price": number,"p_unit": Database["public"]['Enums']["price_unit"] }; Returns: Json
                            },
@@ -1021,6 +1136,12 @@ isOneToOne: false
 "admin_buyers":
 { Args: { "p_q"?: string }; Returns: Json
                            },
+"admin_cancel_membership":
+{ Args: { "p_membership_id": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_grant_membership":
+{ Args: { "p_days": number,"p_note": string,"p_user_id": string }; Returns: string
+                           },
 "admin_hide_vendor_item":
 { Args: { "p_item_id": string,"p_reason": string,"p_vendor": string }; Returns: undefined
                            },
@@ -1033,6 +1154,12 @@ isOneToOne: false
 "admin_me":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_members":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_role"?: Database["public"]['Enums']["member_role"],"p_search"?: string,"p_status"?: string }; Returns: Json
+                           },
+"admin_membership_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_mfa_ok":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1042,11 +1169,20 @@ isOneToOne: false
 "admin_orders":
 { Args: { "p_from"?: string,"p_society"?: string,"p_status"?: string,"p_to"?: string,"p_vendor"?: string }; Returns: Json
                            },
+"admin_payments":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_status"?: Database["public"]['Enums']["payment_status"] }; Returns: Json
+                           },
 "admin_remove_vendor_item":
 { Args: { "p_item_id": string,"p_vendor": string }; Returns: string
                            },
+"admin_set_membership_settings":
+{ Args: { "p": Json }; Returns: undefined
+                           },
 "admin_set_menu_price":
 { Args: { "p_item_id": string,"p_price": number,"p_vendor": string }; Returns: undefined
+                           },
+"admin_set_plan":
+{ Args: { "p_active": boolean,"p_duration_days": number,"p_name": string,"p_perks": (string)[],"p_price_paise": number,"p_role": Database["public"]['Enums']["member_role"] }; Returns: undefined
                            },
 "admin_set_vendor_item":
 { Args: { "p_item_id": string,"p_paused"?: boolean,"p_price": number,"p_vendor": string }; Returns: undefined
@@ -1063,6 +1199,9 @@ isOneToOne: false
 "admin_unhide_vendor_item":
 { Args: { "p_item_id": string,"p_vendor": string }; Returns: undefined
                            },
+"admin_user_membership":
+{ Args: { "p_user_id": string }; Returns: Json
+                           },
 "admin_vendor":
 { Args: { "p_vendor_id": string }; Returns: Json
                            },
@@ -1078,8 +1217,14 @@ isOneToOne: false
 "approve_item":
 { Args: { "p_item_id": string,"p_name"?: string }; Returns: undefined
                            },
+"attach_razorpay_order":
+{ Args: { "p_order_id": string,"p_payment_id": string }; Returns: undefined
+                           },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
+                           },
+"begin_membership_payment":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "buyer_home":
 { Args: { "p_society_id": string }; Returns: Json
@@ -1119,6 +1264,9 @@ isOneToOne: false
                            },
 "follower_count":
 { Args: { "p_society_id"?: string,"p_vendor_id": string }; Returns: number
+                           },
+"forget_payment_event":
+{ Args: { "p_event_id": string }; Returns: undefined
                            },
 "generate_vendor_code":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1165,8 +1313,17 @@ isOneToOne: false
 "mark_order_delivery":
 { Args: { "p_final_amount"?: number,"p_order_ids": (string)[],"p_outcome": string,"p_reason"?: Database["public"]['Enums']["request_miss_reason"] }; Returns: number
                            },
+"mark_payment_failed":
+{ Args: { "p_order_id": string,"p_reason": string }; Returns: undefined
+                           },
+"mark_payment_refunded":
+{ Args: { "p_payment_id": string,"p_refunded_paise": number }; Returns: undefined
+                           },
 "mark_verified_seen":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"membership_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "menu_json":
 { Args: { "p_date": string,"p_vendor": string }; Returns: Json
@@ -1210,6 +1367,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_orders":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_payments":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_stops_today":
@@ -1279,6 +1439,9 @@ isOneToOne: false
 "record_app_open":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"record_payment_event":
+{ Args: { "p_event_id": string,"p_payload": Json,"p_type": string }; Returns: boolean
+                           },
 "record_qr_scan":
 { Args: { "p_code": string,"p_source": string }; Returns: undefined
                            },
@@ -1311,6 +1474,9 @@ isOneToOne: false
                            },
 "require_admin":
 { Args: { "p_owner_only"?: boolean }; Returns: string
+                           },
+"require_membership":
+{ Args: { "p_role": Database["public"]['Enums']["member_role"] }; Returns: undefined
                            },
 "require_role":
 { Args: { "p_role": Database["public"]['Enums']["user_role"] }; Returns: string
@@ -1500,7 +1666,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "admin_level": "owner"|"field_staff","item_review_status": "pending"|"approved"|"rejected","notif_type": "arrival"|"leaving_soon"|"deal"|"not_coming"|"request_reply"|"vendor_new_requests"|"vendor_new_rating"|"society_added"|"vendor_item_review","order_fulfilment": "pickup"|"door","order_status": "placed"|"price_changed"|"confirmed"|"rejected"|"cancelled"|"expired"|"delivered"|"not_delivered","pilot_area": "karve_nagar"|"sus_pashan","price_unit": "kg"|"g500"|"g250"|"bunch"|"piece"|"pack"|"box","report_reason": "wrong_weight"|"bad_quality"|"rude"|"fake_listing"|"other","report_status": "open"|"actioned"|"dismissed","request_miss_reason": "buyer_not_there"|"vendor_unavailable"|"other","review_status": "visible"|"hidden","stop_event_type": "arrived"|"leaving_soon"|"left"|"not_going","user_role": "buyer"|"vendor"|"admin","vehicle_type": "tempo"|"thela","vendor_status": "pending"|"needs_info"|"verified"|"rejected"|"suspended"
+            "admin_level": "owner"|"field_staff","item_review_status": "pending"|"approved"|"rejected","member_role": "buyer"|"vendor","membership_source": "payment"|"admin_grant"|"autopay","notif_type": "arrival"|"leaving_soon"|"deal"|"not_coming"|"request_reply"|"vendor_new_requests"|"vendor_new_rating"|"society_added"|"vendor_item_review"|"membership_expiring"|"membership_expired","order_fulfilment": "pickup"|"door","order_status": "placed"|"price_changed"|"confirmed"|"rejected"|"cancelled"|"expired"|"delivered"|"not_delivered","payment_status": "created"|"paid"|"failed"|"refunded"|"mismatch"|"expired","pilot_area": "karve_nagar"|"sus_pashan","price_unit": "kg"|"g500"|"g250"|"bunch"|"piece"|"pack"|"box","report_reason": "wrong_weight"|"bad_quality"|"rude"|"fake_listing"|"other","report_status": "open"|"actioned"|"dismissed","request_miss_reason": "buyer_not_there"|"vendor_unavailable"|"other","review_status": "visible"|"hidden","stop_event_type": "arrived"|"leaving_soon"|"left"|"not_going","user_role": "buyer"|"vendor"|"admin","vehicle_type": "tempo"|"thela","vendor_status": "pending"|"needs_info"|"verified"|"rejected"|"suspended"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1620,7 +1786,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "admin_level": ["owner", "field_staff"],"item_review_status": ["pending", "approved", "rejected"],"notif_type": ["arrival", "leaving_soon", "deal", "not_coming", "request_reply", "vendor_new_requests", "vendor_new_rating", "society_added", "vendor_item_review"],"order_fulfilment": ["pickup", "door"],"order_status": ["placed", "price_changed", "confirmed", "rejected", "cancelled", "expired", "delivered", "not_delivered"],"pilot_area": ["karve_nagar", "sus_pashan"],"price_unit": ["kg", "g500", "g250", "bunch", "piece", "pack", "box"],"report_reason": ["wrong_weight", "bad_quality", "rude", "fake_listing", "other"],"report_status": ["open", "actioned", "dismissed"],"request_miss_reason": ["buyer_not_there", "vendor_unavailable", "other"],"review_status": ["visible", "hidden"],"stop_event_type": ["arrived", "leaving_soon", "left", "not_going"],"user_role": ["buyer", "vendor", "admin"],"vehicle_type": ["tempo", "thela"],"vendor_status": ["pending", "needs_info", "verified", "rejected", "suspended"]
+            "admin_level": ["owner", "field_staff"],"item_review_status": ["pending", "approved", "rejected"],"member_role": ["buyer", "vendor"],"membership_source": ["payment", "admin_grant", "autopay"],"notif_type": ["arrival", "leaving_soon", "deal", "not_coming", "request_reply", "vendor_new_requests", "vendor_new_rating", "society_added", "vendor_item_review", "membership_expiring", "membership_expired"],"order_fulfilment": ["pickup", "door"],"order_status": ["placed", "price_changed", "confirmed", "rejected", "cancelled", "expired", "delivered", "not_delivered"],"payment_status": ["created", "paid", "failed", "refunded", "mismatch", "expired"],"pilot_area": ["karve_nagar", "sus_pashan"],"price_unit": ["kg", "g500", "g250", "bunch", "piece", "pack", "box"],"report_reason": ["wrong_weight", "bad_quality", "rude", "fake_listing", "other"],"report_status": ["open", "actioned", "dismissed"],"request_miss_reason": ["buyer_not_there", "vendor_unavailable", "other"],"review_status": ["visible", "hidden"],"stop_event_type": ["arrived", "leaving_soon", "left", "not_going"],"user_role": ["buyer", "vendor", "admin"],"vehicle_type": ["tempo", "thela"],"vendor_status": ["pending", "needs_info", "verified", "rejected", "suspended"]
           }
         }
 } as const

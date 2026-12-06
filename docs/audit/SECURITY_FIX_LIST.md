@@ -4,7 +4,7 @@ Things that need fixing, found in the security review that started 2026-12-05. F
 Each item: what's wrong, where, the fix, severity (Critical / High / Medium / Low) and effort (S < 1h, M = half a day, L = a day or more).
 Status is `Pending` unless noted. Items marked **Unverified** can only be checked in the hosted Supabase or Vercel dashboard.
 
-**Totals:** 0 Critical · 0 High · 4 Medium · 10 Low, plus 5 hosted-dashboard checks.
+**Totals:** 0 Critical · 0 High · 4 Medium · 11 Low, plus 5 hosted-dashboard checks.
 No Critical or High issue was found in the code. Prices, quantities and order ownership are enforced in Postgres, every table has RLS, and no secrets are committed.
 
 ---
@@ -134,6 +134,12 @@ No Critical or High issue was found in the code. Prices, quantities and order ow
 - **Fix:** Add `pnpm.overrides` in the root `package.json` for `cross-spawn >=7.1.1`, `ws` (`>=7.5.14` on 7.x, `>=8.23.0` on 8.x), `glob >=14.0.6`, `minimatch >=11.0.8`, `terser >=5.51.3` and `node-forge >=1.4.4`. Then run `pnpm install && pnpm verify`. Add `pnpm audit --prod --audit-level=high` to CI.
 
 ---
+
+## G. Membership payments (2026-12-05)
+
+| ID | Issue | Severity | Effort | Status |
+|---|---|---|---|---|
+| PAY-01 | Membership settings and plan price changes are not in `admin_actions` (that table needs a subject user). Only `app_settings.updated_at` shows when; not who. Fix: a small `admin_settings_log` table written by `admin_set_membership_settings` and `admin_set_plan`. Grants and cancels are logged. | Low | S | Pending |
 
 ## Z. Check on the hosted dashboards (Unverified)
 

@@ -6,7 +6,7 @@ import { APP_NAME } from '@sabzi/shared/constants';
 import { AdminProvider, useAdmin } from '../../lib/admin';
 import { canAccess, navFor } from '../../lib/nav';
 import { Empty, Skeleton } from '../../components/ui';
-import { ShoppingBasket as Basket, Building2, Inbox, LayoutGrid, LogOut, MapPin, ReceiptText, Settings, ShieldCheck, Shapes, Store, UserRound, UsersRound } from 'lucide-react';
+import { ShoppingBasket as Basket, BadgeCheck, Building2, CreditCard, Inbox, LayoutGrid, LogOut, MapPin, ReceiptText, Settings, ShieldCheck, Shapes, Store, UserRound, UsersRound } from 'lucide-react';
 import type { NavIcon } from '../../lib/nav';
 
 const NAV_ICONS: Record<NavIcon, typeof Store> = {
@@ -19,6 +19,8 @@ const NAV_ICONS: Record<NavIcon, typeof Store> = {
   items: Basket,
   categories: Shapes,
   orders: ReceiptText,
+  members: BadgeCheck,
+  payments: CreditCard,
   moderation: ShieldCheck,
   team: UsersRound,
   settings: Settings,

@@ -1,11 +1,11 @@
 'use client';
 import Link from 'next/link';
-import { BarChart3, CalendarDays, ClipboardList, LogOut, MapPin, Package, QrCode, Star, Sun, UserRound, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, BarChart3, CalendarDays, ClipboardList, LogOut, MapPin, Package, QrCode, Star, Sun, UserRound, type LucideIcon } from 'lucide-react';
 import { APP_NAME } from '@sabzi/shared/constants';
 import { VENDOR_NAV, type VendorNavItem } from '../../lib/vendor/nav';
 
 const ICONS: Record<VendorNavItem['icon'], LucideIcon> = {
-  today: Sun, orders: ClipboardList, menu: CalendarDays, items: Package, stops: MapPin, reports: BarChart3, reviews: Star, qr: QrCode, profile: UserRound,
+  today: Sun, orders: ClipboardList, menu: CalendarDays, items: Package, stops: MapPin, reports: BarChart3, reviews: Star, qr: QrCode, membership: BadgeCheck, profile: UserRound,
 };
 const STATUS: Record<string, string> = { verified: 'Verified', pending: 'Waiting for verification', needs_info: 'More info needed', rejected: 'Not approved', suspended: 'Paused' };
 

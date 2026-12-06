@@ -23,6 +23,8 @@ export function tapDecision(data: Data, s: { status: string; role: string | null
     return { kind: 'pending', href: `${path}${q}` };
   }
   if (s.status !== 'signedIn') return { kind: 'wait' };
+  // /account/* screens serve both roles (membership reminders).
+  if (t.pathname.startsWith('/account/')) return { kind: 'go' };
   if ((s.role === 'vendor') !== vendorTarget) return { kind: 'ignore' };
   return { kind: 'go' };
 }

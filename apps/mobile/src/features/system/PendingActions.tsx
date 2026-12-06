@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 import { formatIstTime } from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -22,7 +23,18 @@ export function PendingList({ actions, onRetry, onConfirm }: { actions: QueuedAc
             </View>
             <StatusPill status={PILL[a.status]} label={en.system.status[a.status]} />
           </View>
-          {a.status === 'failed' ? <Button label={en.common.retry} variant="tertiary" fullWidth={false} onPress={() => onRetry(a.clientId)} /> : null}
+          {a.status === 'failed' && a.lastError === 'membership_required' ? (
+            <>
+              <Text variant="bodySmall" color="error">{en.membership.queueBlocked}</Text>
+              <View style={{ flexDirection: 'row', gap: t.spacing.xs }}>
+                <Button label={en.membership.renew} variant="tertiary" fullWidth={false} onPress={() => router.push('/account/membership')} />
+                {/* After renewing, send it again. */}
+                <Button label={en.common.retry} variant="tertiary" fullWidth={false} onPress={() => onRetry(a.clientId)} />
+              </View>
+            </>
+          ) : a.status === 'failed' ? (
+            <Button label={en.common.retry} variant="tertiary" fullWidth={false} onPress={() => onRetry(a.clientId)} />
+          ) : null}
           {a.status === 'needs_confirm' ? (
             <>
               <Text variant="bodySmall">{en.system.staleQ(formatIstTime(new Date(a.createdAt)))}</Text>

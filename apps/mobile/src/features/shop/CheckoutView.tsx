@@ -31,6 +31,7 @@ import { AddControl } from './AddControl';
 import { ProductImage } from './ProductImage';
 import { useAddressFor, useOrderSlots, useShopVendor } from './hooks';
 import { clientIdFor, firstName, pickSlot, slotKey, soldOutBlocksSlot } from './logic';
+import { useMembershipGate } from '../membership/gate';
 import { en } from '../../i18n/en';
 import { bucket, track } from '../../lib/analytics';
 import { reportError } from '../../lib/monitoring';
@@ -67,6 +68,8 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
   const [flatError, setFlatError] = useState<string | null>(null);
   const [savingFlat, setSavingFlat] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Membership gate (spec 2026-12-05 §7): Place order opens the sheet; paying places the same order.
+  const gate = useMembershipGate('buyer');
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const client = useRef<{ cartKey: string; id: string } | null>(null);
@@ -166,7 +169,7 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
     }
   };
 
-  const submit = async () => {
+  const submit = async (opts: { member?: boolean } = {}) => {
     if (!slot) return;
     setError(null);
     const parsed = placeOrderSchema.safeParse({
@@ -181,6 +184,10 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
     if (!parsed.success) {
       track('order_failed', { vendor_id: cart.vendorId, reason_code: 'validation' });
       setError(parsed.error.issues[0]?.message ?? en.errors.invalid_items);
+      return;
+    }
+    if (gate.blocked && !opts.member) {
+      gate.openFor(() => void submit({ member: true }));
       return;
     }
     // Same cart → same key, so a retry after a lost answer returns the same order (no duplicate).
@@ -205,6 +212,11 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
       nav.placed(r, cart.vendorName);
     } catch (e) {
       const code = errorCode(e);
+      if (code === 'membership_required') {
+        void gate.refetch();
+        gate.openFor(() => void submit({ member: true }));
+        return;
+      }
       track('order_failed', { vendor_id: cart.vendorId, reason_code: code });
       if (code === 'unknown') reportError(e, 'checkout.place_order', { vendor_id: cart.vendorId, lines: cart.lines.length });
       setError(errorMessage(e));
@@ -265,7 +277,12 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
   return (
     <Screen
       header={header}
-      footer={<Button label={en.shop.placeOrder} size="xl" onPress={submit} disabled={!canPlace} loading={submitting} testID="place-order" />}
+      footer={
+        <View style={{ gap: t.spacing.xs }}>
+          {gate.blocked ? <Text variant="caption" weight="400" color="textSecondary" align="center" testID="membership-needed">{en.membership.neededToOrder}</Text> : null}
+          <Button label={en.shop.placeOrder} size="xl" onPress={() => void submit()} disabled={!canPlace} loading={submitting} testID="place-order" />
+        </View>
+      }
       testID="checkout"
     >
       {otherSociety ? (
@@ -399,6 +416,7 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
 
       {error ? <Banner kind="error" message={error} testID="checkout-error" /> : null}
       {toast ? <Snackbar kind="info" message={toast} testID="cart-toast" /> : null}
+      {gate.sheet}
     </Screen>
   );
 }

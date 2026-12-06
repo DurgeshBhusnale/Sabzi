@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { ChevronRight, Settings, Bell, Mail, Phone, Star } from 'lucide-react-native';
+import { BadgeCheck, ChevronRight, Settings, Bell, Mail, Phone, Star } from 'lucide-react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { LIMITS, PILOT_AREA_LABELS } from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -10,6 +10,8 @@ import { removeSociety, setPrimarySociety } from '../buyer/api';
 import { useMyVendor } from '../vendor/hooks';
 import { useSession } from '../auth/session';
 import { en } from '../../i18n/en';
+import { useMembershipRow } from '../membership/hooks';
+import { statusLine } from '../membership/logic';
 
 export function LinkRow({ icon, label, onPress, sub, last, danger, chevron = !danger, testID }: { icon: LucideIcon; label: string; onPress: () => void; sub?: string; last?: boolean; danger?: boolean; chevron?: boolean; testID?: string }) {
   const t = useTheme();
@@ -95,6 +97,7 @@ export function VendorBadge() {
 export function ProfileScreen({ onBack }: { onBack?: () => void }) {
   const t = useTheme();
   const { account } = useSession();
+  const membership = useMembershipRow();
   if (!account) return null;
   const emailSub = account.email && account.email_verified ? account.email : account.pending_email ? `${account.pending_email} · ${en.profile.emailUnverified}` : en.profile.emailHint;
   return (
@@ -124,6 +127,9 @@ export function ProfileScreen({ onBack }: { onBack?: () => void }) {
               sub={emailSub}
               onPress={() => router.push('/account/email')}
             />
+          ) : null}
+          {account.role === 'buyer' && membership ? (
+            <LinkRow icon={BadgeCheck} label={en.membership.title} sub={statusLine(membership, 'buyer')} onPress={() => router.push('/account/membership')} testID="profile-membership" />
           ) : null}
           <LinkRow icon={Bell} label={en.profile.notifSettings} onPress={() => router.push('/account/notifications')} />
           <LinkRow icon={Settings} label={en.profile.settings} onPress={() => router.push('/account/settings')} last />

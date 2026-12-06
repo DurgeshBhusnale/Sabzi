@@ -1,5 +1,6 @@
 /** Vendor web portal copy (short Indian English, same words as the vendor app where the feature is the same). */
 export const ERRORS: Record<string, string> = {
+  membership_required: 'Your membership has ended. Renew it on the Membership page to publish your menu.',
   wrong_role: "This isn't available for your account.",
   vendor_suspended: 'Your account is paused. Our team will call you.',
   vendor_not_verified: 'Buyers will see you after our team verifies you.',

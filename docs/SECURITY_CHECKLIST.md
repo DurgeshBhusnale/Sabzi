@@ -34,7 +34,7 @@ Severity guide: **Critical** means someone can take over accounts, read other us
 | 2.3 | Authentication, OTP, sessions | touch sign-in, sign-up, sign-out, tokens, account linking |
 | 2.4 | OAuth / SSO | add a provider or change redirects |
 | 2.5 | Money: prices, quantities, totals | involve prices, carts, orders, totals |
-| 2.6 | Payments | take any online payment (none in v1) |
+| 2.6 | Payments | take any online payment (memberships via Razorpay since 2026-12-05) |
 | 2.7 | Coupons, rewards, referrals | give discounts, points, credits or referral bonuses |
 | 2.8 | Input handling and injection | accept user text, build SQL or filters, render user content |
 | 2.9 | XSS and web headers | add web pages or render user content on the web |
@@ -88,10 +88,11 @@ Severity guide: **Critical** means someone can take over accounts, read other us
 - [ ] State changes (`placed → confirmed → delivered`) check the current status and owner, with `for update` against races.
 - [ ] Idempotency: retried requests with the same `client_id` don't create duplicates.
 
-### 2.6 Payments (not in v1; check if ever added)
-- [ ] Payment is confirmed only by a **server-side webhook with a verified signature** from the gateway (Razorpay, Stripe), never by the app saying "paid".
+### 2.6 Payments (memberships via Razorpay since 2026-12-05)
+- [ ] Payment is confirmed only by a **server-side webhook with a verified signature** from the gateway (Razorpay, Stripe), never by the app saying "paid". A faster client "confirm" path is fine only if the server re-checks the signature **and** fetches the payment from the gateway (`payments-confirm`).
 - [ ] The amount charged is computed on the server and compared with what the gateway reports.
-- [ ] Webhooks are idempotent (dedupe on the gateway event id) and replay-safe (timestamp window).
+- [ ] Webhooks are idempotent (dedupe on the gateway event id) and replay-safe (timestamp window). Razorpay signs no timestamp, so there: dedupe on `X-Razorpay-Event-Id` plus idempotent SQL (`activate_payment` per order).
+- [ ] Hosted checkout pages accept only a well-formed gateway order id and return to one fixed app link (no open redirect); the CSP allows only the gateway's script and frame hosts.
 - [ ] Gateway secret keys live only in edge function secrets.
 - [ ] Refunds and payouts require admin and are logged in `admin_actions`.
 
