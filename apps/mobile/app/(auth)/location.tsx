@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { PermissionRationale } from '../../src/features/system/PermissionRationale';
 import { requestLocationPermission } from '../../src/lib/permissions';
 import { en } from '../../src/i18n/en';
+import { track } from '../../src/lib/analytics';
 
 /** S-09; then into the role's onboarding (buyer B-01, vendor V-01). */
 export default function LocationRationale() {
@@ -21,7 +22,10 @@ export default function LocationRationale() {
         setBusy(false);
         next();
       }}
-      onSkip={next}
+      onSkip={() => {
+        track('permission_skipped', { permission: 'location', context: 'onboarding' });
+        next();
+      }}
     />
   );
 }

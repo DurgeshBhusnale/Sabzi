@@ -26,14 +26,16 @@ export default function SignIn({ google = signInWithGoogle }: { google?: typeof 
   const go = async () => {
     setBusy(true);
     setError(null);
+    track('sign_in_started', { method: 'google' });
     const r = await google();
     setBusy(false);
     if (r.ok) {
-      track('signup_completed', { method: 'google' });
+      track('signed_in', { method: 'google' });
       await refresh();
       router.replace('/');
       return;
     }
+    track('sign_in_failed', { method: 'google', step: 'google', reason_code: r.code });
     setError(r.code === 'cancelled' ? en.auth.googleCancelled : r.code === 'network' ? en.errors.network : en.auth.googleFailed);
   };
 
@@ -47,8 +49,14 @@ export default function SignIn({ google = signInWithGoogle }: { google?: typeof 
           {AUTH_METHODS.phoneOtp ? <Button label={en.auth.phoneTitle} variant="secondary" onPress={() => router.push('/(auth)/phone')} /> : null}
           {AUTH_METHODS.emailOtp ? (
             <>
-              <Button label={en.auth.signInEmail} variant="secondary" disabled={!consent} onPress={() => router.push({ pathname: '/(auth)/email', params: { mode: 'signin' } })} testID="email-signin" />
-              <Button label={en.auth.createAccountEmail} variant="secondary" disabled={!consent} onPress={() => router.push({ pathname: '/(auth)/email', params: { mode: 'signup' } })} testID="email-signup" />
+              <Button label={en.auth.signInEmail} variant="secondary" disabled={!consent} onPress={() => {
+                  track('sign_in_started', { method: 'email', mode: 'signin' });
+                  router.push({ pathname: '/(auth)/email', params: { mode: 'signin' } });
+                }} testID="email-signin" />
+              <Button label={en.auth.createAccountEmail} variant="secondary" disabled={!consent} onPress={() => {
+                  track('sign_in_started', { method: 'email', mode: 'signup' });
+                  router.push({ pathname: '/(auth)/email', params: { mode: 'signup' } });
+                }} testID="email-signup" />
             </>
           ) : null}
         </View>

@@ -21,7 +21,8 @@
     "./visits": "./src/visits.ts",
     "./catalogue": "./src/catalogue.ts",
     "./vendorOrders": "./src/vendorOrders.ts",
-    "./membership": "./src/membership.ts"
+    "./membership": "./src/membership.ts",
+    "./analytics": "./src/analytics.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

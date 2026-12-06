@@ -10,6 +10,7 @@ import { useBuyer } from '../buyer/BuyerContext';
 import { AppErrorException } from '../../lib/errors';
 import { en } from '../../i18n/en';
 import { applyReorder, planReorder, replaceWithReorder } from './reorder';
+import { track } from '../../lib/analytics';
 
 type ReorderOrder = { id: string; vendor_id: string; vendor_name: string; society_id: string; lines: OrderLine[] };
 type Pending = { vendor: CartVendor; items: CartItemInput[]; skipped: string[] };
@@ -30,6 +31,7 @@ export function useReorder(): { reorder: (o: ReorderOrder) => Promise<void>; bus
   const r = en.account.reorder;
 
   const finish = (p: Pending) => {
+    track('reorder_completed', { vendor_id: p.vendor.vendorId, items: p.items.length, skipped: p.skipped.length });
     setSocietyId(p.vendor.societyId);
     if (p.skipped.length) setToast({ message: r.skipped(p.skipped), kind: 'info', viewCart: true });
     else router.push('/buyer/cart');
@@ -38,10 +40,12 @@ export function useReorder(): { reorder: (o: ReorderOrder) => Promise<void>; bus
   const reorder = async (o: ReorderOrder) => {
     setBusyId(o.id);
     setToast(null);
+    track('reorder_started', { order_id: o.id, vendor_id: o.vendor_id });
     try {
       const shop = await qc.fetchQuery({ queryKey: shopKeys.vendor(o.vendor_id, o.society_id), queryFn: () => shopVendor(o.vendor_id, o.society_id), staleTime: 0 });
       const plan = planReorder(o, shop);
       if (!plan.ok) {
+        track('reorder_failed', { vendor_id: o.vendor_id, reason_code: plan.reason });
         setToast({ message: plan.reason === 'unavailable' ? r.unavailable(o.vendor_name) : r.noneAvailable(o.vendor_name), kind: 'error', viewCart: false });
         return;
       }
@@ -51,6 +55,7 @@ export function useReorder(): { reorder: (o: ReorderOrder) => Promise<void>; bus
       }
       finish(plan);
     } catch (e) {
+      track('reorder_failed', { vendor_id: o.vendor_id, reason_code: e instanceof AppErrorException ? e.appError.code : 'unknown' });
       setToast({ message: e instanceof AppErrorException ? e.message : en.errors.unknown, kind: 'error', viewCart: false });
     } finally {
       setBusyId(null);

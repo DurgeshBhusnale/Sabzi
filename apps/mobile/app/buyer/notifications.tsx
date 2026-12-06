@@ -33,7 +33,7 @@ export default function Notifications() {
               onPress={async () => {
                 if (!n.opened_at) {
                   await markOpened(n.id);
-                  track('alert_opened', { type: n.type });
+                  track('alert_opened', { type: n.type, via: 'inbox', vendor_id: (n.payload as { vendor_id?: string } | null)?.vendor_id ?? null, cold_start: false });
                   qc.invalidateQueries({ queryKey: buyerKeys.notifications });
                 }
                 router.push(notificationTarget(n) as never);

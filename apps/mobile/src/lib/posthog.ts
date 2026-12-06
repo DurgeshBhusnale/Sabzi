@@ -1,46 +1,63 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
-import { Platform } from 'react-native';
-import type { AnalyticsEvent } from '@sabzi/shared';
-import { newClientId } from './ids';
-import type { Props } from './analytics';
+import { POSTHOG } from '@sabzi/shared';
+import PostHog from 'posthog-react-native';
+import type { AnalyticsClient } from './analytics';
+
+export const DEFAULT_POSTHOG_HOST = POSTHOG.host;
 
 /**
- * Minimal PostHog sink over its HTTP batch API (no SDK, no autocapture, no screen recording).
- * The distinct id is a random per-install id, never the phone or user id. Disabled without a key.
+ * Which PostHog key the app uses: EXPO_PUBLIC_POSTHOG_KEY if set, else the project key in shared `POSTHOG`
+ * for release builds. Development builds send nothing unless the env var is set on purpose.
  */
-export function createPosthogSink(opts: { key: string | undefined; host?: string; fetchImpl?: typeof fetch; flushAt?: number }) {
+export function posthogKey(envKey: string | undefined = process.env.EXPO_PUBLIC_POSTHOG_KEY, dev: boolean = __DEV__): string | undefined {
+  return envKey || (dev ? undefined : POSTHOG.key);
+}
+
+type PostHogLike = Pick<PostHog, 'capture' | 'screen' | 'identify' | 'register' | 'reset' | 'flush'>;
+
+/**
+ * PostHog over its official React Native SDK (queue saved to disk, retries, app lifecycle events,
+ * sessions). Privacy choices (DECISIONS 2026-12-05):
+ * - no touch autocapture and no session replay: we send only the events in docs/ANALYTICS.md;
+ * - person profiles only for signed-in users, identified by their random account id (never phone/email);
+ * - no PostHog error tracking (Sentry does that) and no surveys or feature-flag calls at start, to keep
+ *   the app light on 3G.
+ * Returns null without a key, so local and test builds send nothing.
+ */
+export function createPosthogClient(opts: {
+  key: string | undefined;
+  host?: string;
+  /** Tests inject a fake SDK instance. */
+  make?: (key: string, host: string) => PostHogLike;
+}): (AnalyticsClient & { instance: PostHogLike }) | null {
   if (!opts.key) return null;
-  const host = (opts.host ?? 'https://eu.i.posthog.com').replace(/\/$/, '');
-  const fetchImpl = opts.fetchImpl ?? fetch;
-  let distinctId: string | null = null;
-  let queue: { event: string; properties: Props; timestamp: string }[] = [];
-  const flushAt = opts.flushAt ?? 10;
-
-  const getId = async () => {
-    if (distinctId) return distinctId;
-    distinctId = (await AsyncStorage.getItem('sabzi.analyticsId').catch(() => null)) ?? newClientId();
-    AsyncStorage.setItem('sabzi.analyticsId', distinctId).catch(() => undefined);
-    return distinctId;
-  };
-
-  const flush = async () => {
-    if (queue.length === 0) return;
-    const batch = queue;
-    queue = [];
-    const id = await getId();
-    await fetchImpl(`${host}/batch/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ api_key: opts.key, batch: batch.map((b) => ({ ...b, distinct_id: id })) }),
-    }).catch(() => {
-      queue = [...batch, ...queue].slice(-200); // keep for the next try, bounded
+  const host = (opts.host || DEFAULT_POSTHOG_HOST).replace(/\/$/, '');
+  const ph =
+    opts.make?.(opts.key, host) ??
+    new PostHog(opts.key, {
+      host,
+      captureAppLifecycleEvents: true,
+      enableSessionReplay: false,
+      personProfiles: 'identified_only',
+      errorTracking: { autocapture: false },
+      capturePushNotificationSubscriptions: false,
+      capturePushNotificationOpened: false,
+      preloadFeatureFlags: false,
+      disableSurveys: true,
+      flushAt: 20,
     });
+  return {
+    instance: ph,
+    capture: (event, props) => ph.capture(event, props as never),
+    screen: (name, props) => {
+      void ph.screen(name, props as never);
+    },
+    identify: (userId, personProps) => ph.identify(userId, { $set: personProps } as never),
+    register: (props) => {
+      void ph.register(props as never);
+    },
+    reset: () => ph.reset(),
+    flush: () => {
+      void ph.flush();
+    },
   };
-
-  const sink = (event: AnalyticsEvent, props: Props) => {
-    queue.push({ event, properties: { ...props, app_version: Constants.expoConfig?.version ?? null, platform: Platform.OS, $lib: 'sabzi-http' }, timestamp: new Date().toISOString() });
-    if (queue.length >= flushAt || event === 'app_opened') flush();
-  };
-  return { sink, flush };
 }

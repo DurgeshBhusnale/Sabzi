@@ -8,6 +8,7 @@ import { QrView } from '../../../../components/vendor/QrView';
 import { buildStickerPdf, downloadPdf } from '../../../../lib/pdf';
 import { publicImage } from '../../../../lib/vendor/api';
 import { useVendor } from '../../../../lib/vendor/session';
+import { track } from '../../../../lib/analytics';
 
 export default function QrPage() {
   const v = useVendor();
@@ -29,6 +30,7 @@ export default function QrPage() {
           }
           const { pdf } = await buildStickerPdf({ name: vendor.display_name, code: vendor.code, verified: vendor.status === 'verified', photoJpg: photo });
           downloadPdf(pdf, `sticker-${vendor.code}.pdf`);
+          track('sticker_pdf_downloaded', { has_photo: !!photo, verified: vendor.status === 'verified' });
         }} />
     </div>
   );

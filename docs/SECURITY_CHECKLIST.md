@@ -49,6 +49,7 @@ Severity guide: **Critical** means someone can take over accounts, read other us
 | 2.18 | Dependencies | add or upgrade a package |
 | 2.19 | Security misconfiguration | change `config.toml`, `app.json`, `next.config.ts`, CI or dashboards |
 | 2.20 | Predictable tokens and IDs | create codes, links, invites or tokens |
+| 2.21 | Analytics and error reporting | add a `track()` event, a Sentry report, or a new third-party telemetry SDK |
 
 ### 2.1 Access control, IDOR, RLS
 - [ ] Every new table has `enable row level security` and explicit policies. There's no `using (true)` on anything private.
@@ -175,6 +176,14 @@ Severity guide: **Critical** means someone can take over accounts, read other us
 ### 2.20 Predictable tokens and IDs
 - [ ] Anything that grants access (invite links, share tokens, codes) uses `gen_random_uuid()` or `gen_random_bytes()`, never `random()` or sequential ids.
 - [ ] Public short codes (order numbers, vendor codes) never grant access on their own.
+
+### 2.21 Analytics and error reporting
+- [ ] New events are in the catalogue (`packages/shared/src/analytics.ts`) and `docs/ANALYTICS.md`; properties are ids, counts, flags and short codes. Nothing a person typed (except the capped search query), no phone, name, email, address, note or exact location.
+- [ ] Events go through `track()` (which runs `sanitizeEventProps`); never call the PostHog SDK directly.
+- [ ] People are identified only by their account uuid; analytics is reset on sign-out.
+- [ ] Sentry reports go through the scrubbers (`beforeSend` / `scrubSensitiveText`); `extra` holds safe context only; no request bodies, headers or cookies; `sendDefaultPii` stays false; no screenshots or session replay.
+- [ ] Only the public PostHog key and Sentry DSN are in client env (`EXPO_PUBLIC_` / `NEXT_PUBLIC_`); `SENTRY_AUTH_TOKEN` is build-time only (EAS secret / hosting env).
+- [ ] A new telemetry host is added to the web CSP only when its key is set.
 
 ---
 

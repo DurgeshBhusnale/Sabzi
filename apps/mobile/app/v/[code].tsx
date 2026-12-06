@@ -21,9 +21,12 @@ export default function QrEntry() {
   const code = parsed.success ? parsed.data : null;
   const { status, step } = useSession();
   const vendor = useQuery({ queryKey: ['qr', code], queryFn: () => vendorByCode(code!), enabled: status === 'signedIn' && !!code });
+  // Wait for the session so we know whether the scan came from a new (signed-out) phone: the growth signal.
+  const sessionKnown = status !== 'loading';
   useEffect(() => {
-    track('qr_scanned', { source: 'app' });
-  }, []);
+    if (sessionKnown) track('qr_scanned', { source: 'app', kind: 'vendor', valid_code: !!code, signed_in: status === 'signedIn' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionKnown]);
   useEffect(() => {
     if (status === 'signedOut' && code) setPendingRoute(`/v/${code}`);
   }, [status, code]);

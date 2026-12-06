@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ArrowLeft, History } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/ThemeProvider';
@@ -12,6 +12,7 @@ import { ShopScope } from '../../src/features/shop/ShopScope';
 import { useCartBarFooter } from '../../src/features/shop/CartBar';
 import { parseRecent, pushRecent, RECENT_SEARCHES_KEY } from '../../src/features/shop/logic';
 import { en } from '../../src/i18n/en';
+import { track } from '../../src/lib/analytics';
 
 const DEBOUNCE_MS = 300;
 const MIN_CHARS = 2;
@@ -37,6 +38,14 @@ export default function Search() {
     const id = setTimeout(() => setTerm(q.trim()), DEBOUNCE_MS);
     return () => clearTimeout(id);
   }, [q]);
+  // One event per settled search: what people look for, and what we don't have (results: 0).
+  const tracked = useRef<string | null>(null);
+  const resultCount = res.data?.length;
+  useEffect(() => {
+    if (!active || resultCount === undefined || tracked.current === term) return;
+    tracked.current = term;
+    track('search_performed', { query: term.toLowerCase().slice(0, 40), results: resultCount, has_results: resultCount > 0 });
+  }, [active, term, resultCount]);
 
   const remember = (value: string) => {
     const next = pushRecent(recent, value);
@@ -44,6 +53,7 @@ export default function Search() {
     AsyncStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next)).catch(() => undefined);
   };
   const runRecent = (value: string) => {
+    track('search_recent_used');
     setQ(value);
     setTerm(value);
     remember(value);

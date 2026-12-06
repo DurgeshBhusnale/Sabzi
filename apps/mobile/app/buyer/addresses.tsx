@@ -38,7 +38,10 @@ export default function Addresses() {
   const [msg, setMsg] = useState<Msg | null>(null);
 
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: addressKeys.all }), qc.invalidateQueries({ queryKey: buyerKeys.mine })]);
-  const notServed = (name: string, id: string) => router.push({ pathname: '/buyer-setup/not-served', params: { name, id } });
+  const notServed = (name: string, id: string) => {
+    track('society_not_served', { society_id: id, context: 'addresses' });
+    return router.push({ pathname: '/buyer-setup/not-served', params: { name, id } });
+  };
   const act = async (id: string, fn: () => Promise<unknown>, done: string) => {
     setBusyId(id);
     setMsg(null);
@@ -81,16 +84,20 @@ export default function Addresses() {
             // A saved society that lost its vendors keeps the existing "not served" behaviour.
             if (!a.served) return notServed(a.society_name, a.society_id);
             setSocietyId(a.society_id);
-            track('society_selected');
+            track('society_selected', { society_id: a.society_id, context: 'switch' });
             if (picking && router.canGoBack()) router.back();
           },
           onEdit: (a) => router.push({ pathname: '/buyer/address-edit', params: { societyId: a.society_id } }),
-          onMakeDefault: (a) => void act(a.society_id, () => setPrimarySociety(a.society_id), en.account.addresses.defaultSet(addressTitle(a))),
+          onMakeDefault: (a) => {
+            track('address_made_default', { society_id: a.society_id });
+            void act(a.society_id, () => setPrimarySociety(a.society_id), en.account.addresses.defaultSet(addressTitle(a)));
+          },
           onRemove: (a) =>
             void act(
               a.society_id,
               async () => {
                 await removeAddress(a.society_id);
+                track('address_removed', { society_id: a.society_id });
                 // The active society went away: fall back to the (new) primary one.
                 if (societyId === a.society_id) setActiveSociety(null);
               },
@@ -109,7 +116,10 @@ export default function Addresses() {
               setBusyId(null);
             }
           },
-          onNotListed: (name) => router.push({ pathname: '/buyer-setup/not-served', params: { name } }),
+          onNotListed: (name) => {
+            track('society_not_listed', { context: 'addresses' });
+            router.push({ pathname: '/buyer-setup/not-served', params: { name } });
+          },
           onUseLocation: async () => {
             setLocating(true);
             setMsg(null);

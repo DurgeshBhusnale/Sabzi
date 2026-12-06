@@ -81,7 +81,7 @@ Full steps are in `docs/RELEASE_CHECKLIST.md`. In short:
 5. **Testing subdomain**: point it at the `apps/admin` deployment; set `NEXT_PUBLIC_BASE_URL` there and `EXPO_PUBLIC_BASE_URL` in EAS; set `ANDROID_SHA256_CERT_FINGERPRINTS`.
 6. **Brand**: final name/logo → `APP_NAME`, `assets/brand/mark.svg` (regenerate icons), Play Store URL, support phone/email.
 7. **Legal**: review `/privacy` and `/terms` (DPDP), name a grievance officer.
-8. **PostHog** key (optional for the pilot).
+8. **PostHog + Sentry** (analytics and error tracking, 2026-12-05): create the projects and add the keys listed in TECH_SPEC §11 (steps in `docs/ANALYTICS.md` and the release checklist §7). Both stay off until their keys are set. Needs a new native build.
 9. **EAS builds**: preview APK on a 2 GB phone with 3G throttling, then production AAB to the internal testing track.
 10. Answer the open questions in `docs/QUESTIONS.md`.
 11. **Security fixes (2026-12-05, `docs/audit/SECURITY_FIX_LIST.md`)**, after merging:

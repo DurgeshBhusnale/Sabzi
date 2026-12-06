@@ -17,7 +17,7 @@ jest.mock('../src/lib/offline/OfflineProvider', () => ({
   useOffline: () => ({ online: true, weak: false, runOrQueue: async (_k: string, _p: unknown, _l: string, direct: (cid: string) => Promise<unknown>) => ({ queued: false, result: await direct('cid-1') }) }),
 }));
 jest.mock('../src/features/notifications/BlockedBanner', () => ({ NotificationsBlockedBanner: () => null }));
-jest.mock('../src/lib/analytics', () => ({ track: jest.fn() }));
+jest.mock('../src/lib/analytics', () => ({ ...jest.requireActual('../src/lib/analytics'), track: jest.fn() }));
 const mockVendor = jest.fn();
 const mockSlots = jest.fn();
 jest.mock('../src/features/shop/api', () => ({

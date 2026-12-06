@@ -14,6 +14,7 @@ import { getNotifyPrefs, setNotifyPref, type NotifyPrefs } from '../../src/featu
 import { useSession } from '../../src/features/auth/session';
 import { notificationPermission, openAppSettings } from '../../src/lib/permissions';
 import { en } from '../../src/i18n/en';
+import { track } from '../../src/lib/analytics';
 
 const PREFS_KEY = ['notify-prefs'] as const;
 
@@ -72,7 +73,10 @@ export default function Settings() {
             <SegmentedControl<SchemePreference>
               testID="theme"
               value={t.preference}
-              onChange={t.setPreference}
+              onChange={(v) => {
+                track('theme_changed', { theme: v });
+                t.setPreference(v);
+              }}
               options={[
                 { value: 'system', label: en.settings.system },
                 { value: 'light', label: en.settings.light },

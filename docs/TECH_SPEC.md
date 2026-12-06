@@ -226,7 +226,9 @@ Other rules:
 
 ## 10. Analytics events (M11)
 
-`signup_completed`, `society_selected`, `vendor_followed`, `vendor_unfollowed`, `menu_published`, `stock_photo_added`, `vendor_arrived`, `alert_opened`, `vendor_page_viewed`, `review_submitted`, `order_placed`, `order_answered`, `order_cancelled`, `deal_sent`, `qr_scanned`, `app_opened`. Properties never include phone numbers or names. Server-side metrics for the admin dashboard (A-02) are computed in SQL from the tables, not from PostHog.
+Core pilot events (PRD §8): `signup_completed`, `society_selected`, `vendor_followed`, `vendor_unfollowed`, `menu_published`, `stock_photo_added`, `vendor_arrived`, `alert_opened`, `vendor_page_viewed`, `review_submitted`, `order_placed`, `order_answered`, `order_cancelled`, `deal_sent`, `qr_scanned`, `app_opened`.
+
+The full catalogue (100+ events across onboarding, discovery, cart, orders, vendor day, system health and the website) lives in `packages/shared/src/analytics.ts` and is documented in `docs/ANALYTICS.md`, with the privacy rules, super properties, Sentry setup and suggested dashboards. The app and web send events with the PostHog SDKs (`posthog-react-native`, `posthog-js`), identified by the random account id only. Properties never include phone numbers, names, emails, addresses or free text. Server-side metrics for the admin dashboard (A-02) are computed in SQL from the tables, not from PostHog. Errors go to Sentry (app, website, edge functions).
 
 ## 11. Environments and configuration
 
@@ -237,7 +239,13 @@ Other rules:
 | `SUPABASE_SERVICE_ROLE_KEY` | edge functions only (Supabase secrets) | **Yes** |
 | `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` | edge function secrets | **Yes** |
 | `EXPO_ACCESS_TOKEN` | edge functions (push), EAS | **Yes** |
-| `POSTHOG_KEY` | mobile | No |
+| `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST` | mobile; optional: release builds default to `POSTHOG` in `packages/shared/src/constants.ts` (EU); set the key to send from a dev build | No (public project key) |
+| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | website; optional: production builds default to `POSTHOG` | No |
+| `EXPO_PUBLIC_SENTRY_DSN` | mobile; optional: defaults to `SENTRY.appDsn` in `packages/shared/src/constants.ts` | No (DSN is public) |
+| `NEXT_PUBLIC_SENTRY_DSN` | admin / website; optional: defaults to `SENTRY.webDsn` | No |
+| `SENTRY_DSN` | edge function secrets (the `pheri-functions` project DSN) | No |
+| `SENTRY_ORG`, `SENTRY_PROJECT` (app), `SENTRY_WEB_PROJECT` (website), `SENTRY_URL` | optional overrides; default `sattvam`, `pheri-app`, `pheri-web`, `https://de.sentry.io/` | No |
+| `SENTRY_AUTH_TOKEN` | EAS secret / Vercel env, build time only | **Yes** |
 
 Environments: **local** (Supabase CLI in Docker, used by cloud sessions and CI), **staging** (Supabase cloud project, pilot testing), **production** (pilot launch). Cloud sessions work against local only; the owner pushes migrations to staging (`supabase db push`) after merging.
 

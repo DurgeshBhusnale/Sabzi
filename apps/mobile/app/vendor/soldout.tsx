@@ -8,6 +8,7 @@ import { stopPhase } from '../../src/features/vendor/arrival';
 import { en } from '../../src/i18n/en';
 import { useInvalidateVendorOrders, useVendorOrders } from '../../src/features/vendor-orders/hooks';
 import { skipAllWarning } from '../../src/features/vendor-orders/logic';
+import { track } from '../../src/lib/analytics';
 
 /** V-10: some sold out; all sold out → "Mark today as done". */
 export default function MarkSoldOut() {
@@ -39,6 +40,7 @@ export default function MarkSoldOut() {
               label={en.vendor.markDone}
               testID="mark-done"
               onPress={async () => {
+                track('day_marked_done', { remaining_stops: remaining.length, remaining_followers: remainingFollowers, open_orders_warned: !!ordersWarning });
                 for (const s of remaining) await skipStop(s.stopId).catch(() => undefined);
                 await Promise.all([invalidate(vendorKeys.stops), invalidateOrders()]);
                 router.replace('/(vendor)/today');

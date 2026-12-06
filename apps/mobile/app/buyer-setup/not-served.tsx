@@ -7,6 +7,7 @@ import { Banner, Button, EmptyState, Screen, TextInput, TopAppBar } from '../../
 import { requestSociety } from '../../src/features/buyer/api';
 import { AppErrorException } from '../../src/lib/errors';
 import { en } from '../../src/i18n/en';
+import { track } from '../../src/lib/analytics';
 
 /**
  * B-02 / X-17 (owner review 2026-11-21): ask the team to add a society. A new society needs its name and address
@@ -37,6 +38,7 @@ export default function NotServed() {
               setError(null);
               try {
                 await requestSociety({ name, address, societyId });
+                track('society_requested', { known_society: !!societyId, has_address: !!address?.trim() });
                 router.replace({ pathname: '/buyer-setup/requested', params: { name: name.trim() } });
               } catch (e) {
                 setError(e instanceof AppErrorException ? e.message : en.errors.unknown);

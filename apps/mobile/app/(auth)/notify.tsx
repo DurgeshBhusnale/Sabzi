@@ -4,6 +4,7 @@ import { PermissionRationale } from '../../src/features/system/PermissionRationa
 import { requestNotificationPermission } from '../../src/lib/permissions';
 import { registerForPush } from '../../src/features/notifications/push';
 import { en } from '../../src/i18n/en';
+import { track } from '../../src/lib/analytics';
 
 /** S-08 */
 export default function NotifyRationale() {
@@ -23,7 +24,10 @@ export default function NotifyRationale() {
         setBusy(false);
         next();
       }}
-      onSkip={next}
+      onSkip={() => {
+        track('permission_skipped', { permission: 'notifications', context: 'onboarding' });
+        next();
+      }}
     />
   );
 }

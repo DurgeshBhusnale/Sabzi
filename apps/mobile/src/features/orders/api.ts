@@ -29,19 +29,19 @@ export async function placeOrder(input: PlaceOrderInput, clientId: string, c: Cl
     p_client_id: clientId,
   });
   if (error) raise(error);
-  track('order_placed', { lines: input.items.length, fulfilment: input.fulfilment });
   return data as unknown as PlaceOrderResult;
 }
 
 export async function cancelOrder(orderId: string, c: Client = getSupabase()): Promise<void> {
   const { error } = await c.rpc('cancel_order', { p_order_id: orderId });
   if (error) raise(error);
-  track('order_cancelled', {});
+  track('order_cancelled', { order_id: orderId });
 }
 
 export async function respondToPrice(orderId: string, accept: boolean, c: Client = getSupabase()): Promise<void> {
   const { error } = await c.rpc('respond_to_price', { p_order_id: orderId, p_accept: accept });
   if (error) raise(error);
+  track('price_change_answered', { order_id: orderId, accepted: accept });
 }
 
 export async function myOrders(c: Client = getSupabase()): Promise<OrderSummary[]> {
@@ -59,6 +59,7 @@ export async function orderDetail(orderId: string, c: Client = getSupabase()): P
 export async function reportOrderNotReceived(orderId: string, c: Client = getSupabase()): Promise<void> {
   const { error } = await c.rpc('report_order_not_received', { p_order_id: orderId });
   if (error) raise(error);
+  track('order_not_received_reported', { order_id: orderId });
 }
 
 // ---------------------------------------------------------------- vendor
@@ -76,7 +77,7 @@ export async function answerOrder(a: AnswerOrderInput, c: Client = getSupabase()
     p_prices: a.prices ?? undefined,
   });
   if (error) raise(error);
-  track('order_answered', { action: a.action });
+  track('order_answered', { order_id: a.order_id, action: a.action, repriced_lines: a.prices?.length ?? 0, has_note: !!a.note?.trim() });
   return data as unknown as { status: string };
 }
 
@@ -93,5 +94,6 @@ export async function markOrderDelivery(
     p_final_amount: opts.finalAmount ?? undefined,
   });
   if (error) raise(error);
+  track('order_delivery_marked', { outcome, orders: orderIds.length, changed: Number(data) || 0, reason: opts.reason ?? null, final_amount_changed: opts.finalAmount != null });
   return data as number;
 }

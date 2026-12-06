@@ -26,6 +26,16 @@ describe('SESS-01 security headers', () => {
     expect(csp).not.toMatch(/\*(?!\.)/);
   });
 
+  it('allows PostHog and Sentry only when they are configured', () => {
+    expect(contentSecurityPolicy(prod)).not.toMatch(/posthog|sentry/);
+    const csp = contentSecurityPolicy({ ...prod, posthogHost: 'https://eu.i.posthog.com', sentryDsn: 'https://abc123@o42.ingest.de.sentry.io/7' });
+    expect(csp).toContain('connect-src \'self\' https://abc.supabase.co wss://abc.supabase.co https://checkout.razorpay.com https://api.razorpay.com https://lumberjack.razorpay.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://o42.ingest.de.sentry.io');
+    expect(csp).toMatch(/script-src [^;]*https:\/\/eu-assets\.i\.posthog\.com/);
+    expect(csp).not.toContain('abc123');
+    // A non-https value is ignored rather than widening the policy.
+    expect(contentSecurityPolicy({ ...prod, posthogHost: 'http://evil.example', sentryDsn: 'nonsense' })).not.toMatch(/evil|nonsense/);
+  });
+
   it('relaxes only what Next dev mode needs', () => {
     const csp = contentSecurityPolicy({ supabaseUrl: 'http://127.0.0.1:54321', dev: true });
     expect(csp).toContain("'unsafe-eval'");

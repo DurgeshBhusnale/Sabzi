@@ -30,10 +30,10 @@ export async function ensureAndroidChannels(): Promise<void> {
 }
 
 
-export function openFromData(data: Data): void {
+export function openFromData(data: Data, via: 'push' | 'in_app_banner' = 'push'): void {
   if (data.notification_id) {
     markOpened(data.notification_id).catch(() => undefined);
-    track('alert_opened', { type: data.type ?? null });
+    track('alert_opened', { type: data.type ?? null, via, vendor_id: data.vendor_id ?? null, cold_start: false });
   }
   router.push(targetOf(data) as never);
 }
@@ -58,7 +58,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (d.kind === 'wait') return;
     handled.current = id;
     if (d.kind === 'go') openFromData(data);
-    else if (d.kind === 'pending') setPendingRoute(d.href);
+    else if (d.kind === 'pending') {
+      // Tapped while signed out or still loading: counted now, opened after sign-in.
+      track('alert_opened', { type: data.type ?? null, via: 'push', vendor_id: data.vendor_id ?? null, cold_start: true });
+      setPendingRoute(d.href);
+    }
   }, [lastResponse, navReady, status, account?.role]);
 
   useEffect(() => {
@@ -75,6 +79,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const received = Notifications.addNotificationReceivedListener((n) => {
       const data = (n.request.content.data ?? {}) as Data;
+      track('alert_received_in_app', { type: data.type ?? null, vendor_id: data.vendor_id ?? null });
       qc.invalidateQueries({ queryKey: ['buyer'] });
       qc.invalidateQueries({ queryKey: ['vendor'] });
       // Order news (accepted, new price, delivered…) refreshes the Orders tab and order detail at once.
@@ -84,7 +89,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         title: n.request.content.title ?? '',
         body: n.request.content.body ?? '',
         vendorName: n.request.content.title?.split(' ')[0],
-        onView: () => openFromData(data),
+        onView: () => openFromData(data, 'in_app_banner'),
       });
     });
     return () => {

@@ -4,6 +4,7 @@ import { emailSchema, otpSchema, phoneLocalSchema, toE164, nameSchema } from '@s
 import { getSupabase, type Client } from '../../lib/supabase';
 import { AppErrorException, raise } from '../../lib/errors';
 import { en } from '../../i18n/en';
+import { flushAnalytics, track } from '../../lib/analytics';
 
 export type Role = 'buyer' | 'vendor';
 
@@ -135,12 +136,14 @@ export async function addEmail(email: string, c: Client = getSupabase()): Promis
   if (!parsed.success) return { ok: false, code: 'invalid_email' };
   const { error } = await c.auth.updateUser({ email: parsed.data });
   if (error) return { ok: false, code: /already/i.test(error.message) ? 'email_taken' : 'network' };
+  track('email_add_started');
   return { ok: true };
 }
 
 export async function verifyEmailChange(email: string, token: string, c: Client = getSupabase()): Promise<VerifyResult> {
   const { error } = await c.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: 'email_change' });
   if (error) return { ok: false, code: 'otp_invalid' };
+  track('email_added');
   return { ok: true };
 }
 
@@ -165,6 +168,7 @@ export async function setMyPhone(localPhone: string, c: Client = getSupabase()):
   if (!p.success) throw new AppErrorException({ code: 'invalid_phone', message: en.errors.invalid_phone });
   const { error } = await c.rpc('set_my_phone', { p_phone: toE164(p.data) });
   if (error) raise(error);
+  track('mobile_number_updated');
 }
 
 /** S-07 (name only; used by the phone-OTP flow where the number is already verified) */
@@ -225,11 +229,15 @@ export async function deleteAccount(c: Client = getSupabase()): Promise<void> {
   if (data?.user?.id) await removeMyFiles(data.user.id, c);
   const { error } = await c.rpc('delete_my_account');
   if (error) raise(error);
+  track('account_deleted');
+  flushAnalytics();
   await c.auth.signOut({ scope: 'local' });
 }
 
 /** S-15. TECH-05: the push token is cleared first (needs the JWT), so this device stops getting the old account's alerts. */
 export async function signOut(c: Client = getSupabase()): Promise<void> {
+  track('signed_out');
+  flushAnalytics();
   try {
     const { data } = await c.auth.getUser();
     if (data?.user?.id) await c.from('profiles').update({ push_token: null }).eq('user_id', data.user.id);

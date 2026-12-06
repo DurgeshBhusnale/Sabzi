@@ -52,10 +52,11 @@ export default function AddressEdit() {
           setError(null);
           try {
             await saveAddress(v);
+            track('address_saved', { context: existing ? 'edit' : 'new', has_tower: !!v.tower });
             if (!existing) {
               // A new address becomes the one the buyer is shopping for.
               setSocietyId(societyId);
-              track('society_selected');
+              track('society_selected', { society_id: societyId, context: 'new_address' });
             }
             await Promise.all([qc.invalidateQueries({ queryKey: addressKeys.all }), qc.invalidateQueries({ queryKey: buyerKeys.mine })]);
             if (returnTo === 'home') router.dismissTo('/(buyer)/home');

@@ -29,7 +29,7 @@ export default function WriteReview() {
         onSubmit={async (d) => {
           try {
             await submitReview({ vendor_id: vendorId, stars: d.stars, tags: d.tags, text: d.text || undefined });
-            track('review_submitted', { stars: d.stars });
+            track('review_submitted', { vendor_id: vendorId, stars: d.stars, tags: d.tags.length, has_text: !!d.text, edit: !!mine.data });
             setDone(true);
             qc.invalidateQueries({ queryKey: ['buyer'] });
           } catch (e) {

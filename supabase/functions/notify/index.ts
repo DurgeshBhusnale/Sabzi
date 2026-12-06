@@ -1,10 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 import { denoEnv } from '../_shared/http.ts';
+import { withMonitoring } from '../_shared/monitor.ts';
 import { expoSender, handleNotify, type Context } from './handler.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-Deno.serve((req) =>
+Deno.serve(withMonitoring('notify', (req) =>
   handleNotify(req, {
     env: denoEnv,
     now: () => new Date(),
@@ -22,4 +23,5 @@ Deno.serve((req) =>
     },
     sendExpo: expoSender(denoEnv),
   }),
-);
+  { env: denoEnv, fetch },
+));

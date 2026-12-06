@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { getMyAccount, getMyVendor, signOut as apiSignOut, type MyAccount, type MyVendor } from './api';
 import { sb } from '../supabase';
+import { identifyWebUser } from '../analytics';
 
 /** Vendor web portal: who may use it. One account has one role (buyer, vendor or admin). */
 export type VendorGate = 'signed_out' | 'buyer' | 'admin' | 'needs_signup' | 'needs_details' | 'ok';
@@ -26,7 +27,10 @@ export function VendorProvider({ children }: { children: ReactNode }) {
     try {
       const account = await getMyAccount();
       const vendor = account?.role === 'vendor' ? await getMyVendor() : null;
-      setS({ loading: false, gate: vendorGate(true, account, vendor), account, vendor });
+      const gate = vendorGate(true, account, vendor);
+      setS({ loading: false, gate, account, vendor });
+      // Same random account id as the app; role and verification status only, nothing personal.
+      if (account) identifyWebUser(account.user_id, { role: account.role, vendor_status: vendor?.status ?? null, portal_gate: gate });
     } catch {
       setS({ loading: false, gate: 'signed_out', account: null, vendor: null });
     }

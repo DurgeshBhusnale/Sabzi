@@ -34,6 +34,18 @@ npx supabase gen types typescript --local > packages/shared/src/db.types.ts
 
 In a cloud session, start Docker first if `supabase start` fails: `dockerd > /tmp/dockerd.log 2>&1 &` then wait a few seconds.
 
+### 3.1 Shipping an over-the-air update (EAS Update) — always give the owner both commands
+
+Whenever the owner asks how to ship a JS-only change, or you finish work they will ship with `eas update`, tell them to run **both** commands, in `apps/mobile`, one after the other:
+
+```bash
+cd apps/mobile
+eas update --channel preview --message "<what changed>"    # or --channel production
+npx sentry-expo-upload-sourcemaps dist                      # right after EVERY eas update
+```
+
+The second command uploads the update's source maps to Sentry, so crash reports from that update show real file names and lines (without it they are unreadable). It needs `SENTRY_AUTH_TOKEN` on the owner's machine: either `export SENTRY_AUTH_TOKEN=…` in the terminal, or a line `SENTRY_AUTH_TOKEN=…` in `apps/mobile/.env.sentry-build-plugin` (gitignored, never commit it). Org, project and EU region come from the Sentry plugin in `app.config.ts` (defaults `sattvam` / `pheri-app` / `https://de.sentry.io/`), so only the token is needed. Native builds (`eas build`) upload source maps by themselves when `SENTRY_AUTH_TOKEN` is an EAS secret. Never put the token in chat, code or `eas.json`. See `docs/ANALYTICS.md` and `docs/RELEASE_CHECKLIST.md` §7.
+
 ## 4. How to work in a session
 
 1. Read `docs/PROGRESS.md`, then pick the milestone the user named. If none was named, take the first milestone in `BUILD_PLAN.md` that is not done and whose dependencies are done.

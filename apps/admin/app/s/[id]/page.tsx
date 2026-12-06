@@ -1,5 +1,6 @@
 import { APP_NAME, APP_SCHEME, PLAY_STORE_URL } from '@sabzi/shared/constants';
 import { publicClient } from '../../../lib/server/public';
+import { TrackedLink } from '../../../components/TrackedLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,9 +29,9 @@ export default async function SocietyLanding({ params }: { params: Promise<{ id:
               </li>
             ))}
           </ul>
-          <a href={PLAY_STORE_URL} className="flex min-h-12 items-center justify-center rounded-card bg-primary font-semibold text-on-primary">Get the app</a>
+          <TrackedLink href={PLAY_STORE_URL} className="flex min-h-12 items-center justify-center rounded-card bg-primary font-semibold text-on-primary" event="web_get_app_clicked" props={{ page: 'society_qr', society_id: s.id, vendors: s.vendors.length }}>Get the app</TrackedLink>
           <p className="text-center text-sm text-text-secondary">
-            Already have the app? <a className="font-semibold text-primary underline" href={`${APP_SCHEME}://s/${s.id}`}>Open</a>
+            Already have the app? <TrackedLink className="font-semibold text-primary underline" href={`${APP_SCHEME}://s/${s.id}`} event="web_open_app_clicked" props={{ page: 'society_qr', society_id: s.id }}>Open</TrackedLink>
           </p>
         </>
       )}

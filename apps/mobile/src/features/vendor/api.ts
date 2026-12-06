@@ -4,6 +4,7 @@ import { raise } from '../../lib/errors';
 import { newClientId } from '../../lib/ids';
 import type { TodayStop } from './arrival';
 import type { MenuLine, UsualItem } from './menuLogic';
+import { track } from '../../lib/analytics';
 
 export type VendorStatus = 'pending' | 'needs_info' | 'verified' | 'rejected' | 'suspended';
 
@@ -51,6 +52,15 @@ export async function saveVendorProfile(input: VendorProfileInput & { photo_path
     ? await c.from('vendors').update(row).eq('user_id', uid!)
     : await c.from('vendors').insert({ user_id: uid!, ...row });
   if (error) raise(error);
+  track('vendor_profile_saved', {
+    is_new: !existing,
+    vehicle: input.vehicle,
+    delivery_available: input.delivery_available,
+    allow_calls: input.allow_calls,
+    has_photo: !!(input.photo_path ?? existing?.photo_path),
+    has_pmc_id: !!input.pmc_vendor_id,
+    has_pmc_doc: !!(input.pmc_doc_path ?? existing?.pmc_doc_path),
+  });
 }
 
 export type Item = { id: string; name: string; default_unit: PriceUnit; approved: boolean; image_path: string | null; category_id: string | null };
@@ -80,6 +90,7 @@ export async function getUsualItems(c: Client = getSupabase()): Promise<UsualIte
 export async function setUsualItems(ids: string[], c: Client = getSupabase()): Promise<void> {
   const { error } = await c.rpc('set_usual_items', { p_item_ids: ids });
   if (error) raise(error);
+  track('usual_items_saved', { count: ids.length });
 }
 
 // ---------------------------------------------------------------- My items (vendor catalogue)
@@ -96,11 +107,13 @@ export async function getMyItems(c: Client = getSupabase()): Promise<VendorItem[
 export async function setItemPrice(itemId: string, price: number | null, c: Client = getSupabase()): Promise<void> {
   const { error } = await c.from('vendor_items').update({ price }).eq('item_id', itemId);
   if (error) raise(error);
+  track('item_price_set', { item_id: itemId, has_price: price != null, price });
 }
 
 export async function setProductPaused(itemId: string, paused: boolean, c: Client = getSupabase()): Promise<void> {
   const { error } = await c.from('vendor_items').update({ paused }).eq('item_id', itemId);
   if (error) raise(error);
+  track('own_product_paused', { item_id: itemId, paused });
 }
 
 export type ProductSave = ProductInput & { image_path: string | null };
@@ -112,7 +125,9 @@ export async function addProduct(input: ProductSave, c: Client = getSupabase()):
     p_description: p.description ?? undefined, p_image_path: input.image_path ?? undefined,
   });
   if (error) raise(error);
-  return toVendorItem(data as VendorItem);
+  const item = toVendorItem(data as VendorItem);
+  track('own_product_submitted', { item_id: item.item_id, category_id: p.category_id, unit: p.default_unit, price: p.price, has_photo: !!input.image_path, has_description: !!p.description });
+  return item;
 }
 
 export async function updateProduct(itemId: string, input: ProductSave, c: Client = getSupabase()): Promise<VendorItem> {
@@ -122,6 +137,7 @@ export async function updateProduct(itemId: string, input: ProductSave, c: Clien
     p_description: p.description ?? undefined, p_image_path: input.image_path ?? undefined,
   });
   if (error) raise(error);
+  track('own_product_updated', { item_id: itemId, has_photo: !!input.image_path });
   return toVendorItem(data as VendorItem);
 }
 
@@ -129,12 +145,14 @@ export async function updateProduct(itemId: string, input: ProductSave, c: Clien
 export async function removeMyItem(itemId: string, c: Client = getSupabase()): Promise<'removed' | 'deleted' | 'archived'> {
   const { data, error } = await c.rpc('remove_my_item', { p_item_id: itemId });
   if (error) raise(error);
+  track('my_item_removed', { item_id: itemId, result: String(data) });
   return data as 'removed' | 'deleted' | 'archived';
 }
 
 export async function setOrdersPaused(paused: boolean, c: Client = getSupabase()): Promise<void> {
   const { error } = await c.rpc('set_orders_paused', { p_paused: paused });
   if (error) raise(error);
+  track('orders_paused_toggled', { paused });
 }
 
 export type DayMenu = { id: string; date: string; publishedAt: string | null; updatedAt: string; stockPhotoPath: string | null; stockPhotoAt: string | null; lines: (MenuLine & { name: string; dealPrice: number | null })[] };
@@ -239,6 +257,7 @@ export async function arrive(gateId: string, pos: { lat: number; lng: number } |
 export async function undoStopEvent(eventId: string, c: Client = getSupabase()) {
   const { error } = await c.rpc('undo_stop_event', { p_event_id: eventId });
   if (error) raise(error);
+  track('arrival_undone');
 }
 
 export async function leavingSoon(gateId: string, clientId = newClientId(), c: Client = getSupabase()) {
@@ -255,12 +274,14 @@ export async function left(gateId: string, clientId = newClientId(), c: Client =
 export async function skipStop(stopId: string, c: Client = getSupabase()) {
   const { data, error } = await c.rpc('skip_stop', { p_stop_id: stopId });
   if (error) raise(error);
+  track('stop_skipped', { stop_id: stopId, followers: (data as { followers?: number } | null)?.followers ?? 0 });
   return data as { followers: number };
 }
 
 export async function unskipStop(stopId: string, c: Client = getSupabase()) {
   const { error } = await c.rpc('unskip_stop', { p_stop_id: stopId });
   if (error) raise(error);
+  track('stop_unskipped', { stop_id: stopId });
 }
 
 export type VendorStats = { followers: number; followers_week_change: number; alert_opens_today: number; profile_views_week: number; avg_rating: number; rating_count: number };
@@ -300,9 +321,11 @@ export async function getMyReviews(c: Client = getSupabase()): Promise<MyReview[
 export async function replyReview(reviewId: string, text: string, c: Client = getSupabase()) {
   const { error } = await c.rpc('reply_review', { p_review_id: reviewId, p_text: text });
   if (error) raise(error);
+  track('review_replied', { review_id: reviewId });
 }
 
 export async function flagReview(reviewId: string, reason: string, c: Client = getSupabase()) {
   const { error } = await c.rpc('flag_review', { p_review_id: reviewId, p_reason: reason });
   if (error) raise(error);
+  track('review_flagged', { review_id: reviewId, reason_length: reason.trim().length });
 }
