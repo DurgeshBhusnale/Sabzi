@@ -101,4 +101,12 @@ Full steps are in `docs/RELEASE_CHECKLIST.md`. In short:
     - Before **live** mode: Razorpay KYC (they check the site's terms, refund policy at `/refund-policy`, contact page and prices), then swap the test keys for live keys in the same places.
     - Later, for auto-renew: enable Razorpay Subscriptions; the data model already has room for it.
     - Answer the membership questions in `docs/QUESTIONS.md` (prices, GST, Play policy).
-
+13. **Vendor app revamp (2026-12-06, PRs #48–#52)**: new Home, Orders, Menu and Account tabs, and a push with its own sound for every new order.
+    - `npx supabase db push` (migration `20261208000100_vendor_order_push`) and `npx supabase functions deploy notify --project-ref <ref>`. This migration also fixes order notifications (accepted, new price, cancelled, "arrived with your order"), which could not be saved before and so were never pushed.
+    - **A new native build is needed** (`eas build`): the new-order sound is bundled through `app.json`, which changes the runtime version. Phones on the old build keep working, but they won't get OTA updates made after this merge until they install the new build.
+    - After that build, ship later JS-only changes from `apps/mobile` with both commands:
+      ```bash
+      eas update --channel preview --environment preview --message "<what changed>"
+      npx sentry-expo-upload-sourcemaps dist
+      ```
+    - On a vendor phone, check Settings → Apps → Pheri → Notifications → **New orders**: it should ring with the new sound. Android doesn't let an app change an existing channel, so this is a new channel.

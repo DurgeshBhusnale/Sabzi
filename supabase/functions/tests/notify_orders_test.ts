@@ -102,3 +102,44 @@ Deno.test('vendor_order_update and vendor_new_orders', async () => {
   await handleNotify(req({ kind: 'vendor_orders', ref: 'v1' }), x.d);
   assertEquals(x.sent.length, 0, 'nothing waiting: no ping');
 });
+
+// Vendor revamp 4/4 (2026-12-06): every new order notifies the vendor on the 'orders' channel with its own sound.
+const newOrderCtx = (o: Partial<NonNullable<Context['order']>> = {}, recipient: Partial<Recipient> = {}): Context => ({
+  order: { id: 'o9', number: 'K7Q2M9', status: 'placed', total: 240, vendor_note: null, slot_start: '2026-11-30T02:30:00Z', missed_reason: null,
+    buyer_name: 'Priya', society_name: 'Green Park Residency', line_count: 3, ...o },
+  vendor,
+  recipients: [r('v1', recipient)],
+});
+
+Deno.test('vendor_order_new: one push to the vendor, orders channel, new_order sound, order id in data', async () => {
+  const { d, sent, inserted } = deps(newOrderCtx());
+  const res = await handleNotify(req({ kind: 'vendor_order_new', ref: 'o9' }), d);
+  assertEquals((await res.json()).sent, 1);
+  assertEquals(inserted[0]!.type, 'vendor_new_order');
+  const m = sent[0]![0]!;
+  assertEquals(m.title, 'New order from Priya · ₹240');
+  assertEquals(m.body, 'Green Park, tomorrow morning (8:00 AM). Accept it before your visit.');
+  assertEquals(m.channelId, 'orders');
+  assertEquals(m.sound, 'new_order.wav');
+  assertEquals(m.data.order_id, 'o9');
+  assertEquals(m.data.type, 'vendor_new_order');
+});
+
+Deno.test('vendor_order_new: pushed at night too (transactional)', async () => {
+  const { d, sent } = deps(newOrderCtx(), '2026-11-29T18:30:00Z');
+  await handleNotify(req({ kind: 'vendor_order_new', ref: 'o9' }), d);
+  assertEquals(sent.length, 1);
+});
+
+Deno.test('vendor_order_new: nothing once the order was cancelled or answered', async () => {
+  const { d, sent } = deps(newOrderCtx({ status: 'cancelled' }));
+  const res = await handleNotify(req({ kind: 'vendor_order_new', ref: 'o9' }), d);
+  assertEquals((await res.json()).skipped, 'no_notification_for_event');
+  assertEquals(sent.length, 0);
+});
+
+Deno.test('vendor_order_new: respects the vendor turning off order alerts', async () => {
+  const { d, sent } = deps(newOrderCtx({}, { prefs: { vendor_requests: false } }));
+  await handleNotify(req({ kind: 'vendor_order_new', ref: 'o9' }), d);
+  assertEquals(sent.length, 0);
+});

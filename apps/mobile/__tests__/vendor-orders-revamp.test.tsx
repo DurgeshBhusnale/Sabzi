@@ -265,3 +265,28 @@ describe('In-app new order alert', () => {
     }
   });
 });
+
+describe('New order push (revamp 4/4)', () => {
+  it('a tap opens that order; without an id, the Orders tab', () => {
+    const { notificationTarget } = jest.requireActual('../src/features/buyer/notificationCopy') as typeof import('../src/features/buyer/notificationCopy');
+    const n = (payload: Record<string, string>) => ({ id: 'n', type: 'vendor_new_order', payload, sent_at: '', opened_at: null }) as never;
+    expect(notificationTarget(n({ order_id: 'o1' }))).toEqual({ pathname: '/vendor/order/[id]', params: { id: 'o1' } });
+    expect(notificationTarget(n({}))).toEqual({ pathname: '/(vendor)/orders' });
+  });
+
+  it('only a signed-in vendor follows the tap', () => {
+    const { tapDecision } = jest.requireActual('../src/features/notifications/notificationTap') as typeof import('../src/features/notifications/notificationTap');
+    const data = { type: 'vendor_new_order', order_id: 'o1' };
+    expect(tapDecision(data, { status: 'signedIn', role: 'vendor' })).toEqual({ kind: 'go' });
+    expect(tapDecision(data, { status: 'signedIn', role: 'buyer' })).toEqual({ kind: 'ignore' });
+    expect(tapDecision(data, { status: 'signedOut', role: null })).toEqual({ kind: 'ignore' });
+  });
+
+  it('an order the push banner announced is not announced again by the in-app banner', () => {
+    const { markOrderAnnounced } = jest.requireActual('../src/features/vendor-orders/NewOrderAlert') as typeof import('../src/features/vendor-orders/NewOrderAlert');
+    const a = order();
+    const b = order();
+    markOrderAnnounced(b.id);
+    expect(arrivedOrders(new Set([a.id]), [a, b])).toEqual([]);
+  });
+});
