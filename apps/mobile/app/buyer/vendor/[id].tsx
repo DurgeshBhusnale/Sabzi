@@ -32,7 +32,7 @@ export default function VendorStoreScreen() {
   const [blocked, setBlocked] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [autoDismissed, setAutoDismissed] = useState(false);
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(buyer)/home'));
+  const goBack = () => (router.canGoBack() ? router.back() : router.dismissTo('/(buyer)/home'));
 
   useEffect(() => {
     recordView(id).catch(() => undefined);
@@ -89,7 +89,7 @@ export default function VendorStoreScreen() {
             },
             seeReviews: () => router.push({ pathname: '/buyer/reviews', params: { vendorId: id, name } }),
             report: () => router.push({ pathname: '/buyer/report', params: { vendorId: id, name } }),
-            goHome: () => router.replace('/(buyer)/home'),
+            goHome: () => router.dismissTo('/(buyer)/home'),
           }}
         />
         {toast ? <Snackbar kind="success" message={toast} /> : null}

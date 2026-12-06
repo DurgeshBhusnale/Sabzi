@@ -11,8 +11,8 @@ export default function CartScreen() {
     <CheckoutView
       societyId={societyId}
       nav={{
-        back: () => (router.canGoBack() ? router.back() : router.replace('/(buyer)/home')),
-        home: () => router.replace('/(buyer)/home'),
+        back: () => (router.canGoBack() ? router.back() : router.dismissTo('/(buyer)/home')),
+        home: () => router.dismissTo('/(buyer)/home'),
         addMore: (vendorId) => router.push({ pathname: '/buyer/vendor/[id]', params: { id: vendorId } }),
         placed: (r, vendorName) =>
           router.replace({ pathname: '/buyer/order-placed', params: { orderId: r.order_id, number: r.number, vendor: firstName(vendorName) } }),

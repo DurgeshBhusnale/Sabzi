@@ -6,9 +6,10 @@ import { setAnalyticsClient, setAnalyticsSink } from '../src/lib/analytics';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockDismissTo = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  router: { push: (...a: unknown[]) => mockPush(...a), replace: (...a: unknown[]) => mockReplace(...a), back: jest.fn(), canGoBack: () => true },
+  router: { push: (...a: unknown[]) => mockPush(...a), replace: (...a: unknown[]) => mockReplace(...a), dismissTo: (...a: unknown[]) => mockDismissTo(...a), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => mockParams,
   useFocusEffect: jest.fn(),
 }));
@@ -264,7 +265,8 @@ describe('order placed', () => {
     await fireEvent.press(screen.getByTestId('view-order'));
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/buyer/orders/[id]', params: { id: ID.order } });
     await fireEvent.press(screen.getByTestId('back-home'));
-    expect(mockReplace).toHaveBeenCalledWith('/(buyer)/home');
+    // back to the Home already under this screen, never a second buyer layout (that crashed: two Realtime joins)
+    expect(mockDismissTo).toHaveBeenCalledWith('/(buyer)/home');
   });
 });
 

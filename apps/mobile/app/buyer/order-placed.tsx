@@ -13,7 +13,7 @@ export default function OrderPlaced() {
       footer={
         <>
           <Button label={en.shop.viewOrder} onPress={() => router.replace({ pathname: '/buyer/orders/[id]', params: { id: orderId } })} testID="view-order" />
-          <Button label={en.shop.backHome} variant="secondary" onPress={() => router.replace('/(buyer)/home')} testID="back-home" />
+          <Button label={en.shop.backHome} variant="secondary" onPress={() => router.dismissTo('/(buyer)/home')} testID="back-home" />
         </>
       }
       testID="order-placed"
