@@ -52,7 +52,7 @@ jest.mock('../src/features/membership/api', () => ({
 jest.mock('../src/features/membership/checkout', () => ({
   payInBrowser: async () => ({ status: 'success', ids: { razorpay_order_id: 'order_ABCDEFGHIJKLMN', razorpay_payment_id: 'pay_ABCDEFGHIJKLMN', razorpay_signature: 'a'.repeat(64) } }),
 }));
-// Vendor menu route: the editor itself is tested elsewhere; here only its Publish matters.
+// Vendor Menu tab: the editor itself is tested elsewhere; here only its Publish matters.
 jest.mock('../src/features/vendor/MenuEditor', () => ({
   MenuEditor: ({ onPublish }: { onPublish: (items: unknown[]) => void }) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -62,8 +62,11 @@ jest.mock('../src/features/vendor/MenuEditor', () => ({
 }));
 let mockToday: { data: unknown; isLoading: boolean } = { data: null, isLoading: false };
 jest.mock('../src/features/vendor/hooks', () => ({
-  vendorKeys: { today: ['vendor', 'today'] },
-  useUsualItems: () => ({ data: [{ item_id: 'i1' }], isLoading: false }),
+  vendorKeys: { today: ['vendor', 'today'], usual: ['vendor', 'usual'], myItems: ['vendor', 'myItems'] },
+  useUsualItems: () => ({ data: [{ id: 'i1', name: 'Tomato', defaultUnit: 'kg' }], isLoading: false }),
+  useSoldOut: () => ({ mutate: jest.fn() }),
+  useStopsToday: () => ({ data: [] }),
+  useMyItems: () => ({ data: [], isLoading: false }),
   useTodayMenu: () => mockToday,
   useLastMenu: () => ({ data: null, isLoading: false }),
   useInvalidateVendor: () => async () => undefined,
@@ -80,7 +83,7 @@ import { CART_STORAGE_KEY } from '../src/features/cart/CartProvider';
 import { AppErrorException, toAppError } from '../src/lib/errors';
 import { MembershipBanner } from '../src/features/membership/MembershipBanner';
 import { PendingList } from '../src/features/system/PendingActions';
-import SetMenu from '../app/vendor/menu';
+import SetMenu from '../app/(vendor)/menu';
 import { en } from '../src/i18n/en';
 import { renderUi } from '../src/test/render';
 import { ID, renderShop, storePage, testQueryClient } from '../src/test/shopFixtures';

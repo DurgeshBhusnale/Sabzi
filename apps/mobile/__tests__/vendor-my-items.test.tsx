@@ -223,7 +223,7 @@ describe('Past orders', () => {
   });
 
   it('item review push opens My products', () => {
-    expect(notificationTarget({ id: 'n', type: 'vendor_item_review', payload: {}, sent_at: '', opened_at: null } as never)).toEqual({ pathname: '/vendor/items', params: { tab: 'own' } });
+    expect(notificationTarget({ id: 'n', type: 'vendor_item_review', payload: {}, sent_at: '', opened_at: null } as never)).toEqual({ pathname: '/(vendor)/menu', params: { segment: 'products', tab: 'own' } });
   });
 });
 

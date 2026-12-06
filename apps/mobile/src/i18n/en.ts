@@ -3,6 +3,7 @@ import { shopText } from './shop';
 import { accountText } from './account';
 import { vendorOrdersText } from './vendorOrders';
 import { vendorHomeText } from './vendorHome';
+import { vendorMenuText } from './vendorMenu';
 import { vendorItemErrors, vendorItemsText } from './vendorItems';
 
 /** All user-facing strings. Short, friendly Indian English (design brief §2.8). */
@@ -12,6 +13,7 @@ export const en = {
   vendorOrders: vendorOrdersText,
   vendorItems: vendorItemsText,
   vendorHome: vendorHomeText,
+  vendorMenu: vendorMenuText,
   splash: {
     tagline: 'Know when your sabziwala arrives',
     slow: 'Getting fresh things ready…',

@@ -36,7 +36,7 @@ export default function VendorAccount() {
             onInsights: () => router.push('/vendor/insights'),
             onEditShop: () => router.push('/vendor-setup/details'),
             onStops: () => router.push('/vendor/stops'),
-            onProducts: () => router.push('/vendor/items'),
+            onProducts: () => router.navigate({ pathname: '/(vendor)/menu', params: { segment: 'products' } }),
             onMembership: () => router.push('/account/membership'),
             onNotifications: () => router.push('/account/notifications'),
             onSettings: () => router.push('/account/settings'),
