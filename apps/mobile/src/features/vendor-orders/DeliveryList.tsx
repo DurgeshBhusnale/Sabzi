@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { formatIstTime, hasWeighedItems, type MissReason, type VendorOrder } from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Banner, Button, Card, RequestStatusBlock, Snackbar, Text, TextInput } from '../../ui';
@@ -58,13 +58,19 @@ export function FinalAmount({ o, busy, onMark }: { o: VendorOrder; busy: boolean
 }
 
 /** One accepted order: Delivered / Not delivered (reason in one tap), or the recorded result with Change. */
-function DeliveryRow({ o, enabled, busy, onMark }: { o: VendorOrder; enabled: boolean; busy: boolean; onMark: MarkOrderFn }) {
+function DeliveryRow({ o, enabled, busy, onMark, onOpen }: { o: VendorOrder; enabled: boolean; busy: boolean; onMark: MarkOrderFn; onOpen?: (id: string) => void }) {
   const t = useTheme();
   const [asking, setAsking] = useState(false);
   const pending = o.status === 'confirmed';
   return (
     <Card style={[{ gap: t.spacing.sm }, pending && enabled ? { borderColor: t.colors.dealAmber, borderWidth: 2 } : null]} testID={`deliver-row-${o.id}`}>
-      <OrderBody o={o} />
+      {onOpen ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={s.openOrderA11y(o.buyer_name)} onPress={() => onOpen(o.id)} testID={`open-order-${o.id}`}>
+          <OrderBody o={o} />
+        </Pressable>
+      ) : (
+        <OrderBody o={o} />
+      )}
       {o.vendor_note ? <Text variant="bodySmall" color="textSecondary">{s.yourNote(o.vendor_note)}</Text> : null}
       {o.status === 'delivered' ? (
         <RequestStatusBlock tone="success" headline={s.deliveredAt(o.delivered_at ? formatIstTime(o.delivered_at) : '')} testID={`delivered-${o.id}`} />
@@ -103,7 +109,25 @@ function DeliveryRow({ o, enabled, busy, onMark }: { o: VendorOrder; enabled: bo
  * request-flow DeliveryOrders to `markOrderDelivery`. Each mark can be undone for 5 s (reset), and changed until the
  * end of the next day.
  */
-export function DeliveryList({ orders, enabled, opensAt, onMark, testID = 'delivery-list' }: { orders: VendorOrder[]; enabled: boolean; opensAt?: string; onMark: MarkOrderFn; testID?: string }) {
+export function DeliveryList({
+  orders,
+  enabled,
+  opensAt,
+  onMark,
+  sections,
+  onOpen,
+  testID = 'delivery-list',
+}: {
+  orders: VendorOrder[];
+  enabled: boolean;
+  opensAt?: string;
+  onMark: MarkOrderFn;
+  /** Hand over (spec §6.4): rows under headings (pickup first, then tower by tower). Same orders as `orders`. */
+  sections?: { key: string; title: string; orders: VendorOrder[] }[];
+  /** Tap the order to open its detail screen. */
+  onOpen?: (id: string) => void;
+  testID?: string;
+}) {
   const t = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,7 +153,14 @@ export function DeliveryList({ orders, enabled, opensAt, onMark, testID = 'deliv
       {enabled && pending.length > 1 ? (
         <Button size="xl" label={s.markAll(pending.length)} loading={busy} disabled={busy} onPress={() => mark(pending.map((o) => o.id), 'delivered')} testID="mark-all-delivered" />
       ) : null}
-      {orders.map((o) => <DeliveryRow key={o.id} o={o} enabled={enabled} busy={busy} onMark={mark} />)}
+      {sections
+        ? sections.map((sec) => (
+            <View key={sec.key} style={{ gap: t.spacing.sm }} testID={`handover-group-${sec.key}`}>
+              <Text variant="sectionLabel" color="textSecondary" accessibilityRole="header">{sec.title}</Text>
+              {sec.orders.map((o) => <DeliveryRow key={o.id} o={o} enabled={enabled} busy={busy} onMark={mark} onOpen={onOpen} />)}
+            </View>
+          ))
+        : orders.map((o) => <DeliveryRow key={o.id} o={o} enabled={enabled} busy={busy} onMark={mark} onOpen={onOpen} />)}
       {error ? <Banner kind="error" message={error} /> : null}
       {undo ? (
         <Snackbar

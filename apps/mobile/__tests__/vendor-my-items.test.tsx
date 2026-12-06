@@ -18,7 +18,8 @@ import { renderUi } from '../src/test/render';
 import { MyItemsView, type MyItemsHandlers } from '../src/features/vendor/MyItemsView';
 import { CustomItemSheet, type CustomItemDeps } from '../src/features/vendor/CustomItemSheet';
 import { buildDraft } from '../src/features/vendor/menuLogic';
-import { PastOrders, TakingOrdersSwitch } from '../src/features/vendor-orders/PastOrders';
+import { PastOrders } from '../src/features/vendor-orders/PastOrders';
+import { TakingOrdersPill } from '../src/features/vendor/TakingOrders';
 import { VendorOrdersView } from '../src/features/vendor-orders/VendorOrdersView';
 import { pastDays } from '../src/features/vendor-orders/logic';
 import { HomeView } from '../src/features/vendor/HomeView';
@@ -188,23 +189,23 @@ describe('Past orders', () => {
     expect(screen.getByTestId('vo-past-empty')).toBeTruthy();
   });
 
-  it('Orders tab has a Past segment and the taking-orders switch', async () => {
-    const onSet = jest.fn();
+  it('Orders tab has a Past segment', async () => {
     await renderUi(
-      <VendorOrdersView orders={[]} loading={false} segment="new" onSegment={jest.fn()} onAnswer={jest.fn()} onMark={jest.fn()} onShareQr={jest.fn()} ordersPaused={false} onSetTakingOrders={onSet} />,
+      <VendorOrdersView orders={[]} loading={false} segment="new" onSegment={jest.fn()} onAnswer={jest.fn()} onMark={jest.fn()} onShareQr={jest.fn()} />,
       { mode: 'vendor' },
     );
     expect(screen.getByTestId('vo-segments-past')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('taking-orders-switch'));
-    expect(onSet).toHaveBeenCalledWith(false);
   });
 
-  it('switch off shows "Not taking orders today"', async () => {
-    const onChange = jest.fn();
-    await renderUi(<TakingOrdersSwitch paused onChange={onChange} />, { mode: 'vendor' });
-    expect(screen.getByText('Not taking orders today')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('taking-orders-switch'));
-    expect(onChange).toHaveBeenCalledWith(true);
+  it('taking-orders pill shows the state and asks to change it', async () => {
+    const onPress = jest.fn();
+    const r = await renderUi(<TakingOrdersPill paused onPress={onPress} />, { mode: 'vendor' });
+    expect(screen.getByText('Paused today')).toBeTruthy();
+    expect(screen.getByTestId('taking-orders-pill').props.accessibilityState.checked).toBe(false);
+    await fireEvent.press(screen.getByTestId('taking-orders-pill'));
+    expect(onPress).toHaveBeenCalled();
+    await r.rerender(<TakingOrdersPill paused={false} onPress={onPress} />);
+    expect(screen.getByText('Taking orders')).toBeTruthy();
   });
 
   it('Home header shows "Paused today" while orders are paused, and the pill asks to change it', async () => {

@@ -144,6 +144,7 @@ export const APP_EVENTS = {
 
   // ---- vendor: orders and reviews
   order_answered: { area: 'vendor_orders', when: 'Vendor accepted, rejected or repriced an order', core: true },
+  orders_accepted_all: { area: 'vendor_orders', when: 'Vendor used Accept all for a visit (each order also sends order_answered)' },
   order_delivery_marked: { area: 'vendor_orders', when: 'Orders marked delivered / not delivered / reset' },
   review_replied: { area: 'vendor_orders', when: 'Vendor replied to a review' },
   review_flagged: { area: 'vendor_orders', when: 'Vendor flagged a review for the team' },

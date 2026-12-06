@@ -1,17 +1,39 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { cutoffPhrase, formatIstTime, markOpensAt, slotDayLabel, slotWindowLabel, type VendorOrder } from '@sabzi/shared';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Check } from 'lucide-react-native';
+import {
+  cutoffPhrase,
+  formatIstTime,
+  handOverGroups,
+  markOpensAt,
+  segmentCounts,
+  segmentOf,
+  slotDayLabel,
+  slotWindowLabel,
+  type OrderSegment,
+  type VendorOrder,
+} from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
-import { Banner, Card, Chip, EmptyState, ItemArt, SegmentedControl, SkeletonBlock, Snackbar, Text } from '../../ui';
+import { Banner, Card, Chip, EmptyState, Icon, ItemArt, SegmentedControl, SkeletonBlock, Snackbar, Text } from '../../ui';
 import { en } from '../../i18n/en';
 import { NewOrderCard, type AnswerFn } from './OrderCard';
 import { DeliveryList, type MarkOrderFn } from './DeliveryList';
-import { canMarkOrder, groupByVisit, newOrders, societiesLabel, toAnswerCount, toDeliverOrders, whatToCarry, type Visit } from './logic';
-import { PastOrders, TakingOrdersSwitch } from './PastOrders';
+import { AcceptAll } from './AcceptAll';
+import { canMarkOrder, firstName, groupByVisit, handoverText, lineText, societiesLabel, whatToCarry, type Visit } from './logic';
+import { PastOrders } from './PastOrders';
+import { usePackTicks } from './packTicks';
 
 const s = en.vendorOrders;
 
-export type OrdersSegment = 'new' | 'confirmed' | 'past';
+/** Spec §6.4: New · Pack · Hand over · Past. */
+export type OrdersSegment = OrderSegment;
+
+/** Old links (`?tab=confirmed`, before 2026-12-06) open Hand over. */
+export function segmentFromParam(tab: string | undefined): OrdersSegment {
+  if (tab === 'pack' || tab === 'past' || tab === 'new') return tab;
+  if (tab === 'handover' || tab === 'confirmed') return 'handover';
+  return 'new';
+}
 
 function VisitHeader({ v, now, sub }: { v: Visit; now: Date; sub?: string }) {
   const t = useTheme();
@@ -26,94 +48,74 @@ function VisitHeader({ v, now, sub }: { v: Visit; now: Date; sub?: string }) {
   );
 }
 
-/** Sum of quantities per item over the visit's accepted orders. */
-function CarryCard({ v }: { v: Visit }) {
+/** Pack: what to carry as a checklist; ticks stay on this phone (spec §6.4). Every row is 56 dp. */
+function CarryChecklist({ v }: { v: Visit }) {
   const t = useTheme();
+  const c = t.colors;
   const lines = whatToCarry(v.orders);
+  const [ticks, toggle] = usePackTicks(v.key);
+  const done = lines.filter((l) => ticks.has(l.key)).length;
   return (
-    <Card style={{ gap: t.spacing.xs }} testID={`carry-${v.key}`}>
-      {lines.map((l, i) => (
-        <View key={l.key} style={[styles.row, { gap: t.spacing.sm }, i ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.colors.divider, paddingTop: t.spacing.xs } : null]} testID={`carry-line-${l.name}`}>
-          <ItemArt name={l.name} size={36} />
-          <View style={styles.flex}>
-            <Text variant="label" weight="700">{l.name}</Text>
-            <Text variant="caption" color="textSecondary">{s.carryOrders(l.orders)}</Text>
-          </View>
-          <Text variant="price" weight="600" testID={`carry-qty-${l.name}`}>{l.label}</Text>
+    <Card style={{ gap: t.spacing.xxs }} testID={`carry-${v.key}`}>
+      <View style={[styles.row, { justifyContent: 'space-between' }]}>
+        <Text variant="sectionLabel" color="textSecondary">{s.carryTitle}</Text>
+        <Text variant="caption" weight="600" color={done === lines.length && lines.length ? 'accent' : 'textSecondary'} testID={`carry-progress-${v.key}`}>{s.carryProgress(done, lines.length)}</Text>
+      </View>
+      {lines.map((l, i) => {
+        const on = ticks.has(l.key);
+        return (
+          <Pressable
+            key={l.key}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={s.carryTick(l.name, l.label, on)}
+            onPress={() => toggle(l.key)}
+            testID={`carry-line-${l.name}`}
+            style={[styles.row, { gap: t.spacing.sm, minHeight: t.layout.vendorPrimaryHeight, opacity: on ? 0.6 : 1 }, i ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.divider } : null]}
+          >
+            <ItemArt name={l.name} size={36} />
+            <View style={styles.flex}>
+              <Text variant="label" weight="700" strike={on}>{l.name}</Text>
+              <Text variant="caption" weight="400" color="textSecondary">{s.carryOrders(l.orders)}</Text>
+            </View>
+            <Text variant="price" weight="600" testID={`carry-qty-${l.name}`}>{l.label}</Text>
+            <View
+              style={{ width: 28, height: 28, borderRadius: t.radius.tile, borderWidth: 2, borderColor: on ? c.accent : c.border, backgroundColor: on ? c.accent : c.surface, alignItems: 'center', justifyContent: 'center' }}
+              testID={on ? `carry-ticked-${l.name}` : undefined}
+            >
+              {on ? <Icon icon={Check} size={18} color="onPrimary" /> : null}
+            </View>
+          </Pressable>
+        );
+      })}
+    </Card>
+  );
+}
+
+/** Pack: one card per order with its number big, so each bag can be labelled (spec §6.4). */
+function BagCard({ o, onOpen }: { o: VendorOrder; onOpen?: (id: string) => void }) {
+  const t = useTheme();
+  return (
+    <Card onPress={onOpen ? () => onOpen(o.id) : undefined} accessibilityLabel={s.openOrderA11y(o.buyer_name)} testID={`bag-${o.id}`} style={{ gap: t.spacing.xxs }}>
+      <View style={[styles.row, { gap: t.spacing.sm }]}>
+        <Text variant="cardTitle" style={{ fontVariant: ['tabular-nums'] }}>{`#${o.number}`}</Text>
+        <View style={styles.flex}>
+          <Text variant="label" weight="700" align="right">{firstName(o.buyer_name)}</Text>
+          <Text variant="caption" weight="400" color="textSecondary" align="right">{handoverText(o)}</Text>
         </View>
+      </View>
+      {o.lines.map((l) => (
+        <Text key={l.item_id} variant="bodySmall">{lineText(l)}</Text>
       ))}
     </Card>
   );
 }
 
-/** Marking opens 30 min before the visit (later for none: an undone order may be markable after the usual deadline). */
-const visitOpen = (v: Visit, now: Date) => v.orders.some((o) => canMarkOrder(o, now));
-const pendingToMark = (v: Visit, now: Date) => v.orders.filter((o) => o.status === 'confirmed' && canMarkOrder(o, now)).length;
-
-/** Confirmed segment: orders still to hand over, by visit, with what to carry. Marked orders move to Past. */
-function ConfirmedList({ orders, now, onMark }: { orders: VendorOrder[]; now: Date; onMark: MarkOrderFn }) {
-  const t = useTheme();
-  const visits = groupByVisit(toDeliverOrders(orders, now));
-  const firstOpen = visits.find((v) => pendingToMark(v, now) > 0);
-  const [picked, setPicked] = useState<string | null>(null);
-  const filter = picked && (picked === 'all' || visits.some((v) => v.key === picked)) ? picked : (firstOpen?.key ?? 'all');
-  if (!visits.length) {
-    return <EmptyState illustration="list" art="noRequests" title={s.noConfirmed} body={s.noConfirmedBody} testID="vo-confirmed-empty" />;
-  }
-  const shown = filter === 'all' ? visits : visits.filter((v) => v.key === filter);
-  return (
-    <View style={{ gap: t.spacing.md }} testID="vo-confirmed">
-      <Text variant="bodySmall" color="textSecondary">{s.confirmedSub}</Text>
-      <View style={[styles.row, { gap: t.spacing.xs, flexWrap: 'wrap' }]} testID="vo-filter">
-        <Chip label={s.filterAll} selected={filter === 'all'} onPress={() => setPicked('all')} testID="vo-filter-all" />
-        {visits.map((v) => {
-          const left = pendingToMark(v, now);
-          const label = `${societiesLabel(v)} · ${slotDayLabel(v.slot_start, now)}`;
-          return <Chip key={v.key} label={left ? `${label} (${left})` : label} selected={filter === v.key} onPress={() => setPicked(v.key)} testID={`vo-filter-${v.key}`} />;
-        })}
-      </View>
-      {shown.map((v) => (
-        <View key={v.key} style={{ gap: t.spacing.sm }}>
-          <VisitHeader v={v} now={now} />
-          <Text variant="sectionLabel" color="textSecondary">{s.carryTitle}</Text>
-          <CarryCard v={v} />
-          <Text variant="sectionLabel" color="textSecondary">{s.ordersTitle}</Text>
-          <DeliveryList
-            testID={`vo-deliver-${v.key}`}
-            orders={v.orders}
-            enabled={visitOpen(v, now)}
-            opensAt={formatIstTime(markOpensAt(v.slot_start))}
-            onMark={onMark}
-          />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** New segment: orders grouped by visit, each with Accept / Reject / Change price. */
-function NewList({ orders, now, onAnswer, onShareQr, onDone }: { orders: VendorOrder[]; now: Date; onAnswer: AnswerFn; onShareQr: () => void; onDone: (m: string) => void }) {
-  const t = useTheme();
-  const visits = groupByVisit(newOrders(orders, now));
-  if (!visits.length) {
-    return <EmptyState illustration="list" art="noRequests" title={s.noNew} body={s.noNewBody} actionLabel={s.shareQr} onAction={onShareQr} testID="vo-new-empty" />;
-  }
-  return (
-    <View style={{ gap: t.spacing.md }} testID="vo-new">
-      <Text variant="bodySmall" color="textSecondary">{s.newSub}</Text>
-      {visits.map((v) => (
-        <View key={v.key} style={{ gap: t.spacing.sm }}>
-          <VisitHeader v={v} now={now} sub={v.orders.some((o) => o.status === 'placed') ? s.replyBy(cutoffPhrase(v.slot_start, now)) : undefined} />
-          {v.orders.map((o) => <NewOrderCard key={o.id} o={o} onAnswer={onAnswer} onDone={onDone} />)}
-        </View>
-      ))}
-    </View>
-  );
-}
+const firstMarkable = (v: Visit, now: Date) => v.orders.find((o) => canMarkOrder(o, now));
 
 /**
- * V-13 (shop revamp): vendor Orders tab with New and Confirmed segments. Pure view for tests; the route owns the query.
- * States: loading skeleton, error (no data), offline (no data), cached data with an offline/error banner, empty.
+ * V-13 Orders (vendor revamp spec §6.4): visit chips over **New · Pack · Hand over · Past**. Pure view for tests; the route
+ * owns the queries. States: loading skeleton, error and offline without data, cached data with a banner, empty per segment.
  */
 export function VendorOrdersView({
   orders,
@@ -127,12 +129,9 @@ export function VendorOrdersView({
   onMark,
   onRetry,
   onShareQr,
+  onOpen,
   past,
   pastLoading = false,
-  ordersPaused,
-  pauseBusy,
-  pauseError,
-  onSetTakingOrders,
 }: {
   orders: VendorOrder[] | undefined;
   loading: boolean;
@@ -145,18 +144,15 @@ export function VendorOrdersView({
   onMark: MarkOrderFn;
   onRetry?: () => void;
   onShareQr: () => void;
+  /** Open the order detail screen. */
+  onOpen?: (id: string) => void;
   /** Past segment (last 30 days). */
   past?: VendorOrder[];
   pastLoading?: boolean;
-  /** "Not taking orders today"; the switch is hidden when undefined. */
-  ordersPaused?: boolean;
-  pauseBusy?: boolean;
-  /** Shown right under the switch when changing it failed. */
-  pauseError?: string | null;
-  onSetTakingOrders?: (takeOrders: boolean) => void;
 }) {
   const t = useTheme();
   const [toast, setToast] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), 4000);
@@ -170,35 +166,117 @@ export function VendorOrdersView({
       <EmptyState illustration="list" title={s.loadError} body={en.errors.unknown} actionLabel={en.common.retry} onAction={onRetry} testID="vo-error" />
     );
   }
-  const toAnswer = toAnswerCount(orders, now);
-  const visits = groupByVisit(toDeliverOrders(orders, now));
-  const toMark = visits.reduce((n, v) => n + pendingToMark(v, now), 0);
+
+  const counts = segmentCounts(orders, now);
+  const inSegment = segment === 'past' ? [] : orders.filter((o) => segmentOf(o, now) === segment);
+  const visits = groupByVisit(inSegment);
+  // New: all visits by default, so nothing waits unseen. Pack and Hand over: the next visit with work.
+  const fallback = segment === 'new' ? 'all' : (visits[0]?.key ?? 'all');
+  const filter = picked && (picked === 'all' || visits.some((v) => v.key === picked)) ? picked : fallback;
+  const shown = filter === 'all' ? visits : visits.filter((v) => v.key === filter);
+
+  const chips =
+    visits.length > 1 ? (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.xs }} testID="vo-filter">
+        <Chip label={s.allVisits} selected={filter === 'all'} onPress={() => setPicked('all')} testID="vo-filter-all" />
+        {visits.map((v) => (
+          <Chip
+            key={v.key}
+            label={s.visitChip(slotDayLabel(v.slot_start, now), slotWindowLabel(v.slot_start, v.slot_end), societiesLabel(v), v.orders.length)}
+            selected={filter === v.key}
+            onPress={() => setPicked(v.key)}
+            testID={`vo-filter-${v.key}`}
+          />
+        ))}
+      </ScrollView>
+    ) : null;
+
+  let body;
+  if (segment === 'past') {
+    body = <PastOrders orders={past} loading={pastLoading} now={now} onMark={onMark} onDone={setToast} />;
+  } else if (!visits.length) {
+    body =
+      segment === 'new' ? (
+        <EmptyState illustration="list" art="noRequests" title={s.noNew} body={s.noNewRing} actionLabel={s.shareQr} onAction={onShareQr} testID="vo-new-empty" />
+      ) : segment === 'pack' ? (
+        <EmptyState illustration="crate" title={s.noPack} body={s.noPackBody} testID="vo-pack-empty" />
+      ) : (
+        <EmptyState illustration="door" title={s.noHandOver} body={s.noHandOverBody} testID="vo-handover-empty" />
+      );
+  } else if (segment === 'new') {
+    body = (
+      <View style={{ gap: t.spacing.md }} testID="vo-new">
+        <Text variant="bodySmall" color="textSecondary">{s.newSub}</Text>
+        {chips}
+        {shown.map((v) => (
+          <View key={v.key} style={{ gap: t.spacing.sm }}>
+            <VisitHeader v={v} now={now} sub={v.orders.some((o) => o.status === 'placed') ? s.replyBy(cutoffPhrase(v.slot_start, now)) : undefined} />
+            <AcceptAll orders={v.orders} now={now} onAnswer={onAnswer} onDone={setToast} testID={`accept-all-${v.key}`} />
+            {v.orders.map((o) => <NewOrderCard key={o.id} o={o} onAnswer={onAnswer} onDone={setToast} onOpen={onOpen} />)}
+          </View>
+        ))}
+      </View>
+    );
+  } else if (segment === 'pack') {
+    body = (
+      <View style={{ gap: t.spacing.md }} testID="vo-pack">
+        <Text variant="bodySmall" color="textSecondary">{s.packSub}</Text>
+        {chips}
+        {shown.map((v) => (
+          <View key={v.key} style={{ gap: t.spacing.sm }}>
+            <VisitHeader v={v} now={now} sub={s.handOverOpensAt(formatIstTime(markOpensAt(v.slot_start)))} />
+            <CarryChecklist v={v} />
+            <Text variant="sectionLabel" color="textSecondary">{s.packByOrder}</Text>
+            {v.orders.map((o) => <BagCard key={o.id} o={o} onOpen={onOpen} />)}
+          </View>
+        ))}
+      </View>
+    );
+  } else {
+    body = (
+      <View style={{ gap: t.spacing.md }} testID="vo-handover">
+        <Text variant="bodySmall" color="textSecondary">{s.handOverListSub}</Text>
+        {chips}
+        {shown.map((v) => (
+          <View key={v.key} style={{ gap: t.spacing.sm }}>
+            <VisitHeader v={v} now={now} />
+            <DeliveryList
+              testID={`vo-deliver-${v.key}`}
+              orders={v.orders}
+              sections={handOverGroups(v.orders).map((g) => ({
+                key: g.key,
+                title: g.kind === 'pickup' ? s.pickupGroup : g.tower ? s.towerGroup(g.tower) : s.noTowerGroup,
+                orders: g.orders,
+              }))}
+              enabled={!!firstMarkable(v, now)}
+              opensAt={formatIstTime(markOpensAt(v.slot_start))}
+              onMark={onMark}
+              onOpen={onOpen}
+            />
+          </View>
+        ))}
+      </View>
+    );
+  }
+
   return (
     <View style={{ gap: t.spacing.md }} testID="vendor-orders">
       <SegmentedControl
         testID="vo-segments"
         value={segment}
-        onChange={onSegment}
+        onChange={(next) => {
+          setPicked(null);
+          onSegment(next);
+        }}
         options={[
-          { value: 'new', label: s.segCount(s.segNew, toAnswer) },
-          { value: 'confirmed', label: toMark ? `${s.segConfirmed} (${s.toMark(toMark)})` : s.segConfirmed },
+          { value: 'new', label: s.segCount(s.segNew, counts.new) },
+          { value: 'pack', label: s.segCount(s.segPack, counts.pack) },
+          { value: 'handover', label: s.segCount(s.segHandOver, counts.handover) },
           { value: 'past', label: en.vendorItems.segPast },
         ]}
       />
-      {ordersPaused !== undefined && onSetTakingOrders && segment !== 'past' ? (
-        <TakingOrdersSwitch paused={ordersPaused} busy={pauseBusy} onChange={onSetTakingOrders} />
-      ) : null}
-      {pauseError && segment !== 'past' ? (
-        <Banner kind="error" message={pauseError} testID="pause-error" />
-      ) : null}
       {offline ? <Banner kind="offline" message={en.system.offlineBannerNoTime} testID="vo-offline-banner" /> : error ? <Banner reveal={false} kind="error" message={s.loadError} testID="vo-error-banner" /> : null}
-      {segment === 'past' ? (
-        <PastOrders orders={past} loading={pastLoading} now={now} onMark={onMark} onDone={setToast} />
-      ) : segment === 'confirmed' ? (
-        <ConfirmedList orders={orders} now={now} onMark={onMark} />
-      ) : (
-        <NewList orders={orders} now={now} onAnswer={onAnswer} onShareQr={onShareQr} onDone={setToast} />
-      )}
+      {body}
       {toast ? <Snackbar key={toast} kind="success" message={toast} testID="vo-toast" /> : null}
     </View>
   );

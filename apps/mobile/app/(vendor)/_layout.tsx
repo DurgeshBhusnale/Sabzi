@@ -8,6 +8,7 @@ import type { NavItem } from '../../src/ui/BottomNav';
 import { Screen, SkeletonBlock } from '../../src/ui';
 import { BottomInsetContext } from '../../src/ui/Screen';
 import { LiveBar } from '../../src/features/vendor/LiveBar';
+import { NewOrderAlert } from '../../src/features/vendor-orders/NewOrderAlert';
 import { useQuery } from '@tanstack/react-query';
 import { ArriveSheet } from '../../src/features/vendor/ArriveSheet';
 import { VendorShellProvider, useVendorShell } from '../../src/features/vendor/VendorShell';
@@ -53,6 +54,12 @@ function VendorAnalytics() {
   const vendor = useMyVendor();
   useSuperProps({ vendor_id: vendor.data?.user_id ?? null, vendor_status: vendor.data?.status ?? null, vehicle: vendor.data?.vehicle ?? null });
   return null;
+}
+
+/** In-app alert for a new order while the app is open (spec §6.4). */
+function OrderAlertLayer() {
+  const orders = useVendorOrders({ refetchInterval: 60_000 });
+  return <NewOrderAlert orders={orders.data} onView={(id) => router.push({ pathname: '/vendor/order/[id]', params: { id } })} />;
 }
 
 function ArriveLayer() {
@@ -123,6 +130,7 @@ export default function VendorLayout() {
             </Tabs>
           </BottomInsetContext.Provider>
           <ArriveLayer />
+          <OrderAlertLayer />
         </View>
       </VendorShellProvider>
     </TypeModeScope>

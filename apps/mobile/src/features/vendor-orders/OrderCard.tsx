@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { answerOrderSchema, formatPrice, formatQty, shortSociety, UNIT_LABELS, type AnswerOrderInput, type OrderLine, type VendorOrder } from '@sabzi/shared';
+import { answerOrderSchema, formatIstTime, formatPrice, formatQty, formatRupees, shortSociety, UNIT_LABELS, type AnswerOrderInput, type OrderLine, type VendorOrder } from '@sabzi/shared';
+import { MoreHorizontal } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
-import { Banner, BottomSheet, Button, Card, Chip, PriceStepper, RequestStatusBlock, Text, TextInput, isValidPrice } from '../../ui';
+import { Banner, BottomSheet, Button, Card, Chip, Icon, PriceStepper, RequestStatusBlock, Text, TextInput, isValidPrice } from '../../ui';
 import { AppErrorException } from '../../lib/errors';
 import { en } from '../../i18n/en';
 import { firstName, handoverText, linePrice, lineText, replyRequired, repriceEffect, repricePayload, repriceTotal } from './logic';
@@ -236,41 +237,151 @@ function RepriceSheet({ o, visible, onClose, onAnswer, onDone }: { o: VendorOrde
   );
 }
 
-/** New segment card: Accept, Reject (note required), Change price. A buyer note makes the vendor's note required for all three. */
-export function NewOrderCard({ o, onAnswer, onDone }: { o: VendorOrder; onAnswer: AnswerFn; onDone: (msg: string) => void }) {
+/** One choice in the ⋯ sheet: a 56 dp row. */
+function ActionRow({ label, sub, danger, onPress, testID }: { label: string; sub?: string; danger?: boolean; onPress: () => void; testID: string }) {
   const t = useTheme();
-  const [sheet, setSheet] = useState<'accept' | 'reject' | 'reprice' | null>(null);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => ({
+        minHeight: t.layout.vendorPrimaryHeight,
+        justifyContent: 'center',
+        paddingHorizontal: t.spacing.md,
+        borderRadius: t.radius.card,
+        borderWidth: t.layout.cardBorderWidth,
+        borderColor: danger ? t.colors.error : t.colors.border,
+        backgroundColor: pressed ? t.colors.surface2 : t.colors.surface,
+      })}
+    >
+      <Text variant="label" color={danger ? 'error' : 'textPrimary'}>{label}</Text>
+      {sub ? <Text variant="caption" weight="400" color="textSecondary">{sub}</Text> : null}
+    </Pressable>
+  );
+}
+
+/**
+ * Answer an order (spec §6.4): **Accept** (one tap; a buyer note opens the reply sheet first) and **⋯** for Accept with a
+ * note / Change price / Can't take this order. A `price_changed` order waits for the buyer and can only be rejected.
+ * Shared by the compact card and the order detail screen.
+ */
+export function NewOrderActions({ o, onAnswer, onDone }: { o: VendorOrder; onAnswer: AnswerFn; onDone: (msg: string) => void }) {
+  const t = useTheme();
+  const [sheet, setSheet] = useState<'menu' | 'accept' | 'reject' | 'reprice' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const close = () => setSheet(null);
   const done = (msg: string) => {
     setSheet(null);
     onDone(msg);
   };
-  const waiting = o.status === 'price_changed';
+  const buyer = firstName(o.buyer_name);
+  const acceptNow = async () => {
+    if (replyRequired(o)) {
+      setSheet('accept');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await onAnswer(answerOrderSchema.parse({ order_id: o.id, action: 'accept', note: null }));
+      onDone(s.accepted(buyer));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (o.status === 'price_changed') {
+    return (
+      <View style={{ gap: t.spacing.xs }}>
+        <RequestStatusBlock tone="waiting" headline={s.waitingBuyer(buyer)} testID={`waiting-buyer-${o.id}`} />
+        {o.vendor_note ? <Text variant="bodySmall" color="textSecondary">{s.yourNote(o.vendor_note)}</Text> : null}
+        <Button label={s.cantTake} variant="tertiary" fullWidth={false} onPress={() => setSheet('reject')} testID={`reject-${o.id}`} />
+        {sheet === 'reject' ? <RejectSheet o={o} visible onClose={close} onAnswer={onAnswer} onDone={done} /> : null}
+      </View>
+    );
+  }
   return (
-    <Card style={[{ gap: t.spacing.sm }, waiting ? null : { borderColor: t.colors.dealAmber, borderWidth: 2 }]} testID={`new-order-${o.id}`}>
-      <OrderBody o={o} />
-      {waiting ? (
-        <>
-          <RequestStatusBlock tone="waiting" headline={s.waitingBuyer(firstName(o.buyer_name))} testID={`waiting-buyer-${o.id}`} />
-          {o.vendor_note ? <Text variant="bodySmall" color="textSecondary">{s.yourNote(o.vendor_note)}</Text> : null}
-          <Button label={s.reject} variant="tertiary" fullWidth={false} onPress={() => setSheet('reject')} testID={`reject-${o.id}`} />
-        </>
-      ) : (
-        <View style={{ gap: t.spacing.xs }}>
-          <Button size="xl" label={s.accept} onPress={() => setSheet('accept')} testID={`accept-${o.id}`} />
-          <View style={[styles.row, { gap: t.spacing.xs }]}>
-            <View style={styles.flex}>
-              <Button size="xl" variant="secondary" label={s.changePrice} onPress={() => setSheet('reprice')} testID={`reprice-${o.id}`} />
-            </View>
-            <View style={styles.flex}>
-              <Button size="xl" variant="destructive" label={s.reject} onPress={() => setSheet('reject')} testID={`reject-${o.id}`} />
-            </View>
-          </View>
+    <View style={{ gap: t.spacing.xs }}>
+      <View style={[styles.row, { gap: t.spacing.xs }]}>
+        <View style={styles.flex}>
+          <Button size="xl" label={s.accept} loading={busy} disabled={busy} onPress={acceptNow} testID={`accept-${o.id}`} />
         </View>
-      )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={s.moreActionsA11y(buyer)}
+          onPress={() => setSheet('menu')}
+          disabled={busy}
+          testID={`more-${o.id}`}
+          style={({ pressed }) => ({
+            width: t.layout.vendorPrimaryHeight,
+            height: t.layout.vendorPrimaryHeight,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: t.radius.button,
+            borderWidth: 2,
+            borderColor: t.colors.primary,
+            backgroundColor: pressed ? t.colors.primaryTint : t.colors.surface,
+          })}
+        >
+          <Icon icon={MoreHorizontal} color="primary" />
+        </Pressable>
+      </View>
+      {error ? <Banner kind="error" message={error} testID={`accept-error-${o.id}`} /> : null}
+      <BottomSheet visible={sheet === 'menu'} onClose={close} title={s.actionsTitle(buyer)} testID={`actions-sheet-${o.id}`}>
+        <ActionRow label={s.acceptWithNote} onPress={() => setSheet('accept')} testID={`action-accept-note-${o.id}`} />
+        <ActionRow label={s.changePrice} sub={s.repriceLower} onPress={() => setSheet('reprice')} testID={`reprice-${o.id}`} />
+        <ActionRow label={s.cantTake} danger onPress={() => setSheet('reject')} testID={`reject-${o.id}`} />
+      </BottomSheet>
       {sheet === 'accept' ? <AcceptSheet o={o} visible onClose={close} onAnswer={onAnswer} onDone={done} /> : null}
       {sheet === 'reject' ? <RejectSheet o={o} visible onClose={close} onAnswer={onAnswer} onDone={done} /> : null}
       {sheet === 'reprice' ? <RepriceSheet o={o} visible onClose={close} onAnswer={onAnswer} onDone={done} /> : null}
+    </View>
+  );
+}
+
+/** First lines of an order: "1 kg × Tomato · 2 kg × Onion +2 more". */
+export function linesSummary(lines: OrderLine[], max = 3): string {
+  const head = lines.slice(0, max).map(lineText).join(' · ');
+  return lines.length > max ? `${head} ${s.moreLines(lines.length - max)}` : head;
+}
+
+/**
+ * New segment, compact card (spec §6.4): buyer first name and hand-over, items and total, the first lines, a Note chip
+ * and the reply-by time. Tap the card for the order detail.
+ */
+export function NewOrderCard({ o, onAnswer, onDone, onOpen }: { o: VendorOrder; onAnswer: AnswerFn; onDone: (msg: string) => void; onOpen?: (id: string) => void }) {
+  const t = useTheme();
+  const waiting = o.status === 'price_changed';
+  const buyer = firstName(o.buyer_name);
+  const body = (
+    <View style={{ gap: t.spacing.xxs }}>
+      <View style={[styles.row, { gap: t.spacing.sm }]}>
+        <View style={styles.flex}>
+          <Text variant="label" weight="700" testID={`order-buyer-${o.id}`}>{buyer}</Text>
+          <Text variant="caption" weight="400" color="textSecondary">{handoverText(o)}</Text>
+        </View>
+        <Text variant="label" weight="700">{s.itemsAndTotal(o.lines.length, formatRupees(Number(o.total)))}</Text>
+      </View>
+      <Text variant="bodySmall" color="textSecondary" numberOfLines={2} testID={`order-lines-${o.id}`}>{linesSummary(o.lines)}</Text>
+      <View style={[styles.row, { gap: t.spacing.xs, flexWrap: 'wrap' }]}>
+        {o.buyer_note?.trim() ? <Chip label={s.noteChip} testID={`note-chip-${o.id}`} /> : null}
+        {!waiting ? <Text variant="caption" color="dealAmberText">{s.replyByShort(formatIstTime(o.cutoff_at))}</Text> : null}
+      </View>
+    </View>
+  );
+  return (
+    <Card style={[{ gap: t.spacing.sm }, waiting ? null : { borderColor: t.colors.dealAmber, borderWidth: 2 }]} testID={`new-order-${o.id}`}>
+      {onOpen ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={s.openOrderA11y(buyer)} onPress={() => onOpen(o.id)} testID={`open-order-${o.id}`}>
+          {body}
+        </Pressable>
+      ) : (
+        body
+      )}
+      <NewOrderActions o={o} onAnswer={onAnswer} onDone={onDone} />
     </Card>
   );
 }

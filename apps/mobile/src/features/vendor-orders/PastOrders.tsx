@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { formatIstTime, hasWeighedItems, slotDayLabel, slotWindowLabel, type VendorOrder } from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
-import { Banner, Button, Card, EmptyState, SkeletonBlock, Text, Toggle } from '../../ui';
+import { Banner, Button, Card, EmptyState, SkeletonBlock, Text } from '../../ui';
 import { AppErrorException } from '../../lib/errors';
 import { canUndoMark, firstName, lineText, pastDays } from './logic';
 import { FinalAmount, type MarkOrderFn } from './DeliveryList';
@@ -12,7 +12,7 @@ const s = en.vendorItems;
 const so = en.vendorOrders;
 
 /** Undo a mark made in the last 24 hours ("Not yet delivered"), and add the final amount after weighing. */
-function UndoMark({ o, now, onMark, onDone }: { o: VendorOrder; now: Date; onMark: MarkOrderFn; onDone?: (msg: string) => void }) {
+export function UndoMark({ o, now, onMark, onDone }: { o: VendorOrder; now: Date; onMark: MarkOrderFn; onDone?: (msg: string) => void }) {
   const t = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,21 +84,5 @@ export function PastOrders({ orders, loading, now = new Date(), today, onMark, o
         </View>
       ))}
     </View>
-  );
-}
-
-/** "Taking orders" switch at the top of the Orders tab. Off = not taking orders until midnight. */
-export function TakingOrdersSwitch({ paused, busy, onChange }: { paused: boolean; busy?: boolean; onChange: (takeOrders: boolean) => void }) {
-  return (
-    <Card tint={paused ? 'amber' : undefined} testID="taking-orders">
-      <Toggle
-        label={paused ? s.pausedOn : s.takingOrders}
-        description={paused ? s.pausedOnBody : s.takingOrdersOn}
-        value={!paused}
-        onChange={onChange}
-        disabled={busy}
-        testID="taking-orders-switch"
-      />
-    </Card>
   );
 }
