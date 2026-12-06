@@ -29,7 +29,7 @@ export default function VerificationStatus() {
         scroll={false}
         footer={
           <View style={{ gap: t.spacing.xs }}>
-            <Button size="xl" label={en.vendor.goToToday} testID="go-today" onPress={async () => { await markVerifiedSeen(); await invalidate(vendorKeys.me); router.replace('/(vendor)/today'); }} />
+            <Button size="xl" label={en.vendor.goToToday} testID="go-today" onPress={async () => { await markVerifiedSeen(); await invalidate(vendorKeys.me); router.replace('/(vendor)/home'); }} />
             <Button label={en.vendor.shareMyQr} variant="secondary" onPress={async () => { await markVerifiedSeen(); router.replace('/vendor/qr'); }} />
           </View>
         }
@@ -68,7 +68,7 @@ export default function VerificationStatus() {
               onPress={async () => {
                 await saveVendorProfile({ display_name: v.display_name, vehicle: v.vehicle, vehicle_no: v.vehicle_no, pmc_vendor_id: v.pmc_vendor_id, delivery_available: v.delivery_available, allow_calls: v.allow_calls, pmc_doc_path: docPath });
                 await invalidate(vendorKeys.me);
-                router.replace('/(vendor)/today');
+                router.replace('/(vendor)/home');
               }}
             />
             <Button label={en.common.callSupport} variant="secondary" onPress={callSupport} />

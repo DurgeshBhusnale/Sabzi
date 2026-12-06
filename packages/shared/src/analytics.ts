@@ -116,6 +116,7 @@ export const APP_EVENTS = {
 
   // ---- vendor: setup and catalogue
   vendor_profile_saved: { area: 'vendor_setup', when: 'Vendor business details saved (new or edit)' },
+  vendor_toggles_saved: { area: 'vendor_setup', when: 'Vendor switched home delivery or buyer calls on Account' },
   usual_items_saved: { area: 'vendor_setup', when: 'Vendor saved their usual items list' },
   item_price_set: { area: 'vendor_catalogue', when: 'Default or standing price set on My items' },
   own_product_submitted: { area: 'vendor_catalogue', when: 'Vendor added an own product (goes for approval)' },

@@ -42,13 +42,13 @@ export default function AtTheStop() {
   const closeHandOver = () => {
     const after = handOver;
     setHandOver(null);
-    if (after === 'left') router.replace('/(vendor)/today');
+    if (after === 'left') router.replace('/(vendor)/home');
   };
 
   if (!live) {
     return (
       <Screen header={<TopAppBar onBack={() => router.back()} />}>
-        <EmptyState title={en.vendor.todaysStops} body={en.vendor.noStopsToday} actionLabel={en.common.goHome} onAction={() => router.replace('/(vendor)/today')} />
+        <EmptyState title={en.vendor.todaysStops} body={en.vendor.noStopsToday} actionLabel={en.common.goHome} onAction={() => router.replace('/(vendor)/home')} />
       </Screen>
     );
   }
@@ -95,7 +95,7 @@ export default function AtTheStop() {
                   track('vendor_left', { stop_id: live.stopId, queued: r.queued, minutes_at_stop: minutes, pending_orders: pending });
                   await invalidate(vendorKeys.stops);
                   if (pending) setHandOver('left');
-                  else router.replace('/(vendor)/today');
+                  else router.replace('/(vendor)/home');
                 } finally {
                   setBusy(null);
                 }

@@ -63,6 +63,23 @@ export async function saveVendorProfile(input: VendorProfileInput & { photo_path
   });
 }
 
+/**
+ * Account switches (vendor revamp 2026-12-06): updates only these columns, so it never sends the name or PMC details
+ * (changing those sends a verified vendor back to review).
+ */
+export async function setVendorToggles(input: { delivery_available?: boolean; allow_calls?: boolean }, c: Client = getSupabase()): Promise<void> {
+  const { data: u } = await c.auth.getUser();
+  const uid = u.user?.id;
+  if (!uid) raise({ message: 'not_authenticated' });
+  const row: { delivery_available?: boolean; allow_calls?: boolean } = {};
+  if (typeof input.delivery_available === 'boolean') row.delivery_available = input.delivery_available;
+  if (typeof input.allow_calls === 'boolean') row.allow_calls = input.allow_calls;
+  if (!Object.keys(row).length) return;
+  const { error } = await c.from('vendors').update(row).eq('user_id', uid!);
+  if (error) raise(error);
+  track('vendor_toggles_saved', row);
+}
+
 export type Item = { id: string; name: string; default_unit: PriceUnit; approved: boolean; image_path: string | null; category_id: string | null };
 
 const ITEM_COLUMNS = 'id, name, default_unit, approved, image_path, category_id';

@@ -21,7 +21,7 @@ import { buildDraft } from '../src/features/vendor/menuLogic';
 import { PastOrders, TakingOrdersSwitch } from '../src/features/vendor-orders/PastOrders';
 import { VendorOrdersView } from '../src/features/vendor-orders/VendorOrdersView';
 import { pastDays } from '../src/features/vendor-orders/logic';
-import { TodayView } from '../src/features/vendor/TodayView';
+import { HomeView } from '../src/features/vendor/HomeView';
 import type { MyVendor } from '../src/features/vendor/api';
 import { notificationTarget } from '../src/features/buyer/notificationCopy';
 import { renderShop, storePage, item, categories as shopCategories, ID, NOW } from '../src/test/shopFixtures';
@@ -207,15 +207,18 @@ describe('Past orders', () => {
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
-  it('Today shows a banner while orders are paused', async () => {
-    const vendor = { status: 'verified', orders_paused_on: '2026-11-29' } as MyVendor;
-    const onOrders = jest.fn();
+  it('Home header shows "Paused today" while orders are paused, and the pill asks to change it', async () => {
+    const vendor = { status: 'verified', orders_paused_on: '2026-11-29', display_name: 'Sunita' } as MyVendor;
+    const onTogglePause = jest.fn();
     await renderUi(
-      <TodayView vendor={vendor} name="Sunita" menu={null} stops={[]} stats={undefined} loading={false} now={NOW}
-        actions={{ onSetMenu: jest.fn(), onAddPhoto: jest.fn(), onOpenLive: jest.fn(), onSendDeal: jest.fn(), onOrders }} />,
+      <HomeView vendor={vendor} menu={null} stops={[]} stats={undefined} orders={[]} loading={false} now={NOW} paused
+        actions={{ onSetMenu: jest.fn(), onEditMenu: jest.fn(), onAddPhoto: jest.fn(), onOpenLive: jest.fn(), onSendDeal: jest.fn(), onOrders: jest.fn(), onArrive: jest.fn(), onStopMenu: jest.fn(), onWeek: jest.fn(), onInsights: jest.fn(), onShareQr: jest.fn(), onTogglePause, onToggleHide: jest.fn() }} />,
       { mode: 'vendor' },
     );
-    expect(screen.getByTestId('orders-paused')).toBeTruthy();
+    expect(screen.getByText('Paused today')).toBeTruthy();
+    expect(screen.getByTestId('taking-orders-pill').props.accessibilityState.checked).toBe(false);
+    await fireEvent.press(screen.getByTestId('taking-orders-pill'));
+    expect(onTogglePause).toHaveBeenCalled();
   });
 
   it('item review push opens My products', () => {

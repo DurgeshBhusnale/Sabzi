@@ -35,7 +35,7 @@ export default function EveningDeal() {
           <Text variant="h1" align="center">{en.eng.dealSent(sent.followers)}</Text>
           <Text color="textSecondary" align="center">{sent.summary}</Text>
         </View>
-        <Button size="xl" label={en.eng.backToToday} onPress={() => router.replace('/(vendor)/today')} />
+        <Button size="xl" label={en.eng.backToToday} onPress={() => router.replace('/(vendor)/home')} />
       </Screen>
     );
   }
@@ -50,7 +50,7 @@ export default function EveningDeal() {
           remainingFollowers={remaining}
           alreadySentAt={used.data?.sent_at ?? null}
           hasRemainingStops={remaining > 0 || (stops.data ?? []).some((s) => !s.skipped && !s.leftAt)}
-          onBack={() => router.replace('/(vendor)/today')}
+          onBack={() => router.replace('/(vendor)/home')}
           onSend={async (items) => {
             setError(null);
             try {

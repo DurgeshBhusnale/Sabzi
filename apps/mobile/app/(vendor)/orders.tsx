@@ -1,12 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { toIstDate } from '@sabzi/shared';
-import { Dialog, Screen, TopAppBar } from '../../src/ui';
+import { Screen, TopAppBar } from '../../src/ui';
 import { VendorOrdersView, type OrdersSegment } from '../../src/features/vendor-orders/VendorOrdersView';
 import { useInvalidateVendorOrders, useVendorOrders, useVendorPastOrders } from '../../src/features/vendor-orders/hooks';
 import { answerOrder, markOrderDelivery } from '../../src/features/orders/api';
-import { useInvalidateVendor, useMyVendor, vendorKeys } from '../../src/features/vendor/hooks';
-import { setOrdersPaused } from '../../src/features/vendor/api';
+import { useTakingOrders } from '../../src/features/vendor/TakingOrders';
 import { NetworkBanner } from '../../src/features/system/NetworkBanner';
 import { useOffline } from '../../src/lib/offline/OfflineProvider';
 import { en } from '../../src/i18n/en';
@@ -19,22 +16,8 @@ export default function VendorOrders() {
   const q = useVendorOrders();
   const past = useVendorPastOrders(segment === 'past');
   const invalidate = useInvalidateVendorOrders();
-  const me = useMyVendor();
-  const invalidateVendor = useInvalidateVendor();
   const { online } = useOffline();
-  const [confirmPause, setConfirmPause] = useState(false);
-  const [pauseBusy, setPauseBusy] = useState(false);
-  const paused = me.data ? me.data.orders_paused_on === toIstDate() : undefined;
-
-  const setPaused = async (value: boolean) => {
-    setPauseBusy(true);
-    try {
-      await setOrdersPaused(value);
-      await invalidateVendor(vendorKeys.me);
-    } finally {
-      setPauseBusy(false);
-    }
-  };
+  const taking = useTakingOrders();
 
   return (
     <Screen header={<TopAppBar title={en.vendorOrders.title} />} refreshing={q.isRefetching} onRefresh={() => Promise.all([q.refetch(), segment === 'past' ? past.refetch() : null])}>
@@ -50,9 +33,10 @@ export default function VendorOrders() {
         onShareQr={() => router.push('/vendor/qr')}
         past={past.data}
         pastLoading={past.isLoading}
-        ordersPaused={paused}
-        pauseBusy={pauseBusy || !online}
-        onSetTakingOrders={(take) => (take ? void setPaused(false) : setConfirmPause(true))}
+        ordersPaused={taking.paused}
+        pauseBusy={taking.busy}
+        onSetTakingOrders={taking.request}
+        pauseError={taking.error}
         onAnswer={async (a) => {
           const r = await answerOrder(a);
           await invalidate();
@@ -63,19 +47,7 @@ export default function VendorOrders() {
           await invalidate();
         }}
       />
-      <Dialog
-        visible={confirmPause}
-        title={en.vendorItems.pauseConfirmTitle}
-        body={en.vendorItems.pauseConfirmBody}
-        confirmLabel={en.vendorItems.pauseConfirm}
-        cancelLabel={en.common.cancel}
-        loading={pauseBusy}
-        onCancel={() => setConfirmPause(false)}
-        onConfirm={async () => {
-          await setPaused(true);
-          setConfirmPause(false);
-        }}
-      />
+      {taking.dialog}
     </Screen>
   );
 }

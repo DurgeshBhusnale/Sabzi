@@ -182,3 +182,97 @@ export type VendorMonthReport = {
   not_delivered: { buyer_not_there: number; vendor_unavailable: number; other: number };
   rejected: number;
 };
+
+// ---------------------------------------------------------------- Vendor revamp (2026-12-06)
+
+export type TodayTakings = {
+  /** Σ final amount (else total) of today's delivered orders. */
+  delivered: number;
+  deliveredCount: number;
+  /** Σ total of today's accepted orders not handed over yet. */
+  expected: number;
+  toHandOver: number;
+  /** Every order for today's visits that is or was live (not cancelled, rejected or expired). */
+  orders: number;
+};
+
+/** Home takings card: today's visits in IST. Pheri never holds the money; this is what buyers pay the vendor. */
+export function todayTakings(orders: VendorOrder[], today: string = toIstDate()): TodayTakings {
+  const t: TodayTakings = { delivered: 0, deliveredCount: 0, expected: 0, toHandOver: 0, orders: 0 };
+  for (const o of orders) {
+    if (o.slot_date !== today) continue;
+    if (o.status === 'delivered') {
+      t.delivered += Number(o.final_amount ?? o.total);
+      t.deliveredCount += 1;
+    } else if (o.status === 'confirmed') {
+      t.expected += Number(o.total);
+      t.toHandOver += 1;
+    }
+    if (['delivered', 'not_delivered', 'confirmed', 'placed', 'price_changed'].includes(o.status)) t.orders += 1;
+  }
+  t.delivered = Math.round(t.delivered);
+  t.expected = Math.round(t.expected);
+  return t;
+}
+
+/** Accept all: only orders waiting for the vendor whose buyer wrote no note (a note needs the vendor's own reply). */
+export function bulkAcceptable(orders: VendorOrder[], now: Date = new Date()): { accept: VendorOrder[]; skipped: VendorOrder[] } {
+  const accept: VendorOrder[] = [];
+  const skipped: VendorOrder[] = [];
+  for (const o of newOrders(orders, now)) {
+    if (o.status === 'placed' && !replyRequired(o)) accept.push(o);
+    else if (o.status === 'placed') skipped.push(o);
+  }
+  return { accept, skipped };
+}
+
+/** Natural compare: "B-2" before "B-10"; empty last. */
+export function naturalCompare(a: string | null | undefined, b: string | null | undefined): number {
+  if (!a && !b) return 0;
+  if (!a) return 1;
+  if (!b) return -1;
+  return a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' });
+}
+
+export type HandOverGroup = { key: string; kind: 'pickup' | 'tower'; tower: string | null; orders: VendorOrder[] };
+
+/** Hand over: gate pickups first, then door orders by tower (natural), flats in natural order; no tower last. */
+export function handOverGroups(orders: VendorOrder[]): HandOverGroup[] {
+  const pickup = orders.filter((o) => o.fulfilment === 'pickup');
+  const door = orders.filter((o) => o.fulfilment !== 'pickup');
+  const towers = new Map<string, VendorOrder[]>();
+  for (const o of door) {
+    const k = o.address.tower?.trim() || '';
+    towers.set(k, [...(towers.get(k) ?? []), o]);
+  }
+  const groups: HandOverGroup[] = [];
+  if (pickup.length) groups.push({ key: 'pickup', kind: 'pickup', tower: null, orders: [...pickup].sort((a, b) => naturalCompare(a.buyer_name, b.buyer_name)) });
+  const keys = [...towers.keys()].sort(naturalCompare);
+  for (const k of keys) {
+    groups.push({ key: `tower:${k}`, kind: 'tower', tower: k || null, orders: [...towers.get(k)!].sort((a, b) => naturalCompare(a.address.flat_no, b.address.flat_no)) });
+  }
+  return groups;
+}
+
+export type OrderSegment = 'new' | 'pack' | 'handover' | 'past';
+
+/** Orders tab segments: New (waiting on someone), Pack (accepted, visit not open for marking), Hand over (markable now). */
+export function segmentOf(o: VendorOrder, now: Date = new Date()): OrderSegment | null {
+  if (NEW.includes(o.status)) return Date.parse(o.slot_start) > now.getTime() ? 'new' : null;
+  if (o.status === 'confirmed') {
+    if (now.getTime() >= markClosesAt(o).getTime()) return null;
+    return canMarkOrder(o, now) ? 'handover' : 'pack';
+  }
+  return null;
+}
+
+export function segmentCounts(orders: VendorOrder[], now: Date = new Date()): Record<Exclude<OrderSegment, 'past'>, number> {
+  const c = { new: 0, pack: 0, handover: 0 };
+  for (const o of orders) {
+    const s = segmentOf(o, now);
+    if (s === 'new' && o.status === 'placed') c.new += 1;
+    else if (s === 'pack') c.pack += 1;
+    else if (s === 'handover') c.handover += 1;
+  }
+  return c;
+}

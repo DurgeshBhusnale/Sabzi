@@ -45,7 +45,7 @@ export default async function VendorLanding({ params }: { params: Promise<{ code
     <main className="mx-auto flex min-h-dvh max-w-[28rem] flex-col gap-md bg-bg p-md">
       <p className="font-heading text-xl text-brand-leaf">{APP_NAME}</p>
       <section className="overflow-hidden rounded-card border border-border bg-surface">
-        {photo ? <img src={photo} alt="Today's stock photo" className="aspect-video w-full object-cover" /> : null}
+        {photo ? <img src={photo} alt="Fresh photo" className="aspect-video w-full object-cover" /> : null}
         <div className="flex flex-col gap-xs p-md">
           <div className="flex items-center gap-sm">
             {avatar ? <img src={avatar} alt="" className="h-12 w-12 rounded-full object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-tint font-bold text-primary">{first?.[0]}</div>}

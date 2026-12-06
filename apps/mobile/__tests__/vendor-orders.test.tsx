@@ -20,7 +20,7 @@ import {
   visitForStop,
   whatToCarry,
 } from '../src/features/vendor-orders/logic';
-import { nextAction, TodayView } from '../src/features/vendor/TodayView';
+import { HomeView, nextAction } from '../src/features/vendor/HomeView';
 import type { TodayStop } from '../src/features/vendor/arrival';
 import type { MyVendor } from '../src/features/vendor/api';
 import { Home } from 'lucide-react-native';
@@ -413,15 +413,13 @@ describe('Today, skip warning and tab badge use orders', () => {
     expect(nextAction({ published: true, live: false, done: false, newOrders: 0 })).toBe('next_stop');
   });
 
-  it('Today card and quick tile open Orders', async () => {
+  it('Home next step opens Orders when orders wait for an answer', async () => {
     const onOrders = jest.fn();
-    await renderUi(<TodayView vendor={vendor} name="Ramesh Pawar" menu={null} stops={[stop]} stats={undefined} loading={false} now={evening} newOrders={2}
-      actions={{ onSetMenu: jest.fn(), onAddPhoto: jest.fn(), onOpenLive: jest.fn(), onSendDeal: jest.fn(), onOrders }} />, { mode: 'vendor' });
+    await renderUi(<HomeView vendor={vendor} menu={null} stops={[stop]} stats={undefined} orders={[]} loading={false} now={evening} newOrders={2}
+      actions={{ onSetMenu: jest.fn(), onEditMenu: jest.fn(), onAddPhoto: jest.fn(), onOpenLive: jest.fn(), onSendDeal: jest.fn(), onOrders, onArrive: jest.fn(), onStopMenu: jest.fn(), onWeek: jest.fn(), onInsights: jest.fn(), onShareQr: jest.fn(), onTogglePause: jest.fn(), onToggleHide: jest.fn() }} />, { mode: 'vendor' });
     expect(screen.getByText('2 new orders to answer')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('open-new-orders'));
-    expect(screen.getByTestId('quick-orders').props.accessibilityLabel).toBe('Orders');
-    await fireEvent.press(screen.getByTestId('quick-orders'));
-    expect(onOrders).toHaveBeenCalledTimes(2);
+    await fireEvent.press(screen.getByTestId('home-step-orders-cta'));
+    expect(onOrders).toHaveBeenCalledTimes(1);
   });
 
   it('unmarked orders reminder counts orders, not requests', async () => {

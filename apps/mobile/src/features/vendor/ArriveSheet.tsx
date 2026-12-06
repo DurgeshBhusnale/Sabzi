@@ -23,7 +23,22 @@ export type ArriveDeps = {
 };
 
 /** V-08 "I've arrived" bottom sheet with every listed state. */
-export function ArriveSheet({ visible, stops, onClose, deps, now = () => new Date() }: { visible: boolean; stops: TodayStop[]; onClose: () => void; deps: ArriveDeps; now?: () => Date }) {
+export function ArriveSheet({
+  visible,
+  stops,
+  onClose,
+  deps,
+  now = () => new Date(),
+  preferStopId = null,
+}: {
+  visible: boolean;
+  stops: TodayStop[];
+  onClose: () => void;
+  deps: ArriveDeps;
+  now?: () => Date;
+  /** The stop whose "I've arrived" was tapped on Home: picked when GPS doesn't find a nearby stop. */
+  preferStopId?: string | null;
+}) {
   const t = useTheme();
   const [phase, setPhase] = useState<Phase>('finding');
   const [suggestion, setSuggestion] = useState<ArrivalSuggestion | null>(null);
@@ -46,7 +61,8 @@ export function ArriveSheet({ visible, stops, onClose, deps, now = () => new Dat
       setPos(p);
       const s = allowed ? suggestStop(p, stops) : suggestStop(null, stops);
       setSuggestion(s);
-      setSelected(s.kind === 'suggested' ? s.stop : null);
+      // GPS wins (it is where the vendor actually is); otherwise the stop they tapped on Home.
+      setSelected(s.kind === 'suggested' ? s.stop : (stops.find((x) => x.stopId === preferStopId && !x.skipped) ?? null));
       // How well GPS matching works at the gate: suggested stop, or the vendor has to pick by hand (and why).
       track('arrival_sheet_opened', { location_allowed: allowed, got_position: !!p, suggestion: s.kind, distance_m: s.kind === 'suggested' ? Math.round(s.distance) : null, stops: stops.length });
       setPhase('choose');
