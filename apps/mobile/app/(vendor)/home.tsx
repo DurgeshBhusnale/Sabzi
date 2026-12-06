@@ -69,7 +69,7 @@ export default function VendorHome() {
     not_verified: <Banner kind="info" reveal={false} message={en.vendor.notVerifiedBanner} actionLabel={en.vendor.call} onAction={() => Linking.openURL(`tel:${SUPPORT_PHONE}`)} testID="not-verified" />,
     offline: <NetworkBanner dataUpdatedAt={menu.dataUpdatedAt || undefined} />,
     pending_actions: <PendingActionsChip />,
-    unmarked: <UnmarkedOrdersCard orders={orders.data} onOpen={() => router.push({ pathname: '/(vendor)/orders', params: { tab: 'confirmed' } })} />,
+    unmarked: <UnmarkedOrdersCard orders={orders.data} onOpen={() => router.push({ pathname: '/(vendor)/orders', params: { tab: 'handover' } })} />,
     orders_paused: <Banner kind="pending" reveal={false} message={en.vendorItems.pausedBanner} actionLabel={en.vendorItems.resume} onAction={() => taking.request(true)} testID="orders-paused" />,
     membership: <MyMembershipBanner role="vendor" />,
     notifications_blocked: <NotificationsBlockedBanner role="vendor" />,

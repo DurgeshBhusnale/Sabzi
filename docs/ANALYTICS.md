@@ -203,6 +203,7 @@ app and the web portal. Vendor actions done offline fire at tap time with `queue
 | Event | Core | When it fires | Properties |
 | --- | --- | --- | --- |
 | `order_answered` | ★ | Vendor accepted, rejected or repriced an order | `action`, `has_note`, `order_id`, `repriced_lines` |
+| `orders_accepted_all` |  | Vendor used Accept all for a visit (each order also sends order_answered) | `failed`, `orders`, `skipped_notes` |
 | `order_delivery_marked` |  | Orders marked delivered / not delivered / reset | `changed`, `final_amount_changed`, `orders`, `outcome`, `reason` |
 | `review_replied` |  | Vendor replied to a review | `review_id` |
 | `review_flagged` |  | Vendor flagged a review for the team | `reason_length`, `review_id` |

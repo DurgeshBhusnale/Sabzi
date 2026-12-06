@@ -101,7 +101,7 @@ export const vendorOrdersText = {
   notYetDelivered: 'Not yet delivered',
   undoNotDelivered: 'Undo “Not delivered”',
   undoUntil: (time: string) => `Marked by mistake? You can undo until ${time}.`,
-  undone: 'Moved back to Confirmed. Mark it again when you hand it over.',
+  undone: 'Moved back to Hand over. Mark it again when you hand it over.',
   toMark: (n: number) => `${n} to mark`,
   finalAdd: 'Add final amount',
   finalLabel: 'Final amount after weighing (optional)',
@@ -128,6 +128,81 @@ export const vendorOrdersText = {
   // Skip a stop / mark today done
   skipWarn: (n: number) => `${orders(n)} for this visit will be rejected.`,
   skipWarnRemaining: (n: number) => `${orders(n)} for your remaining stops will be rejected.`,
+
+  // Vendor revamp 2026-12-06 (spec §6.4): segments, visit chips, compact cards, Accept all, Pack, Hand over, detail
+  segPack: 'Pack',
+  segHandOver: 'Hand over',
+  allVisits: 'All',
+  visitChip: (day: string, window: string, where: string, n: number) => `${day} ${window} · ${where} (${n})`,
+  itemsAndTotal: (items: number, total: string) => `${items} ${items === 1 ? 'item' : 'items'} · ${total}`,
+  moreLines: (n: number) => `+${n} more`,
+  noteChip: 'Note',
+  replyByShort: (time: string) => `Reply by ${time}`,
+  moreActionsA11y: (buyer: string) => `More for ${buyer}'s order`,
+  actionsTitle: (buyer: string) => `${buyer}'s order`,
+  acceptWithNote: 'Accept with a note',
+  cantTake: "Can't take this order",
+  openOrderA11y: (buyer: string) => `Open ${buyer}'s order`,
+  acceptFailed: "Couldn't accept. Check your internet and try again.",
+
+  // Accept all
+  acceptAll: (n: number, total: string) => `Accept all ${n} · ${total}`,
+  acceptAllTitle: 'Accept these orders?',
+  acceptAllWill: (n: number) => `${orders(n)} will be accepted. Buyers are told straight away.`,
+  acceptAllSkipped: (n: number) => `${n === 1 ? '1 order has a note' : `${n} orders have notes`} that ${n === 1 ? 'needs' : 'need'} your reply. Answer ${n === 1 ? 'it' : 'them'} yourself.`,
+  acceptAllGo: (n: number) => `Accept ${orders(n)}`,
+  accepting: (i: number, n: number) => `Accepting ${i} of ${n}…`,
+  acceptAllDone: (n: number) => `${orders(n)} accepted. Buyers have been told.`,
+  acceptAllFailed: (n: number) => `${orders(n)} couldn't be accepted:`,
+  retryFailed: 'Try these again',
+
+  // Pack
+  packSub: 'Load the tempo with this list, then bag each order. Ticks stay on this phone.',
+  carryTick: (name: string, qty: string, done: boolean) => `${name}, ${qty}${done ? ', packed' : ''}`,
+  carryProgress: (done: number, all: number) => `${done} of ${all} packed`,
+  packByOrder: 'Bag by order',
+  noPack: 'Nothing to pack yet',
+  noPackBody: 'Orders you accept show here with what to load.',
+  handOverOpensAt: (time: string) => `Hand over opens at ${time}`,
+
+  // Hand over
+  handOverListSub: 'Pickups at the gate first, then door orders tower by tower.',
+  pickupGroup: 'Pick up at gate',
+  towerGroup: (tower: string) => `Tower ${tower}`,
+  noTowerGroup: 'Door, no tower',
+  noHandOver: 'Nothing to hand over right now',
+  noHandOverBody: 'Hand over opens 30 minutes before the visit.',
+  noNewRing: "No new orders. We'll ring you when one comes in.",
+
+  // Order detail
+  detailTitle: (number: string) => `Order ${number}`,
+  orderNo: 'Order no.',
+  visit: 'Visit',
+  handOverLabel: 'Hand over',
+  payReminder: (vendor: string) => `The buyer pays ${vendor} in cash or UPI on delivery.`,
+  payReminderYou: 'The buyer pays you in cash or UPI on delivery.',
+  timeline: 'Timeline',
+  tPlaced: 'Placed',
+  tRepriced: 'New price sent',
+  tDelivered: 'Delivered',
+  tNotDelivered: 'Not delivered',
+  statusLabel: {
+    placed: 'New',
+    price_changed: 'Waiting for buyer',
+    confirmed: 'Accepted',
+    delivered: 'Delivered',
+    not_delivered: 'Not delivered',
+    rejected: 'Rejected',
+    cancelled: 'Cancelled',
+    expired: 'Expired',
+  } as Record<string, string>,
+  notFound: "We couldn't find this order",
+  notFoundBody: 'It may be older than 30 days.',
+  backToOrders: 'Back to orders',
+
+  // In-app new order alert
+  newOrderBanner: (buyer: string, total: string, where: string, time: string) => `New order from ${buyer} · ${total} · ${where} ${time}`,
+  view: 'View',
 
   // Menu editor
   otherCategory: 'Other',
