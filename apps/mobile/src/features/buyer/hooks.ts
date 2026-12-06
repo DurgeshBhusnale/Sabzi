@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSupabase } from '../../lib/supabase';
+import { uniqueSuffix } from '../../lib/ids';
 import * as api from './api';
 
 export const buyerKeys = {
@@ -38,7 +39,9 @@ export function useLiveStopEvents(enabled = true) {
     if (!enabled) return;
     const sb = getSupabase();
     const ch = sb
-      .channel('stop-events')
+      // A topic per hook instance: supabase-js hands back an already-joined channel for a repeated topic, and
+      // adding a listener to it throws (two buyer layouts mounted at once crashed Home after an order).
+      .channel(`stop-events-${uniqueSuffix()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stop_events' }, () => {
         qc.invalidateQueries({ queryKey: ['buyer'] });
       })

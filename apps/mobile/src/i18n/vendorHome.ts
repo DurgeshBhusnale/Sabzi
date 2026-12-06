@@ -115,7 +115,7 @@ export const vendorHomeText = {
   myStops: 'My stops & timings',
   myStopsSub: (n: number) => (n ? `${n} ${n === 1 ? 'stop' : 'stops'} a week` : 'Our team adds them after verification'),
   myProducts: 'My products',
-  myProductsSub: 'Daily items, default prices and your own products',
+  myProductsSub: 'Daily items, default prices and custom products',
   notifications: 'Notifications',
   appearance: 'Appearance and settings',
   help: 'Help & support',

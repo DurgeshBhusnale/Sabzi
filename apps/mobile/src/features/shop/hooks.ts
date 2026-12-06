@@ -4,6 +4,7 @@ import { useBuyer } from '../buyer/BuyerContext';
 import { usePrimarySociety } from '../buyer/hooks';
 import { addressKeys, myAddresses } from '../address/api';
 import { getSupabase } from '../../lib/supabase';
+import { uniqueSuffix } from '../../lib/ids';
 import { categoriesList, orderSlots, shopHome, shopKeys, shopSearch, shopVendor } from './api';
 
 /**
@@ -55,7 +56,8 @@ export function useShopLiveRefresh(enabled = true) {
     if (!enabled) return;
     const sb = getSupabase();
     const ch = sb
-      .channel('shop-stop-events')
+      // own topic per instance (see useLiveStopEvents)
+      .channel(`shop-stop-events-${uniqueSuffix()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stop_events' }, () => {
         qc.invalidateQueries({ queryKey: shopKeys.all });
       })

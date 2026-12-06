@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderUi } from '../src/test/render';
+import { lightColors } from '@sabzi/shared/tokens';
 import { HomeView, nextAction } from '../src/features/vendor/HomeView';
 import { MenuEditor } from '../src/features/vendor/MenuEditor';
 import { ArriveSheet, type ArriveDeps } from '../src/features/vendor/ArriveSheet';
@@ -232,6 +233,8 @@ describe('Vendor Home (UX audit, kept)', () => {
     await r.rerender(<HomeView vendor={vendor} menu={menu} stops={[stop({}), stop({ stopId: 'x', windowStart: '17:00', windowEnd: '18:00' })]} stats={stats} orders={[]} loading={false} now={four} actions={actions} />);
     expect(screen.getByTestId('home-deal')).toBeTruthy();
     expect(screen.getByText('Send an evening deal to 186 followers')).toBeTruthy();
+    // a filled button, not an outline that blends into the amber card
+    expect(screen.getByTestId('home-deal-cta')).toHaveStyle({ backgroundColor: lightColors.primary });
   });
 });
 

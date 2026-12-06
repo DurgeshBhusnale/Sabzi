@@ -16,3 +16,10 @@ export function newClientId(): string {
     return fallbackUuid();
   }
 }
+
+let suffixCount = 0;
+/** A short suffix unique within this app run (e.g. a Realtime topic per hook instance). */
+export function uniqueSuffix(): string {
+  suffixCount += 1;
+  return `${Date.now().toString(36)}-${suffixCount}`;
+}

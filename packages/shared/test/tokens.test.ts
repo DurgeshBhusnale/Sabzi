@@ -12,6 +12,9 @@ describe('tokens', () => {
     expect(lightColors.bg).toBe('#F3F4F6');
     expect(darkColors.bg).toBe('#0E1419');
     expect(darkColors.primary).toBe('#2F7A52');
+    // switches are green when on, in both themes
+    expect(lightColors.switchTrackOn).toBe('#24A05E');
+    expect(darkColors.switchTrackOn).toBe('#3E9A68');
     expect(lightColors.textPrimary).toBe('#10241A');
   });
   it('uses the v4 fonts', () => {

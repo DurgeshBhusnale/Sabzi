@@ -62,7 +62,7 @@ export default function Search() {
     setRecent([]);
     AsyncStorage.removeItem(RECENT_SEARCHES_KEY).catch(() => undefined);
   };
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(buyer)/home'));
+  const goBack = () => (router.canGoBack() ? router.back() : router.dismissTo('/(buyer)/home'));
 
   return (
     <ShopScope societyId={societyId}>

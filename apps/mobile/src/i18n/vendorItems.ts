@@ -8,7 +8,7 @@ export const vendorItemsText = {
   title: 'My items',
   meLink: 'My items',
   segDaily: 'Daily items',
-  segOwn: 'My products',
+  segOwn: 'Custom products',
   loadError: "Couldn't load your items.",
   offlineTitle: "You're offline",
   offlineBody: 'Connect to the internet to change your items.',
@@ -45,7 +45,7 @@ export const vendorItemsText = {
   removeOwnBody: 'Buyers will stop seeing it. Past orders keep it.',
   removed: (name: string) => `${name} removed`,
   saved: 'Saved',
-  addedProduct: (name: string) => `${name} added to My products. Our team checks it within a day.`,
+  addedProduct: (name: string) => `${name} added to Custom products. Our team checks it within a day.`,
   count: items,
 
   // Product form

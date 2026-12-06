@@ -62,6 +62,8 @@ export type ColorTokens = {
   heroScrim: string;
   /** off track of switches */
   switchTrackOff: string;
+  /** on track of switches: a clear green in both themes (owner, 2026-12-06) */
+  switchTrackOn: string;
   /** welcome slides art panel */
   artPanel: string;
   textPrimary: string;
@@ -129,6 +131,7 @@ export const lightColors: ColorTokens = {
   onForestOutline: 'rgba(255,255,255,0.4)',
   heroScrim: 'rgba(15,61,42,0.55)',
   switchTrackOff: '#C9CDD3',
+  switchTrackOn: '#24A05E',
   artPanel: '#EEF0F3',
   textPrimary: '#10241A',
   textSecondary: '#4F5B53',
@@ -192,6 +195,7 @@ export const darkColors: ColorTokens = {
   onForestOutline: 'rgba(255,255,255,0.4)',
   heroScrim: 'rgba(15,61,42,0.55)',
   switchTrackOff: '#33414A',
+  switchTrackOn: '#3E9A68',
   artPanel: '#232E35',
   textPrimary: '#E9EDEF',
   textSecondary: '#AEBAC1',

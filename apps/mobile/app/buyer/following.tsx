@@ -60,7 +60,7 @@ export default function Following() {
       {following.isLoading ? (
         <SkeletonBlock kind="vendorCard" count={4} />
       ) : !list.length ? (
-        <EmptyState illustration="crate" art="notFollowing" title={en.buyer.notFollowingTitle} body={en.buyer.notFollowingBody} actionLabel={en.buyer.findVendors} onAction={() => router.push('/(buyer)/home')} testID="following-empty" />
+        <EmptyState illustration="crate" art="notFollowing" title={en.buyer.notFollowingTitle} body={en.buyer.notFollowingBody} actionLabel={en.buyer.findVendors} onAction={() => router.dismissTo('/(buyer)/home')} testID="following-empty" />
       ) : (
         <Sections>
           {groups.map((g) => (

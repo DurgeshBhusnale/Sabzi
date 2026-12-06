@@ -22,7 +22,7 @@ export default function CategoryPage() {
   const items = useMemo(() => (res.data ? filterItems(res.data, filters) : undefined), [res.data, filters]);
   const footer = useCartBarFooter();
   const title = categoryId ? (cats.data?.find((c) => c.id === categoryId)?.name ?? '') : en.shop.allItems;
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(buyer)/home'));
+  const goBack = () => (router.canGoBack() ? router.back() : router.dismissTo('/(buyer)/home'));
   const resultCount = res.data?.length;
   useEffect(() => {
     if (resultCount !== undefined) track('category_viewed', { category_id: categoryId ?? 'all', results: resultCount });

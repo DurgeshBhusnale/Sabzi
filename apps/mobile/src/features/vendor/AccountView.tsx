@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BadgeCheck, Bell, ChartColumn, CircleHelp, ListChecks, MapPinned, QrCode, Settings, Star, Store, UserRound, type LucideIcon } from 'lucide-react-native';
 import { useTheme } from '../../theme/ThemeProvider';
-import { Avatar, Banner, Card, Icon, SectionHeader, Text, Toggle } from '../../ui';
+import { Avatar, Card, Icon, SectionHeader, Text } from '../../ui';
 import { LinkRow } from '../account/ProfileScreen';
 import type { MyVendor, VendorStats } from './api';
 import { publicUrl } from '../../lib/storage';
@@ -21,7 +21,6 @@ export type AccountActions = {
   onSettings: () => void;
   onHelp: () => void;
   onProfile: () => void;
-  onToggle: (key: 'delivery_available' | 'allow_calls', value: boolean) => void;
 };
 
 function Tile({ icon, label, onPress, testID }: { icon: LucideIcon; label: string; onPress: () => void; testID: string }) {
@@ -52,7 +51,7 @@ function Tile({ icon, label, onPress, testID }: { icon: LucideIcon; label: strin
 }
 
 /**
- * Vendor Account (spec §6.6, replaces V-14 Me): shop header, three tiles, then Shop / App / Account lists. Numbers moved to
+ * Vendor Account (spec §6.6, replaces V-14 Me): shop header, three tiles, then Shop / App / Account lists. The delivery and calls switches live on Business details only (owner, 2026-12-06). Numbers moved to
  * Insights; stops and timings live here now. Pure view for tests.
  */
 export function AccountView({
@@ -60,16 +59,12 @@ export function AccountView({
   stats,
   stopsPerWeek,
   membershipLine,
-  toggleBusy,
-  toggleError,
   actions,
 }: {
   vendor: MyVendor | null | undefined;
   stats: VendorStats | undefined;
   stopsPerWeek: number;
   membershipLine?: string | null;
-  toggleBusy?: boolean;
-  toggleError?: string | null;
   actions: AccountActions;
 }) {
   const t = useTheme();
@@ -106,23 +101,16 @@ export function AccountView({
         </Card>
       ) : null}
 
-      <View>
+      <View style={{ gap: t.spacing.sm }}>
         <SectionHeader title={h.shop} />
         <Card>
           <LinkRow icon={Store} label={h.businessDetails} sub={h.businessDetailsSub} onPress={actions.onEditShop} testID="account-business" />
-          <View style={{ borderBottomWidth: 1, borderBottomColor: t.colors.divider }}>
-            <Toggle label={h.homeDelivery} description={h.homeDeliverySub} value={!!vendor?.delivery_available} onChange={(v) => actions.onToggle('delivery_available', v)} disabled={!vendor || toggleBusy} testID="account-delivery" />
-          </View>
-          <View style={{ borderBottomWidth: 1, borderBottomColor: t.colors.divider }}>
-            <Toggle label={h.allowCalls} description={h.allowCallsSub} value={!!vendor?.allow_calls} onChange={(v) => actions.onToggle('allow_calls', v)} disabled={!vendor || toggleBusy} testID="account-calls" />
-          </View>
-          {toggleError ? <Banner kind="error" message={toggleError} testID="account-toggle-error" /> : null}
           <LinkRow icon={MapPinned} label={h.myStops} sub={h.myStopsSub(stopsPerWeek)} onPress={actions.onStops} testID="account-stops" />
           <LinkRow icon={ListChecks} label={h.myProducts} sub={h.myProductsSub} onPress={actions.onProducts} testID="account-products" last />
         </Card>
       </View>
 
-      <View>
+      <View style={{ gap: t.spacing.sm }}>
         <SectionHeader title={h.app} />
         <Card>
           <LinkRow icon={Bell} label={h.notifications} onPress={actions.onNotifications} testID="account-notifications" />
@@ -131,7 +119,7 @@ export function AccountView({
         </Card>
       </View>
 
-      <View>
+      <View style={{ gap: t.spacing.sm }}>
         <SectionHeader title={h.accountSection} />
         <Card>
           <LinkRow icon={UserRound} label={h.profile} onPress={actions.onProfile} testID="account-profile" last />

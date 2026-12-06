@@ -182,26 +182,23 @@ describe('live bar (spec §6.3)', () => {
 describe('Account (spec §6.6)', () => {
   const acts = (): AccountActions => ({
     onQr: jest.fn(), onReviews: jest.fn(), onInsights: jest.fn(), onEditShop: jest.fn(), onStops: jest.fn(), onProducts: jest.fn(), onMembership: jest.fn(),
-    onNotifications: jest.fn(), onSettings: jest.fn(), onHelp: jest.fn(), onProfile: jest.fn(), onToggle: jest.fn(),
+    onNotifications: jest.fn(), onSettings: jest.fn(), onHelp: jest.fn(), onProfile: jest.fn(),
   });
-  it('header, tiles, switches and stops per week', async () => {
+  it('header, tiles and stops per week; the switches live on Business details only', async () => {
     const a = acts();
     await renderUi(<AccountView vendor={vendor} stats={stats} stopsPerWeek={12} actions={a} />, { mode: 'vendor' });
     expect(screen.getByText('★ 4.4 (128) · Tempo · Delivers home')).toBeTruthy();
     expect(screen.getByText('12 stops a week')).toBeTruthy();
-    expect(screen.getByTestId('account-delivery').props.accessibilityState.checked).toBe(true);
-    expect(screen.getByTestId('account-calls').props.accessibilityState.checked).toBe(false);
-    await fireEvent.press(screen.getByTestId('account-calls'));
-    expect(a.onToggle).toHaveBeenCalledWith('allow_calls', true);
+    expect(screen.queryByTestId('account-delivery')).toBeNull();
+    expect(screen.queryByTestId('account-calls')).toBeNull();
     await fireEvent.press(screen.getByTestId('account-insights'));
     await fireEvent.press(screen.getByTestId('account-stops'));
     expect(a.onInsights).toHaveBeenCalled();
     expect(a.onStops).toHaveBeenCalled();
     expect(screen.queryByTestId('account-membership')).toBeNull();
   });
-  it('a failed switch shows its message right there', async () => {
-    await renderUi(<AccountView vendor={vendor} stats={undefined} stopsPerWeek={0} toggleError="Couldn't save that. Check your internet and try again." actions={acts()} />, { mode: 'vendor' });
-    expect(screen.getByTestId('account-toggle-error')).toBeTruthy();
+  it('no ratings yet', async () => {
+    await renderUi(<AccountView vendor={vendor} stats={undefined} stopsPerWeek={0} actions={acts()} />, { mode: 'vendor' });
     expect(screen.getByText('No ratings yet', { exact: false })).toBeTruthy();
     expect(screen.getByText('Our team adds them after verification')).toBeTruthy();
   });
