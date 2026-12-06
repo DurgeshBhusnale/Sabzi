@@ -147,7 +147,7 @@ export function MenuListView({ menu, base, edits, onEdits, categories, photoUrl,
                         value={!soldOut}
                         onValueChange={(on) => onToggleStock(d.itemId, !on)}
                         importantForAccessibility="no-hide-descendants"
-                        trackColor={{ true: c.primary, false: c.switchTrackOff }}
+                        trackColor={{ true: c.switchTrackOn, false: c.switchTrackOff }}
                         thumbColor={c.surface}
                       />
                       <Text variant="caption" weight="600" color={soldOut ? 'error' : 'textSecondary'}>{soldOut ? s.soldOut : s.inStock}</Text>

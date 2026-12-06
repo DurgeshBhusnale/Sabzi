@@ -344,7 +344,8 @@ export function HomeView({
           <Eyebrow>{h.dealEyebrow}</Eyebrow>
           <Text variant="cardTitle">{h.dealTitle(stats?.followers ?? 0)}</Text>
           <Text variant="bodySmall" color="textSecondary">{h.dealBody}</Text>
-          <Button variant="secondary" label={h.dealCta} onPress={actions.onSendDeal} testID="home-deal-cta" />
+          {/* filled, so it stands out from the amber card (an outline button looked like part of the card) */}
+          <Button label={h.dealCta} onPress={actions.onSendDeal} testID="home-deal-cta" />
         </Card>
       ) : null}
     </View>
