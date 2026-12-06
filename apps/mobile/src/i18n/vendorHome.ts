@@ -83,19 +83,6 @@ export const vendorHomeText = {
   change: 'Change',
   changePhoto: 'Change fresh photo',
 
-  // menu tab (until the full Menu tab lands)
-  menuTitle: 'Menu',
-  menuNotLive: "Today's menu isn't live yet",
-  menuNotLiveBody: 'Buyers see your prices and order once you publish.',
-  editTodayMenu: "Edit today's menu",
-  soldOutLink: 'Mark sold out',
-  soldOutSub: (n: number) => (n ? `${n} sold out now` : 'Tap items as they finish'),
-  freshPhotoLink: 'Fresh photo',
-  freshPhotoSub: (has: boolean) => (has ? 'Added today. Tap to change.' : 'Optional. Fresh stock, or you packing orders.'),
-  dealLink: 'Evening deal',
-  dealSub: 'One alert to followers at your remaining stops',
-  productsSub: 'Daily items, default prices and your own products',
-
   // deal card
   dealEyebrow: 'Leftovers?',
   dealTitle: (n: number) => (n > 0 ? `Send an evening deal to ${n} ${n === 1 ? 'follower' : 'followers'}` : 'Send an evening deal'),

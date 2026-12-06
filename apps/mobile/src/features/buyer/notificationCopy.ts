@@ -29,7 +29,7 @@ export function notificationTarget(n: NotificationRow): { pathname: string; para
       return { pathname: '/vendor/reviews' };
     case 'vendor_item_review':
       // Vendor catalogue: the team approved or turned down one of his own products.
-      return { pathname: '/vendor/items', params: { tab: 'own' } };
+      return { pathname: '/(vendor)/menu', params: { segment: 'products', tab: 'own' } };
     case 'membership_expiring':
     case 'membership_expired':
       // Membership reminders (spec 2026-12-05 §8): the same screen for buyers and vendors.

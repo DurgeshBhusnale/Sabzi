@@ -104,7 +104,7 @@ export default function VendorHome() {
         pauseError={taking.error}
         attention={attention}
         actions={{
-          onSetMenu: () => router.push('/vendor/menu'),
+          onSetMenu: () => router.navigate('/(vendor)/menu'),
           onEditMenu: () => router.push('/(vendor)/menu'),
           onAddPhoto: () => router.push('/vendor/photo'),
           onOpenLive: () => router.push('/vendor/live'),

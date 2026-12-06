@@ -103,7 +103,7 @@ export default function VerificationStatus() {
     <Screen
       footer={
         <View style={{ gap: t.spacing.xs }}>
-          <Button size="xl" label={en.vendor.setUpMenu} onPress={() => router.replace('/vendor/menu')} testID="setup-menu" />
+          <Button size="xl" label={en.vendor.setUpMenu} onPress={() => router.replace('/(vendor)/menu')} testID="setup-menu" />
           <Button label={en.common.callSupport} variant="secondary" onPress={callSupport} />
         </View>
       }
