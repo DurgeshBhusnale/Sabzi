@@ -55,7 +55,7 @@ export default function Settings() {
         <SettingsGroup title={s.notifications} note={s.notificationsNote} testID="group-notifications">
           {perm.data === 'denied' ? (
             <View style={{ paddingTop: t.spacing.sm }}>
-              <Banner kind="error" message={vendor ? en.permissions.notifBlockedVendor : en.permissions.notifBlockedBuyer} actionLabel={en.common.openSettings} onAction={openAppSettings} />
+              <Banner reveal={false} kind="error" message={vendor ? en.permissions.notifBlockedVendor : en.permissions.notifBlockedBuyer} actionLabel={en.common.openSettings} onAction={openAppSettings} />
             </View>
           ) : null}
           {prefs.isLoading ? (

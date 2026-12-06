@@ -4,6 +4,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { Banner, Chip, EmptyState, SkeletonBlock } from '../../ui';
 import { en } from '../../i18n/en';
 import { OrderCard, type OrderCardHandlers } from './OrderCard';
+import type { CardNotice } from './useReorder';
 import type { CardAction } from './orderView';
 
 /** Filter chips: All · Waiting · Confirmed · Delivered · Rejected (Rejected also covers cancelled and expired). */
@@ -35,6 +36,7 @@ export function OrdersView({
   handlers,
   onRetry,
   onShop,
+  noticeFor,
 }: {
   orders: OrderSummary[] | undefined;
   loading: boolean;
@@ -49,6 +51,8 @@ export function OrdersView({
   handlers: OrderCardHandlers;
   onRetry: () => void;
   onShop: () => void;
+  /** Message for one card, shown under its buttons (owner fix 2026-12-06). */
+  noticeFor?: (orderId: string) => CardNotice | null;
 }) {
   const t = useTheme();
   const o = en.account.orders;
@@ -63,7 +67,7 @@ export function OrdersView({
   return (
     <View style={{ gap: t.spacing.md }}>
       <OrderFilterChips value={filter} onChange={onFilter} />
-      {error && !offline ? <Banner kind="error" message={o.loadError} actionLabel={en.common.retry} onAction={onRetry} testID="orders-error-banner" /> : null}
+      {error && !offline ? <Banner reveal={false} kind="error" message={o.loadError} actionLabel={en.common.retry} onAction={onRetry} testID="orders-error-banner" /> : null}
       {list.length === 0 ? (
         <EmptyState
           illustration="list"
@@ -77,7 +81,7 @@ export function OrdersView({
       ) : (
         <View style={{ gap: t.spacing.stackGap }} testID="orders-list">
           {list.map((x) => (
-            <OrderCard key={x.id} order={x} now={now} canRate={rateable.has(x.vendor_id)} busy={busy?.id === x.id ? busy.action : null} handlers={handlers} />
+            <OrderCard key={x.id} order={x} now={now} canRate={rateable.has(x.vendor_id)} busy={busy?.id === x.id ? busy.action : null} handlers={handlers} notice={noticeFor?.(x.id) ?? null} />
           ))}
         </View>
       )}

@@ -110,7 +110,7 @@ export function AddressesView({
       </View>
       {full ? <Text variant="caption" color="textSecondary" testID="addresses-full">{c.full}</Text> : null}
       {message ? <Snackbar kind={message.kind} message={message.text} testID="addresses-message" /> : null}
-      {error && addresses ? <Banner kind="error" message={c.loadError} actionLabel={en.common.retry} onAction={h.onRetry} /> : null}
+      {error && addresses ? <Banner reveal={false} kind="error" message={c.loadError} actionLabel={en.common.retry} onAction={h.onRetry} /> : null}
       {picking ? (
         <View style={{ gap: t.spacing.xs }} testID="society-results">
           {adding && !q.trim() ? <Text variant="bodySmall" color="textSecondary">{c.pickToAdd}</Text> : null}

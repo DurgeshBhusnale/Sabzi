@@ -78,6 +78,7 @@ export default function OrderDetailScreen() {
           order={o}
           busy={busy ?? (re.busyId ? 'reorder' : null)}
           disputeSent={disputeSent}
+          notice={re.noticeFor(o.id) ?? (error ? { kind: 'error', message: error } : null)}
           handlers={{
             onCancel: () => setConfirmCancel(true),
             onAcceptPrice: () => void run('accept_price', () => respondToPrice(o.id, true), d.priceAccepted),
@@ -89,8 +90,7 @@ export default function OrderDetailScreen() {
     >
       <NetworkBanner dataUpdatedAt={q.dataUpdatedAt || undefined} />
       {toast ? <Snackbar kind="success" message={toast} testID="detail-toast" /> : null}
-      {re.toast}
-      <OrderDetailView order={o} error={error} disputeSent={disputeSent} />
+      <OrderDetailView order={o} disputeSent={disputeSent} />
       <Dialog
         visible={confirmCancel}
         kind="destructive"

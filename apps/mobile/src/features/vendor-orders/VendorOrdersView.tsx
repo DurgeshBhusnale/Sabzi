@@ -185,7 +185,7 @@ export function VendorOrdersView({
       {ordersPaused !== undefined && onSetTakingOrders && segment !== 'past' ? (
         <TakingOrdersSwitch paused={ordersPaused} busy={pauseBusy} onChange={onSetTakingOrders} />
       ) : null}
-      {offline ? <Banner kind="offline" message={en.system.offlineBannerNoTime} testID="vo-offline-banner" /> : error ? <Banner kind="error" message={s.loadError} testID="vo-error-banner" /> : null}
+      {offline ? <Banner kind="offline" message={en.system.offlineBannerNoTime} testID="vo-offline-banner" /> : error ? <Banner reveal={false} kind="error" message={s.loadError} testID="vo-error-banner" /> : null}
       {segment === 'past' ? (
         <PastOrders orders={past} loading={pastLoading} now={now} onMark={onMark} onDone={setToast} />
       ) : segment === 'confirmed' ? (

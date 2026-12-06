@@ -321,7 +321,7 @@ describe('§4.10 reorder', () => {
       return (
         <>
           <Text testID="go" onPress={() => void reorder.reorder(o)}>go</Text>
-          {reorder.toast}
+          <OrderCard order={o} handlers={{ onOpen: jest.fn(), onCancel: jest.fn(), onReorder: (x) => void reorder.reorder(x), onRate: jest.fn() }} notice={reorder.noticeFor(o.id)} />
           {reorder.dialog}
         </>
       );
@@ -376,11 +376,16 @@ describe('§4.10 reorder', () => {
       await waitFor(() => expect(cart.cart?.vendorId).toBe('v-ramesh'));
       expect(mockRouter.push).toHaveBeenCalledWith('/buyer/cart');
     });
-    it('vendor not taking orders: error toast, cart untouched', async () => {
+    it('vendor not taking orders: the error shows inside that order card, under Reorder; cart untouched', async () => {
       mockShopVendor.mockResolvedValue(shop([], { available: false }));
-      await mount(order());
+      const o = order({ status: 'delivered' });
+      await mount(o);
       await fireEvent.press(screen.getByTestId('go'));
       await waitFor(() => expect(screen.getByText("Ramesh isn't taking orders for this society right now.")).toBeTruthy());
+      // Owner fix 2026-12-06: next to the button that caused it, not at the top of the screen.
+      const card = within(screen.getByTestId(`order-card-${o.id}`));
+      expect(card.getByTestId(`order-notice-${o.id}`)).toBeTruthy();
+      expect(card.getByText("Ramesh isn't taking orders for this society right now.")).toBeTruthy();
       expect(cart.cart).toBeNull();
     });
   });

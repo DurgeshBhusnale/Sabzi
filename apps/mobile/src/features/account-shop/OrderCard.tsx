@@ -1,7 +1,8 @@
 import { View } from 'react-native';
 import { formatQty, type OrderSummary } from '@sabzi/shared';
 import { useTheme } from '../../theme/ThemeProvider';
-import { Avatar, Button, Card, StatusPill, Text } from '../../ui';
+import { Avatar, Banner, Button, Card, StatusPill, Text } from '../../ui';
+import type { CardNotice } from './useReorder';
 import { publicUrl } from '../../lib/storage';
 import { en } from '../../i18n/en';
 import { cardActions, money, orderChipLabel, orderPill, payable, visitLabel, type CardAction } from './orderView';
@@ -39,6 +40,7 @@ export function OrderCard({
   now = new Date(),
   compact = false,
   handlers,
+  notice = null,
 }: {
   order: OrderSummary;
   /** Profile "Recent orders": only Reorder / Rate on the card; the rest lives on the order screen */
@@ -48,6 +50,8 @@ export function OrderCard({
   busy?: CardAction | null;
   now?: Date;
   handlers: OrderCardHandlers;
+  /** Answer to a tap on this card (reorder, cancel), shown right under its buttons. */
+  notice?: CardNotice | null;
 }) {
   const t = useTheme();
   const label = orderChipLabel(o);
@@ -88,6 +92,7 @@ export function OrderCard({
         <Text variant="label" weight="600">{`${en.account.orders.total} ${money(payable(o))}`}</Text>
       </View>
       {actions.length ? <View style={{ flexDirection: 'row', gap: t.spacing.xs }}>{actions.map(button)}</View> : null}
+      {notice ? <Banner kind={notice.kind} message={notice.message} actionLabel={notice.actionLabel} onAction={notice.onAction} reveal testID={`order-notice-${o.id}`} /> : null}
     </Card>
   );
 }

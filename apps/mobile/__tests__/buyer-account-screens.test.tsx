@@ -54,7 +54,7 @@ jest.mock('../src/features/account-shop/hooks', () => ({
 }));
 const mockReorder = jest.fn();
 jest.mock('../src/features/account-shop/useReorder', () => ({
-  useReorder: () => ({ reorder: mockReorder, busyId: null, dialog: null, toast: null }),
+  useReorder: () => ({ reorder: mockReorder, busyId: null, dialog: null, noticeFor: () => null }),
 }));
 jest.mock('../src/lib/permissions', () => ({ locationPermission: async () => 'denied', requestLocationPermission: async () => 'denied', currentPosition: async () => null }));
 const mockInvalidate = jest.fn(async () => undefined);

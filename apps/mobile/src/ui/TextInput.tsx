@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { TextInput as RNTextInput, StyleSheet, View, type TextInputProps as RNProps } from 'react-native';
 import { Search } from 'lucide-react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { textStyle } from '../theme/fonts';
 import { Text } from './Text';
 import { Icon } from './Icon';
+import { useRevealOnShow, type RevealNode } from './ScrollReveal';
 
 export type TextInputKind = 'text' | 'phone' | 'price' | 'search' | 'multiline' | 'email';
 
@@ -37,12 +38,14 @@ export function TextInput({
   const t = useTheme();
   const c = t.colors;
   const [focused, setFocused] = useState(false);
+  const wrap = useRef<RevealNode>(null);
+  useRevealOnShow(wrap, error);
   const borderColor = error ? c.error : focused ? c.primary : c.border;
   const multiline = kind === 'multiline';
   const prefix = kind === 'phone' ? '+91' : kind === 'price' ? '₹' : null;
 
   return (
-    <View style={{ gap: t.spacing.xxs }}>
+    <View ref={wrap} style={{ gap: t.spacing.xxs }}>
       {label ? (
         <Text variant="bodySmall" weight="500" color={disabled ? 'textMuted' : 'textPrimary'}>
           {label}

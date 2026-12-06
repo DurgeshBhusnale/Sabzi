@@ -185,7 +185,7 @@ export function CustomItemSheet({
               ))}
             </View>
           ) : (
-            <Banner kind="error" message={s.categoriesError} />
+            <Banner reveal={false} kind="error" message={s.categoriesError} />
           )}
           {errors.category_id ? <Text variant="caption" color="error" testID="custom-cat-error">{errors.category_id}</Text> : null}
         </View>

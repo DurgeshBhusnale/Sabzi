@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pheri vendor revamp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working design review for the owner — calm, product-studio, Pheri's own voice.
+   IDEA: a vendor's day laid out like the tempo's route: morning → orders → gate → evening, each stop a phone.
+   PICTURE: real-looking Pheri phone screens are the picture, starting in the first screen.
+   COLOUR and TYPE: Pheri tokens — forest #0F3D2A, leaf/accent green, deal amber, warm off-white; Newsreader + Figtree.
+   LAYOUT: short verdict + before/after tab bar, then a sideways rail of phones per area with "what changed / why". */
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F5EF,#0E1A14);--surface:light-dark(#fff,#16261D);--s2:light-dark(#EEEDE5,#1E3227);
+--ink:light-dark(#10241A,#EAF2EC);--ink2:light-dark(#4F5B53,#B5C3B9);--line:light-dark(#E6E3D7,#2A4033);
+--forest:#0F3D2A;--forest2:#1B5237;--accent:light-dark(#178046,#6BE39C);--onacc:light-dark(#fff,#0B2A1D);
+--tint:light-dark(#E2F0E7,#173324);--amber:#E9A23B;--ambt:light-dark(#FBE8C4,#3A2A10);--ambx:light-dark(#5E3B00,#F5CF8E);
+--err:light-dark(#B93232,#F08A8A);--errt:light-dark(#F9E4E1,#3A1C1C);--star:#C98A12}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.serif{font-family:Newsreader,Georgia,serif;font-weight:400}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+p{margin:0 0 10px;max-width:68ch}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.top{background:var(--forest);color:#fff}
+.top p{color:#CFE3D6}
+.wrap{max-width:1240px;margin:0 auto}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.nav a{color:#fff;border:1px solid #ffffff55;border-radius:99px;padding:8px 14px;text-decoration:none;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+.nav a:focus-visible,.btn:focus-visible{outline:3px solid #6BE39C;outline-offset:2px}
+.ia{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:22px}
+.iab{background:#ffffff12;border-radius:16px;padding:16px}
+.iab b{display:block;font-size:13px;color:#9FD3B4;margin-bottom:8px;font-weight:600}
+.tabs{display:flex;gap:6px}.tabs span{flex:1;text-align:center;background:#ffffff1c;border-radius:10px;padding:8px 2px;font-size:13px}
+.tabs.new span{background:#6BE39C;color:#0B2A1D;font-weight:600}
+.iab small{display:block;margin-top:8px;color:#CFE3D6;font-size:13px}
+.sec{border-top:1px solid var(--line)}
+.lede{color:var(--ink2)}
+.rail{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 18px}
+.shot{flex:none;width:300px;scroll-snap-align:start}
+.cap{font-size:14px;color:var(--ink2);margin-top:12px}
+.cap b{color:var(--ink);display:block;font-size:15px;margin-bottom:2px}
+.cap ul{margin:6px 0 0;padding-left:18px}
+/* phone */
+.ph{width:300px;height:620px;border-radius:34px;background:var(--bg);border:8px solid #1b1f1d;position:relative;overflow:hidden;box-shadow:0 18px 40px #0f3d2a26;display:flex;flex-direction:column;font-size:13px}
+.sb{height:22px;flex:none;display:flex;justify-content:space-between;padding:4px 18px 0;font-size:11px;font-weight:600;color:var(--ink2)}
+.sc{flex:1;overflow-y:auto;padding:4px 12px 12px;display:flex;flex-direction:column;gap:10px}
+.tb{flex:none;height:56px;display:flex;border-top:1px solid var(--line);background:var(--surface)}
+.tb i{flex:1;font-style:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:var(--ink2);gap:2px;position:relative}
+.tb i::before{content:"";width:18px;height:18px;border-radius:5px;border:2px solid currentColor}
+.tb i.on{color:var(--accent);font-weight:700}
+.tb i em{position:absolute;top:5px;left:54%;background:var(--err);color:#fff;font-style:normal;font-size:9px;border-radius:9px;padding:0 5px;font-weight:700}
+.hd{display:flex;align-items:center;gap:8px}
+.av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#24A05E,#0F3D2A);flex:none}
+.hd .t{flex:1;line-height:1.2}.hd .t b{display:block;font-size:14px}.hd .t span{font-size:11px;color:var(--ink2)}
+.pill{border-radius:99px;padding:6px 10px;font-size:11px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.pill.on{background:var(--tint);color:var(--accent)}.pill.on::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.pill.am{background:var(--ambt);color:var(--ambx)}
+.pill.gr{background:var(--s2);color:var(--ink2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.card.amb{background:var(--ambt);border-color:var(--amber)}
+.card.hero{background:var(--forest);color:#fff;border:0}
+.eb{font-size:10.5px;font-weight:700;color:var(--ink2)}
+.card.hero .eb{color:#9FD3B4}
+.ct{font-family:Newsreader,serif;font-size:19px;line-height:1.15}
+.big{font-family:Newsreader,serif;font-size:32px;line-height:1}
+.mut{color:var(--ink2);font-size:12px}
+.card.hero .mut{color:#CFE3D6}
+.btn{border:0;border-radius:12px;min-height:48px;font:600 14px Figtree,sans-serif;background:var(--forest);color:#fff;display:flex;align-items:center;justify-content:center;padding:0 12px;width:100%}
+.card.hero .btn{background:#6BE39C;color:#0B2A1D}
+.btn.sec2{background:var(--surface);color:var(--ink);border:1.5px solid var(--forest)}
+.btn.sm{min-height:44px}
+.row2{display:flex;gap:6px}
+.r{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.r:first-child{border-top:0}
+.r .f{flex:1;line-height:1.25}.r .f b{display:block;font-size:13px}
+.tm{width:44px;font-family:Newsreader,serif;font-size:15px;color:var(--ink2)}
+.dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--line);flex:none}
+.dot.done{background:var(--accent);border-color:var(--accent)}.dot.now{background:var(--amber);border-color:var(--amber);box-shadow:0 0 0 4px var(--ambt)}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 10px;font-size:11.5px;white-space:nowrap}
+.chip.sel{background:var(--forest);color:#fff;border-color:var(--forest)}
+.chips{display:flex;gap:6px;overflow:hidden}
+.seg{display:flex;background:var(--s2);border-radius:10px;padding:3px}
+.seg span{flex:1;text-align:center;padding:7px 0;border-radius:8px;font-size:11.5px;font-weight:600;color:var(--ink2)}
+.seg span.sel{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.veg{width:40px;height:40px;border-radius:10px;flex:none;background:var(--c,#E06A4E)}
+.sw{width:42px;height:24px;border-radius:12px;background:var(--accent);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw.off{background:#CFCDBF}.sw.off::after{right:auto;left:3px}
+.so{color:var(--err);font-size:11px;font-weight:600}
+.foot{flex:none;padding:8px 12px;background:var(--surface);border-top:1px solid var(--line)}
+.live{flex:none;background:var(--accent);color:var(--onacc);display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12px;font-weight:600}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;animation:p 1.4s infinite}
+.live span{flex:1}.live u{text-decoration:none;background:#ffffff33;border-radius:8px;padding:4px 8px}
+@keyframes p{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.live::before{animation:none}}
+.note{background:var(--tint);border-radius:10px;padding:8px;font-size:12px}
+.tick{width:26px;height:26px;border-radius:7px;border:2px solid var(--line);flex:none}
+.tick.on{background:var(--accent);border-color:var(--accent)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:70px}
+.bars i{flex:1;background:var(--tint);border-radius:3px 3px 0 0}.bars i.t{background:var(--accent)}
+.meter{height:7px;border-radius:4px;background:var(--s2)}.meter i{display:block;height:100%;border-radius:4px;background:#24A05E}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tiles div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;font-size:11.5px;font-weight:600}
+.tiles div::before{content:"";display:block;width:22px;height:22px;margin:0 auto 4px;border-radius:6px;border:2px solid var(--accent)}
+.grp{font-size:11px;font-weight:700;color:var(--ink2);margin-top:4px}
+.forest{background:var(--forest);color:#fff}
+.forest .mut{color:#CFE3D6}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:18px 18px 0 0;padding:14px;box-shadow:0 -8px 30px #0004;display:flex;flex-direction:column;gap:8px}
+.scrim{position:absolute;inset:0;background:#0007}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:16px}
+.verdict div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.verdict b{display:block;font-family:Newsreader,serif;font-size:20px;font-weight:400;margin-bottom:4px}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;display:inline-block;margin-bottom:6px}
+.tag.h{background:var(--tint);color:var(--accent)}.tag.m{background:var(--ambt);color:var(--ambx)}.tag.n{background:var(--errt);color:var(--err)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--ink2);font-weight:600}
+.small{font-size:13px;color:var(--ink2)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band top"><div class="wrap">
+  <h1>The vendor app should follow the vendor's day, not the old feature list</h1>
+  <p>Since carts and orders arrived, a vendor's day is: set prices → answer orders → load the tempo → hand over at the gate → clear leftovers. Today's app scatters those jobs over five screens and shows followers instead of takings. The proposal: four tabs that match the day, the same building blocks as the new buyer app, and no backend changes for the first three phases.</p>
+  <div class="ia">
+    <div class="iab"><b>Today</b><div class="tabs"><span>Today</span><span>Stops</span><span>Orders</span><span>Me</span></div><small>+ a floating "I've arrived" button on every tab. Menu, sold out, items, deal and photo are separate screens.</small></div>
+    <div class="iab"><b>Proposed</b><div class="tabs new"><span>Home</span><span>Orders</span><span>Menu</span><span>Account</span></div><small>Stops fold into Home's route. A live bar replaces the floating button while you're at a gate.</small></div>
+  </div>
+  <nav class="nav" aria-label="Sections"><a href="#home">Home</a><a href="#orders">Orders</a><a href="#menu">Menu</a><a href="#account">Account</a><a href="#worth">Is it worth it?</a><a href="#plan">Plan</a></nav>
+</div></section>
+
+<section class="band" id="home"><div class="wrap">
+  <h2>Home: what do I do now, and how am I doing</h2>
+  <p class="lede">One next step, today's takings, today's route. The greeting hero, duplicate checklist and stacked banners go. Scroll sideways for more screens. Sample data: Ramesh Sabzi, Green Park Residency.</p>
+  <div class="rail">
+    <div class="shot"><div class="ph"><div class="sb"><span>6:20</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><div class="av"></div><div class="t"><b>Ramesh Sabzi ✓</b><span>Sat, 6 Dec</span></div><span class="pill on">Taking orders</span></div>
+        <div class="card hero"><span class="eb">Next step</span><div class="ct">Set today's prices</div><span class="mut">52 followers are waiting to see what you have</span><button class="btn">Set menu</button></div>
+        <div class="card"><span class="eb">Today</span><div class="big">₹0</div><span class="mut">No orders yet today. Share your QR so more buyers follow you.</span></div>
+        <div class="card"><span class="eb">Today's route</span>
+          <div class="r"><span class="tm">8:00</span><span class="dot"></span><div class="f"><b>Green Park · Gate 1</b><span class="mut">5 orders · 42 followers</span></div>⋮</div>
+          <div class="r"><span class="tm">9:30</span><span class="dot"></span><div class="f"><b>Sai Residency · Main gate</b><span class="mut">2 orders · 31 followers</span></div>⋮</div>
+          <div class="r"><span class="tm">6:00</span><span class="dot"></span><div class="f"><b>Green Park · Gate 1</b><span class="mut">Evening · 0 orders</span></div>⋮</div>
+        </div>
+      </div>
+      <div class="tb"><i class="on">Home</i><i>Orders<em>7</em></i><i>Menu</i><i>Account</i></div></div>
+      <div class="cap"><b>6 AM, at the mandi</b>One big job. Route below shows which visits already have orders.</div></div>
+
+    <div class="shot"><div class="ph"><div class="sb"><span>12:40</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><div class="av"></div><div class="t"><b>Ramesh Sabzi ✓</b><span>Sat, 6 Dec</span></div><span class="pill on">Taking orders</span></div>
+        <div class="card amb"><span class="eb">Next step</span><div class="ct">6 new orders for Green Park, 6–8 PM</div><span class="mut">Reply by 1:00 PM, or they expire</span><button class="btn">Answer orders</button></div>
+        <div class="card"><div class="row2" style="justify-content:space-between"><span class="eb">Today</span><span class="mut">👁 Hide</span></div><div class="big">₹2,140</div><span class="mut">11 orders · 7 delivered · ₹1,180 still to hand over</span></div>
+        <div class="card"><span class="eb">Today's route</span>
+          <div class="r"><span class="tm">8:00</span><span class="dot done"></span><div class="f"><b>Green Park · Gate 1</b><span class="mut">Done · 5 handed over</span></div></div>
+          <div class="r"><span class="tm">9:30</span><span class="dot done"></span><div class="f"><b>Sai Residency</b><span class="mut">Done · 2 handed over</span></div></div>
+          <div class="r"><span class="tm">6:00</span><span class="dot now"></span><div class="f"><b>Green Park · Gate 1</b><span class="mut">Next · 4 confirmed, 6 new</span></div>⋮</div>
+        </div>
+        <div class="card"><div class="r"><div class="veg" style="--c:#7BAE5A"></div><div class="f"><b>Menu live · 12 items</b><span class="mut">2 sold out · updated 6:42 AM</span></div><b style="color:var(--accent)">Edit</b></div></div>
+      </div>
+      <div class="tb"><i class="on">Home</i><i>Orders<em>6</em></i><i>Menu</i><i>Account</i></div></div>
+      <div class="cap"><b>Midday</b>Orders before cutoff come first. Takings show money, with an eye to hide it when a helper holds the phone.</div></div>
+
+    <div class="shot"><div class="ph"><div class="sb"><span>5:52</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><div class="av"></div><div class="t"><b>Ramesh Sabzi ✓</b><span>Sat, 6 Dec</span></div><span class="pill on">Taking orders</span></div>
+        <div class="card hero"><span class="eb">Next stop · in 8 min</span><div class="ct">Green Park, Gate 1 at 6:00 PM</div><span class="mut">10 orders to hand over · 42 followers will be told</span><button class="btn">I've arrived</button></div>
+        <div class="card"><span class="eb">Today</span><div class="big">₹2,140</div><span class="mut">₹2,310 more to hand over this evening</span></div>
+        <div class="card"><span class="eb">Leftovers?</span><div class="ct" style="font-size:16px">Send an evening deal to 96 followers</div><button class="btn sec2 sm">Send evening deal</button></div>
+      </div>
+      <div class="tb"><i class="on">Home</i><i>Orders</i><i>Menu</i><i>Account</i></div></div>
+      <div class="cap"><b>Near a stop</b>"I've arrived" appears only for the stop whose window is near, never as a floating button over lists.</div></div>
+
+    <div class="shot"><div class="ph"><div class="sb"><span>6:14</span><span>4G ▮▮</span></div>
+      <div class="sc forest" style="padding-top:14px">
+        <span class="eb" style="color:#6BE39C">● Live at the gate</span>
+        <div class="serif" style="font-size:26px;line-height:1.1">Green Park, Gate 1 since 6:05 PM</div>
+        <span class="mut">18 people opened your alert</span>
+        <div class="card"><span class="eb">Hand over orders · 6 left</span>
+          <div class="r"><div class="f"><b>Gate pickup · Anil</b><span class="mut">3 items · ₹180</span></div><button class="btn sm" style="width:auto">Delivered</button></div>
+          <div class="r"><div class="f"><b>B-304 · Priya</b><span class="mut">5 items · ₹240</span></div><button class="btn sm" style="width:auto">Delivered</button></div>
+        </div>
+        <div class="card"><span class="eb">Sold out?</span>
+          <div class="r"><div class="f"><b>Tomato</b></div><div class="sw"></div></div>
+          <div class="r"><div class="f"><b>Methi</b><span class="so">Sold out</span></div><div class="sw off"></div></div>
+        </div>
+      </div>
+      <div class="foot row2"><button class="btn sec2 sm">Leaving in 10 min</button><button class="btn sm">I've left</button></div></div>
+      <div class="cap"><b>Live mode</b>Same forest screen, reordered: hand-over first, sold out second, leave buttons in the footer.</div></div>
+
+    <div class="shot"><div class="ph"><div class="sb"><span>6:20</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><div class="t"><b style="font-size:18px" class="serif">Orders</b></div><span class="pill on">Taking orders</span></div>
+        <div class="seg"><span>New 0</span><span>Pack</span><span class="sel">Hand over 6</span><span>Past</span></div>
+        <div class="card"><div class="r"><div class="f"><b>C-202 · Meena</b><span class="mut">Door · 4 items</span></div><button class="btn sm" style="width:auto">Delivered</button></div></div>
+      </div>
+      <div class="live"><span>At Green Park, Gate 1 · 18 opened</span><u>Hand over (6)</u></div>
+      <div class="tb"><i>Home</i><i class="on">Orders</i><i>Menu</i><i>Account</i></div></div>
+      <div class="cap"><b>Live bar</b>While at a gate, a slim bar follows you across every tab, like a music player. Tap to open live mode.</div></div>
+  </div>
+</div></section>
+
+<section class="band sec" id="orders"><div class="wrap">
+  <h2>Orders: answer fast, pack right, hand over in one walk</h2>
+  <p class="lede">Today each new order carries three 56 dp buttons, so ten orders is ten screens of scrolling. The new card has one Accept, a ⋯ for the rest, and "Accept all" for a visit, which skips orders whose note needs a reply.</p>
+  <div class="rail">
+    <div class="shot"><div class="ph"><div class="sb"><span>12:41</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><div class="t"><b style="font-size:18px" class="serif">Orders</b></div><span class="pill on">Taking orders</span></div>
+        <div class="chips"><span class="chip sel">Today 6–8 PM · Green Park (10)</span><span class="chip">Tomorrow 8 AM</span></div>
+        <div class="seg"><span class="sel">New 6</span><span>Pack 4</span><span>Hand over</span><span>Past</span></div>
+        <span class="mut" style="color:var(--ambx);font-weight:600">Reply by 1:00 PM</span>
+        <div class="card"><div class="row2" style="justify-content:space-between"><b>Priya · B-304 · Door</b><b>₹240</b></div><span class="mut">Tomato 1 kg · Onion 2 kg · Dhaniya 1 bunch +2 more</span><div class="row2"><button class="btn sm" style="flex:3">Accept</button><button class="btn sec2 sm" style="flex:1">⋯</button></div></div>
+        <div class="card"><div class="row2" style="justify-content:space-between"><b>Anil · Pickup at Gate 1</b><b>₹180</b></div><span class="mut">Potato 2 kg · Lauki 1 piece</span><span class="pill am" style="align-self:flex-start">📝 Note needs reply</span><div class="row2"><button class="btn sm" style="flex:3">Accept</button><button class="btn sec2 sm" style="flex:1">⋯</button></div></div>
+        <div class="card"><div class="row2" style="justify-content:space-between"><b>Kavita · C-110 · Door</b><b>₹95</b></div><span class="mut">Palak 2 bunch · Methi 1 bunch</span><div class="row2"><button class="btn sm" style="flex:3">Accept</button><button class="btn sec2 sm" style="flex:1">⋯</button></div></div>
+      </div>
+      <div class="foot"><button class="btn">Accept all 6 · ₹1,240</button></div>
+      <div class="tb"><i>Home</i><i class="on">Orders<em>6</em></i><i>Menu</i><i>Account</i></div></div>
+      <div class="cap"><b>New</b>Grouped by visit chip. Tap a card for the full order detail.</div></div>
+
+    <div class="shot"><div class="ph"><div class="sb"><span>12:42</span><span>4G ▮▮</span></div>
+      <div class="sc" style="filter:blur(0)">
+        <div class="hd"><div class="t"><b style="font-size:18px" class="serif">Orders</b></div></div>
+        <div class="card"><b>Priya · B-304</b></div><div class="card"><b>Anil · Gate 1</b></div>
+      </div>
+      <div class="scrim"></div>
+      <div class="sheet"><div class="ct">Accept 5 orders for Green Park, 6 PM?</div>
+        <div class="r"><span class="dot done"></span><div class="f"><b>5 orders · ₹1,060</b><span class="mut">Buyers are told straight away</span></div></div>
+        <div class="r"><span class="dot now"></span><div class="f"><b>1 order left for you</b><span class="mut">Anil wrote a note. Reply to it yourself.</span></div></div>
+        <button class="btn">Accept 5 orders</button><button class="btn sec2 sm">Cancel</button></div></div>
+      <div class="cap"><b>Accept all, safely</b>Orders needing a reply and orders waiting on a new price are never bulk-accepted.</div></div>
+
+    <div class="shot"><div class="ph"><div class="sb"><span>12:43</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><b>‹</b><div class="t"><b>Order #4821</b><span>Placed 9:12 AM</span></div><span class="pill am">New</span></div>
+        <div class="card"><b>Priya · Flat B-304, Tower B</b><span class="mut">Door delivery · Green Park · Today 6–8 PM</span></div>
+        <div class="note"><b>Priya's note</b><br>Please bring firm tomatoes, not too ripe.</div>
+        <div class="card">
+          <div class="r"><div class="veg" style="--c:#E06A4E"></div><div class="f"><b>Tomato · 1 kg</b><span class="mut">₹40 / kg</span></div><b>₹40</b></div>
+          <div class="r"><div class="veg" style="--c:#B784A7"></div><div class="f"><b>Onion · 2 kg</b><span class="mut">₹35 / kg</span></div><b>₹70</b></div>
+          <div class="r"><div class="f"><b>Total</b><span class="mut">Paid to you in cash or UPI on delivery</span></div><b>₹240</b></div>
+        </div>
+      </div>
+      <div class="foot" style="display:flex;flex-direction:column;gap:6px"><button class="btn">Accept</button><div class="row2"><button class="btn sec2 sm">Change price</button><button class="btn sec2 sm" style="border-color:var(--err);color:var(--err)">Can't take it</button></div></div></div>
+      <div class="cap"><b>Order detail (new)</b>The buyer's note before the buttons, like the Swiggy partner flow.</div></div>
+
+    <div class="shot"><div class="ph"><div class="sb"><span>4:30</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><div class="t"><b style="font-size:18px" class="serif">Orders</b></div></div>
+        <div class="seg"><span>New</span><span class="sel">Pack 10</span><span>Hand over</span><span>Past</span></div>
+        <div class="card"><span class="eb">What to carry · Green Park 6 PM</span>
+          <div class="r"><span class="tick on"></span><div class="veg" style="--c:#E06A4E"></div><div class="f"><b>Tomato</b><span class="mut">5 orders</span></div><b>6 kg</b></div>
+          <div class="r"><span class="tick on"></span><div class="veg" style="--c:#B784A7"></div><div class="f"><b>Onion</b><span class="mut">4 orders</span></div><b>7 kg</b></div>
+          <div class="r"><span class="tick"></span><div class="veg" style="--c:#4E9A50"></div><div class="f"><b>Palak</b><span class="mut">3 orders</span></div><b>6 bunch</b></div>
+        </div>
+        <span class="grp">Bag by order</span>
+        <div class="card"><div class="r"><b class="big" style="font-size:22px">#21</b><div class="f"><b>B-304 · Priya</b><span class="mut">Tomato 1 kg, Onion 2 kg +3</span></div></div></div>
+      </div>
+      <div class="tb"><i>Home</i><i class="on">Orders</i><i>Menu</i><i>Account</i></div></div>
+      <div class="cap"><b>Pack</b>A checklist a helper can tick while loading the tempo. Big bag numbers match the hand-over list.</div></div>
+
+    <div class="shot"><div class="ph"><div class="sb"><span>6:08</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><div class="t"><b style="font-size:18px" class="serif">Orders</b></div></div>
+        <div class="seg"><span>New</span><span>Pack</span><span class="sel">Hand over 10</span><span>Past</span></div>
+        <span class="grp">Pickup at Gate 1</span>
+        <div class="card"><div class="r"><div class="f"><b>#18 · Anil</b><span class="mut">2 items · ₹180</span></div><button class="btn sm" style="width:auto">Delivered</button></div></div>
+        <span class="grp">Tower B</span>
+        <div class="card"><div class="r"><div class="f"><b>B-101 · Rahul</b><span class="mut">#20 · 3 items · ₹150</span></div><button class="btn sm" style="width:auto">Delivered</button></div>
+          <div class="r"><div class="f"><b>B-304 · Priya</b><span class="mut">#21 · 5 items · ₹240</span></div><button class="btn sm" style="width:auto">Delivered</button></div></div>
+        <span class="grp">Tower C</span>
+        <div class="card"><div class="r"><div class="f"><b>C-110 · Kavita</b><span class="mut">#22 · 2 items · ₹95</span></div><button class="btn sm" style="width:auto">Delivered</button></div></div>
+      </div>
+      <div class="foot"><button class="btn sec2 sm">Mark all delivered</button></div></div>
+      <div class="cap"><b>Hand over</b>Pickups first, then by tower and flat, so one walk covers every door. "Not delivered" stays in each row's ⋯.</div></div>
+  </div>
+</div></section>
+
+<section class="band sec" id="menu"><div class="wrap">
+  <h2>Menu: everything I sell, in one tab</h2>
+  <p class="lede">Set menu, sold out, my items, the photo and the evening deal merge here. The morning picture-tile picker stays (it's fast). After publishing, a list shows price and stock for every item at once, Zomato-style.</p>
+  <div class="rail">
+    <div class="shot"><div class="ph"><div class="sb"><span>6:22</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><div class="t"><b style="font-size:18px" class="serif">Menu</b></div><span class="pill gr">Not published today</span></div>
+        <button class="btn sec2">Same as last menu (12 items)</button>
+        <span class="grp">Vegetables</span>
+        <div class="tiles"><div>Tomato<br><span class="mut">₹40/kg</span></div><div>Onion<br><span class="mut">₹35/kg</span></div><div style="opacity:.6">Potato</div><div>Lauki<br><span class="mut">₹30/pc</span></div><div style="opacity:.6">Bhindi</div><div style="opacity:.6">Capsicum</div></div>
+        <span class="grp">Leafy greens</span>
+        <div class="tiles"><div>Palak<br><span class="mut">₹20/bunch</span></div><div style="opacity:.6">Methi</div><div style="opacity:.6">Dhaniya</div></div>
+      </div>
+      <div class="foot"><button class="btn">Publish menu (5 items)</button></div>
+      <div class="tb"><i>Home</i><i>Orders</i><i class="on">Menu</i><i>Account</i></div></div>
+      <div class="cap"><b>Morning: pick and price</b>Unchanged 60-second flow, now in a tab instead of behind a checklist row.</div></div>
+
+    <div class="shot"><div class="ph"><div class="sb"><span>11:05</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><div class="t"><b style="font-size:18px" class="serif">Menu</b></div><span class="pill on">Live · 12 items</span></div>
+        <div class="seg"><span class="sel">Today's menu</span><span>My products</span></div>
+        <div class="card"><div class="r"><div class="veg" style="--c:#8C7A5B;width:56px;height:44px"></div><div class="f"><b>Today's photo</b><span class="mut">Added 6:40 AM</span></div><b style="color:var(--accent)">Change</b></div></div>
+        <div class="chips"><span class="chip sel">All</span><span class="chip">Vegetables</span><span class="chip">Leafy</span><span class="chip">Fruits</span></div>
+        <div class="card">
+          <div class="r"><div class="veg" style="--c:#E06A4E"></div><div class="f"><b>Tomato</b><span class="mut">₹40 / kg ›</span></div><div class="sw"></div></div>
+          <div class="r"><div class="veg" style="--c:#B784A7"></div><div class="f"><b>Onion</b><span class="mut">₹35 / kg ›</span></div><div class="sw"></div></div>
+          <div class="r"><div class="veg" style="--c:#4E9A50"></div><div class="f"><b>Methi</b><span class="so">Sold out today</span></div><div class="sw off"></div></div>
+          <div class="r"><div class="veg" style="--c:#C9B458"></div><div class="f"><b>Lauki</b><span class="mut">₹30 / piece ›</span></div><div class="sw"></div></div>
+        </div>
+        <span class="mut" style="color:var(--accent);font-weight:600">+ Add items to today's menu</span>
+      </div>
+      <div class="foot"><button class="btn">Update menu (1 change)</button></div>
+      <div class="tb"><i>Home</i><i>Orders</i><i class="on">Menu</i><i>Account</i></div></div>
+      <div class="cap"><b>After publishing</b>Stock switch on every row (replaces the Sold-out screen). Tap a price to change it; changes collect into one Update.</div></div>
+
+    <div class="shot"><div class="ph"><div class="sb"><span>4:30</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><div class="t"><b style="font-size:18px" class="serif">Menu</b></div><span class="pill on">Live · 12 items</span></div>
+        <div class="seg"><span>Today's menu</span><span class="sel">My products</span></div>
+        <span class="grp">Daily items (from Pheri's list)</span>
+        <div class="card"><div class="r"><div class="veg"></div><div class="f"><b>Tomato</b><span class="mut">Default price ₹40 / kg</span></div>›</div><div class="r"><div class="veg" style="--c:#B784A7"></div><div class="f"><b>Onion</b><span class="mut">Default price ₹35 / kg</span></div>›</div></div>
+        <span class="grp">My own products</span>
+        <div class="card"><div class="r"><div class="veg" style="--c:#D9C27A"></div><div class="f"><b>Moong sprouts</b><span class="mut">₹30 / pack</span></div><span class="pill on">Live</span></div>
+          <div class="r"><div class="veg" style="--c:#9C6B3F"></div><div class="f"><b>Homemade papad</b><span class="mut">₹60 / pack</span></div><span class="pill am">Waiting</span></div></div>
+        <button class="btn sec2 sm">+ Add my own product</button>
+      </div>
+      <div class="tb"><i>Home</i><i>Orders</i><i class="on">Menu</i><i>Account</i></div></div>
+      <div class="cap"><b>My products</b>The old "My items" screen, moved here, with approval status shown as chips.</div></div>
+  </div>
+</div></section>
+
+<section class="band sec" id="account"><div class="wrap">
+  <h2>Account and Insights: money above vanity numbers</h2>
+  <p class="lede">Account gets the buyer Profile's structure. Delivery and call switches come out of the onboarding form. Insights reuses the web portal's monthly report, so it needs no new database work.</p>
+  <div class="rail">
+    <div class="shot"><div class="ph"><div class="sb"><span>8:10</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="card"><div class="hd"><div class="av" style="width:52px;height:52px"></div><div class="t"><b style="font-size:16px">Ramesh Sabzi</b><span>✓ Verified · <span style="color:var(--star)">★ 4.3</span> (128) · Tempo</span></div></div><button class="btn sec2 sm">Edit shop</button></div>
+        <div class="tiles"><div>My QR</div><div>Reviews</div><div>Insights</div></div>
+        <span class="grp">Shop</span>
+        <div class="card"><div class="r"><div class="f"><b>Home delivery</b><span class="mut">Buyers can choose door delivery</span></div><div class="sw"></div></div>
+          <div class="r"><div class="f"><b>Buyers can call me</b></div><div class="sw off"></div></div>
+          <div class="r"><div class="f"><b>My stops &amp; timings</b><span class="mut">3 stops · Mon–Sat</span></div>›</div></div>
+        <span class="grp">App</span>
+        <div class="card"><div class="r"><div class="f"><b>Notifications</b></div>›</div><div class="r"><div class="f"><b>Help &amp; support</b></div>›</div></div>
+      </div>
+      <div class="tb"><i>Home</i><i>Orders</i><i>Menu</i><i class="on">Account</i></div></div>
+      <div class="cap"><b>Account</b>Header, three tiles, grouped sections. Stops and timings live here for the weekly look.</div></div>
+
+    <div class="shot"><div class="ph"><div class="sb"><span>8:12</span><span>4G ▮▮</span></div>
+      <div class="sc">
+        <div class="hd"><b>‹</b><div class="t"><b style="font-size:16px">Insights</b></div></div>
+        <div class="seg"><span class="sel">December</span><span>November</span></div>
+        <div class="card"><span class="eb">Sales so far</span><div class="big">₹11,940</div><span class="mut" style="color:var(--accent);font-weight:600">▲ 12% vs same days in November · 64 orders</span>
+          <div class="bars"><i style="height:40%"></i><i style="height:62%"></i><i style="height:35%"></i><i style="height:80%"></i><i style="height:55%"></i><i class="t" style="height:70%"></i></div></div>
+        <div class="card"><span class="eb">By society</span>
+          <div class="r"><div class="f"><b>Green Park Residency</b><div class="meter"><i style="width:78%"></i></div></div><b>₹8,320</b></div>
+          <div class="r"><div class="f"><b>Sai Residency</b><div class="meter"><i style="width:30%"></i></div></div><b>₹3,620</b></div></div>
+        <div class="card"><span class="eb">Top items</span><div class="r"><div class="f"><b>Tomato</b><span class="mut">41 kg</span></div><b>₹1,640</b></div><div class="r"><div class="f"><b>Onion</b><span class="mut">38 kg</span></div><b>₹1,330</b></div></div>
+        <div class="card"><span class="eb">Followers</span><span class="mut">186 followers · +6 this week · 18 alert opens today</span></div>
+      </div></div>
+      <div class="cap"><b>Insights (new)</b>Built on <code>vendor_month_report</code>. Followers stay, below the money.</div></div>
+  </div>
+</div></section>
+
+<section class="band sec" id="worth"><div class="wrap">
+  <h2>Is each change worth it?</h2>
+  <p class="lede">Rated by how much it helps a vendor's day against how much it costs to build and teach. Phases 1–3 ship as over-the-air updates.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Change</th><th>Fixes</th><th>Value</th><th>Cost</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>Orders: compact cards, Accept all, detail, Pack, Hand over by flat</td><td>Slow on busy days, scroll-heavy</td><td>Very high</td><td>Large (UI only)</td><td><span class="tag h">Do first</span></td></tr>
+      <tr><td>Menu tab merging 5 screens, stock switch per row</td><td>"Where is sold out?"</td><td>High</td><td>Medium</td><td><span class="tag h">Do</span></td></tr>
+      <tr><td>Home: one next step, takings, route; no hero, one banner</td><td>Duplicates, banner stacks, no money</td><td>High</td><td>Medium</td><td><span class="tag h">Do</span></td></tr>
+      <tr><td>Ringing "New orders" channel</td><td>Missed orders expire</td><td>High</td><td>Small, but needs an EAS build</td><td><span class="tag h">Do</span></td></tr>
+      <tr><td>Live bar instead of floating I've arrived</td><td>Button covers lists, says nothing about the stop</td><td>Medium</td><td>Small</td><td><span class="tag m">Do, test mis-taps</span></td></tr>
+      <tr><td>Account restructure + Insights</td><td>Mixed drawer, vanity stats</td><td>Medium</td><td>Small (RPC exists)</td><td><span class="tag m">Do</span></td></tr>
+      <tr><td>Restyle only, same structure</td><td>Looks</td><td>Low</td><td>Small</td><td><span class="tag n">Skip</span></td></tr>
+      <tr><td>Prep time, busy mode, ads, payouts, swipe-to-accept, chat</td><td>Restaurant problems Pheri doesn't have</td><td>None</td><td>—</td><td><span class="tag n">Don't copy</span></td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band sec" id="plan"><div class="wrap">
+  <h2>Plan: four phases, each its own PR</h2>
+  <div class="verdict">
+    <div><b>1 · Shell, Home, Account</b>New tab bar, Home, live bar, Account, Insights, a one-time "What's new" sheet. OTA.</div>
+    <div><b>2 · Orders</b>Visit chips, four segments, Accept all, order detail, Pack checklist, Hand over by flat. OTA.</div>
+    <div><b>3 · Menu</b>List with stock switches, Update menu, deal card, My products; old routes redirect. OTA.</div>
+    <div><b>4 · Ring</b>"New orders" Android channel with its own sound; the notify function sends to it. EAS build.</div>
+  </div>
+  <p class="small" style="margin-top:16px">Unchanged: order rules, menu rules, arrival 2-hour lock and undo, membership gates, RLS, offline queue, 56 dp vendor buttons. Full spec: <code>docs/superpowers/specs/2026-12-06-vendor-app-revamp-design.md</code>. Partner-app patterns come from public store listings, help pages and guides (Swiggy, Zomato, Uber Eats, Uber Driver, Rapido, Blinkit, Amazon Seller, PhonePe Business). Screens show sample data.</p>
+</div></section>
+
+</body>
+</html>

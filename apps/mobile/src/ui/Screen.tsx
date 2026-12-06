@@ -5,6 +5,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { useKeyboardVisible } from './useKeyboardVisible';
 import { useTheme } from '../theme/ThemeProvider';
 import { ForestHero, SheetBody } from './Layout';
+import { ScrollRevealProvider, useScrollRevealController } from './ScrollReveal';
 
 /**
  * False inside the tab layouts: their tab bar already sits above the Android navigation bar,
@@ -48,6 +49,7 @@ export function Screen({
   // scroll row above it (owner review 2026-11-21). With the keyboard open the inset is not needed.
   const bottomInset = useContext(BottomInsetContext) && !keyboard ? insets.bottom : 0;
   const forest = tone === 'forest';
+  const { setRef: revealRef, onScroll: revealScroll, value: revealValue } = useScrollRevealController();
   const pad = padded ? { paddingHorizontal: t.spacing.screen, paddingTop: t.spacing.xxs, gap: t.spacing.md } : null;
   const refresh = onRefresh ? (
     <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} colors={[t.colors.primary]} tintColor={forest ? t.colors.onForest : t.colors.primary} progressBackgroundColor={t.colors.surface} />
@@ -72,12 +74,15 @@ export function Screen({
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       {scroll ? (
         <ScrollView
+          ref={revealRef}
+          onScroll={revealScroll}
+          scrollEventThrottle={32}
           style={forest ? { backgroundColor: t.colors.forest } : null}
           contentContainerStyle={forest ? { flexGrow: 1, paddingBottom: footer ? 0 : bottomInset } : [pad, { paddingBottom: t.spacing.huge * 2 + (footer ? 0 : bottomInset) }, contentStyle]}
           keyboardShouldPersistTaps="handled"
           refreshControl={refresh}
         >
-          {body}
+          <ScrollRevealProvider value={revealValue}>{body}</ScrollRevealProvider>
         </ScrollView>
       ) : forest ? (
         <View style={{ flex: 1 }}>{body}</View>
