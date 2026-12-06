@@ -63,3 +63,21 @@ describe('order copy (buyer shop revamp)', () => {
     expect(channelFor('order_update')).toBe('alerts');
   });
 });
+
+describe('vendor revamp: one push per new order (2026-12-06)', () => {
+  it('names the buyer, total, place and time', async () => {
+    const { vendorNewOrderMessage } = await import('../src/notifications.ts');
+    const m = vendorNewOrderMessage('Priya Kulkarni', 240, '2026-11-30T02:30:00Z', 'Green Park Residency', now);
+    expect(m.title).toBe('New order from Priya · ₹240');
+    expect(m.body).toBe('Green Park, tomorrow morning (8:00 AM). Accept it before your visit.');
+  });
+  it('works without a place or slot', async () => {
+    const { vendorNewOrderMessage } = await import('../src/notifications.ts');
+    expect(vendorNewOrderMessage('', 80, null, null, now)).toEqual({ title: 'New order from a buyer · ₹80', body: 'Accept it before your visit.' });
+  });
+  it('rings on its own channel and is never held for quiet hours', () => {
+    expect(channelFor('vendor_new_order')).toBe('orders');
+    expect(channelFor('vendor_new_orders')).toBe('alerts');
+    expect(pushAllowedNow('vendor_new_order', new Date('2026-11-29T18:30:00Z'))).toBe(true); // midnight IST
+  });
+});

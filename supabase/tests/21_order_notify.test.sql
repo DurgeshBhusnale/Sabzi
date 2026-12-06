@@ -39,7 +39,7 @@ insert into tests.ids values ('o1', (place_order(:ramesh, '40000000-0000-4000-80
   (tests.slot()->>'date')::date, 'pickup', '[{"item_id":"70000000-0000-4000-8000-000000000001","qty":1}]')->>'order_id')::uuid);
 insert into tests.ids values ('o2', (place_order(:ramesh, '40000000-0000-4000-8000-000000000001', (tests.slot()->>'stop_id')::uuid,
   (tests.slot()->>'date')::date, 'pickup', '[{"item_id":"70000000-0000-4000-8000-000000000002","qty":1}]')->>'order_id')::uuid);
-select is(tests.kinds(), array['vendor_orders'], 'new orders ping the vendor once (30 min throttle)');
+select is(tests.kinds(), array['vendor_order_new', 'vendor_order_new'], 'each new order notifies the vendor (vendor revamp 2026-12-06; was a 30 min ping)');
 
 select tests.logout();
 select is((notify_context('vendor_orders', :ramesh)->>'order_count')::int, 2, 'ping context counts waiting orders');

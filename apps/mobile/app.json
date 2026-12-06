@@ -70,7 +70,10 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#24A05E"
+          "color": "#24A05E",
+          "sounds": [
+            "./assets/sounds/new_order.wav"
+          ]
         }
       ],
       "expo-web-browser",

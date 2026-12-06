@@ -12,6 +12,7 @@ import { useSession } from '../auth/session';
 import { targetOf, tapDecision, type Data } from './notificationTap';
 import { setPendingRoute } from '../../lib/pendingRoute';
 import { orderKeys } from '../orders/api';
+import { markOrderAnnounced } from '../vendor-orders/NewOrderAlert';
 
 // Foreground: we show our own banner instead of the system alert (§9.2).
 Notifications.setNotificationHandler({
@@ -27,6 +28,15 @@ export async function ensureAndroidChannels(): Promise<void> {
   // eslint-disable-next-line import/namespace
   await Notifications.setNotificationChannelAsync('alerts', { name: 'Request replies and deals', importance: Notifications.AndroidImportance.HIGH, sound: 'default' });
   await Notifications.deleteNotificationChannelAsync('updates').catch(() => undefined);
+  // Vendor revamp (2026-12-06): a new order rings with its own sound (bundled through app.json → expo-notifications
+  // `sounds`, so it needs a new native build). A channel's sound can't change later, hence a new channel id.
+  await Notifications.setNotificationChannelAsync('orders', {
+    name: 'New orders',
+    // eslint-disable-next-line import/namespace
+    importance: Notifications.AndroidImportance.MAX,
+    sound: 'new_order.wav',
+    vibrationPattern: [0, 400, 200, 400],
+  });
 }
 
 
@@ -84,6 +94,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       qc.invalidateQueries({ queryKey: ['vendor'] });
       // Order news (accepted, new price, delivered…) refreshes the Orders tab and order detail at once.
       qc.invalidateQueries({ queryKey: orderKeys.all });
+      // The push banner below announces this order; the vendor tabs' own new-order banner leaves it out.
+      if (data.type === 'vendor_new_order' && data.order_id) markOrderAnnounced(data.order_id);
       setBanner({
         id: n.request.identifier,
         title: n.request.content.title ?? '',

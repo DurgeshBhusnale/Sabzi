@@ -10,10 +10,16 @@ import { firstName } from './logic';
 
 const SHOW_MS = 8000;
 
+/** Orders a push banner already announced in the foreground, so this banner doesn't repeat them. */
+const announced = new Set<string>();
+export const markOrderAnnounced = (orderId: string) => {
+  announced.add(orderId);
+};
+
 /** Orders waiting for the vendor that were not in the last list (newest first). The first list ever alerts nothing. */
 export function arrivedOrders(seen: Set<string> | null, orders: VendorOrder[]): VendorOrder[] {
   if (!seen) return [];
-  return orders.filter((o) => o.status === 'placed' && !seen.has(o.id)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  return orders.filter((o) => o.status === 'placed' && !seen.has(o.id) && !announced.has(o.id)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 
 /**

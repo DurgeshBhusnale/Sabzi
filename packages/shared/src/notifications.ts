@@ -1,5 +1,5 @@
 import { APP_NAME } from './constants.ts';
-import { formatPriceCompact, isQuietHours } from './format.ts';
+import { formatIstTime, formatPriceCompact, isQuietHours } from './format.ts';
 import type { PriceUnit } from './constants.ts';
 import { slotPhrase, type MissReason } from './visits.ts';
 import { istDateLabel, type MemberRole } from './membership.ts';
@@ -116,6 +116,21 @@ export function vendorNewOrdersMessage(count: number): Message {
   };
 }
 
+/**
+ * Vendor revamp (2026-12-06, spec §7): one push per new order, with its own sound.
+ * "New order from Priya · ₹240" / "Green Park, tomorrow morning (8:00 AM). Accept it before your visit."
+ */
+export function vendorNewOrderMessage(buyer: string, total: number, slotStart: string | null, society: string | null, now: Date = new Date()): Message {
+  const who = firstName(buyer) || 'a buyer';
+  const where = society ? shortSociety(society) : null;
+  const when = slotStart ? `${slotPhrase(slotStart, now)} (${formatIstTime(slotStart)})` : null;
+  const place = [where, when].filter(Boolean).join(', ');
+  return {
+    title: `New order from ${who} · ₹${Math.round(Number(total))}`,
+    body: `${place ? `${place.charAt(0).toUpperCase()}${place.slice(1)}. ` : ''}Accept it before your visit.`,
+  };
+}
+
 /** Buyer with a confirmed order: the vendor tapped "I've arrived" at that visit. */
 export function orderArrivalMessage(vendor: string, gate: string, fulfilment: 'pickup' | 'door'): Message {
   const who = firstName(vendor);
@@ -142,6 +157,7 @@ export type NotifKind =
   | 'order_update'
   | 'vendor_order_update'
   | 'vendor_new_orders'
+  | 'vendor_new_order'
   | 'order_arrival'
   | 'vendor_item_review'
   | 'membership_expiring'
@@ -174,7 +190,11 @@ export function pushAllowedNow(kind: NotifKind, now: Date = new Date()): boolean
   return true;
 }
 
-/** Android channel per kind. Every channel is HIGH importance so the alert shows even when the app is closed. */
-export function channelFor(kind: NotifKind): 'arrivals' | 'alerts' {
+/**
+ * Android channel per kind. Every channel is HIGH importance so the alert shows even when the app is closed. A new
+ * order rings on its own 'orders' channel (MAX importance, the new_order sound) so a vendor can tell it apart.
+ */
+export function channelFor(kind: NotifKind): 'arrivals' | 'alerts' | 'orders' {
+  if (kind === 'vendor_new_order') return 'orders';
   return kind === 'arrival' || kind === 'leaving_soon' || kind === 'order_arrival' ? 'arrivals' : 'alerts';
 }

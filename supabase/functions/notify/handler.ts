@@ -8,6 +8,7 @@ import {
   orderUpdateMessage,
   pushAllowedNow,
   vendorNewOrdersMessage,
+  vendorNewOrderMessage,
   vendorOrderUpdateMessage,
   societyAddedMessage,
   itemReviewMessage,
@@ -54,6 +55,9 @@ export type Context = {
     missed_reason: 'buyer_not_there' | 'vendor_unavailable' | 'other' | null;
     event?: VendorOrderEvent;
     buyer_name?: string;
+    /** vendor_order_new only */
+    society_name?: string | null;
+    line_count?: number;
   };
   order_count?: number;
   /** Vendor catalogue: one of the vendor's own products was reviewed. */
@@ -72,7 +76,7 @@ export type ExpoMessage = {
   to: string;
   title: string;
   body: string;
-  sound: 'default';
+  sound: 'default' | 'new_order.wav';
   priority: 'high';
   channelId: string;
   data: Record<string, string>;
@@ -118,6 +122,7 @@ export function selectRecipients(kind: NotifKind, recipients: Recipient[]): Reci
         ok = true;
         break;
       case 'vendor_new_orders':
+      case 'vendor_new_order':
         ok = pref(r, 'vendor_requests');
         break;
       case 'deal':
@@ -167,6 +172,8 @@ export function buildMessage(kind: NotifKind, c: Context, now: Date = new Date()
       return vendorOrderUpdateMessage(c.order!.buyer_name ?? '', c.order!.event ?? 'cancelled', c.order!.number);
     case 'vendor_new_orders':
       return vendorNewOrdersMessage(c.order_count ?? 1);
+    case 'vendor_new_order':
+      return vendorNewOrderMessage(c.order!.buyer_name ?? '', c.order!.total, c.order!.slot_start, c.order!.society_name ?? null, now);
     case 'vendor_item_review':
       return itemReviewMessage(c.item!.name, c.item!.status, c.item!.reason);
     case 'membership_expiring':
@@ -187,6 +194,8 @@ function kindFor(input: string, c: Context): NotifKind | null {
   if (input === 'rating') return 'vendor_new_rating';
   if (input === 'society_added') return 'society_added';
   if (input === 'order') return c.order && ORDER_UPDATE_STATUSES.has(c.order.status) ? 'order_update' : null;
+  // A new order: only while it still waits for the vendor (a quick cancel before delivery sends nothing).
+  if (input === 'vendor_order_new') return c.order?.status === 'placed' ? 'vendor_new_order' : null;
   if (input.startsWith('vendor_order_')) return c.order ? 'vendor_order_update' : null;
   if (input === 'item_review') return c.item && (c.item.status === 'approved' || c.item.status === 'rejected') ? 'vendor_item_review' : null;
   if (input === 'membership') {
@@ -287,7 +296,8 @@ async function deliver(kind: NotifKind, recipients: Recipient[], ctx: Context, d
       to: r.push_token,
       title: data.title!,
       body: data.body!,
-      sound: 'default',
+      // iOS plays the named file; on Android the 'orders' channel carries the sound.
+      sound: kind === 'vendor_new_order' ? 'new_order.wav' : 'default',
       // Always high: normal-priority FCM messages are held by Android Doze when the app is closed.
       priority: 'high',
       channelId: channelFor(kind),

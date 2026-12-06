@@ -1,6 +1,6 @@
 # Vendor app revamp: Home, Orders, Menu, Account
 
-Date: 2026-12-06 · Owner: Durgesh · Status: **draft for owner review** (no code written). Mockups: https://claude.ai/artifact/54meE5ra8VaSNxTKhREZ2Y (source `docs/design/vendor-revamp/mockups.html`).
+Date: 2026-12-06 · Owner: Durgesh · Status: **approved by the owner 2026-12-06 and built** (PRs #48–#52; prep time, busy mode and ads skipped by the owner). Mockups: https://claude.ai/artifact/54meE5ra8VaSNxTKhREZ2Y (source `docs/design/vendor-revamp/mockups.html`).
 
 This spec follows the same process as the buyer shop revamp (`2026-11-29-buyer-shop-revamp-design.md`): research what similar platforms do, keep the layout and flow ideas, and never copy their brand, art or copy. Pheri tokens, fonts, components and illustrations stay. It does not change `docs/PRD.md` or `docs/DESIGN_BRIEF.md`; where it differs from them, this spec wins once approved.
 
