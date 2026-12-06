@@ -1,15 +1,22 @@
 import posthog from 'posthog-js';
 import { sanitizeEventProps, type EventProps, type WebAnalyticsEvent } from '@sabzi/shared/analytics';
+import { webEnvironment } from './monitoring';
+import { POSTHOG } from '@sabzi/shared/constants';
 
 /**
  * Web analytics (PostHog) for pheri.anchorlit.in. Same privacy rules as the app (DECISIONS 2026-12-05):
  * page views and the catalogue events only (no autocapture, no session recording, no heatmaps), person
  * profiles only for signed-in vendors (by their random account id, the same id the app uses), and every
  * property goes through the shared filter. The admin panel is staff, not users: its events are dropped.
- * Off without NEXT_PUBLIC_POSTHOG_KEY.
+ * Key and EU host from shared `POSTHOG` (env vars override); off in `next dev`.
  */
 
-export const DEFAULT_POSTHOG_HOST = 'https://eu.i.posthog.com';
+export const DEFAULT_POSTHOG_HOST = POSTHOG.host;
+
+/** NEXT_PUBLIC_POSTHOG_KEY if set, else the project key for production builds; `next dev` sends nothing. */
+export function webPosthogKey(envKey: string | undefined = process.env.NEXT_PUBLIC_POSTHOG_KEY, nodeEnv: string | undefined = process.env.NODE_ENV): string | undefined {
+  return envKey || (nodeEnv === 'production' ? POSTHOG.key : undefined);
+}
 
 export type SiteArea = 'public' | 'vendor_portal' | 'admin';
 
@@ -29,7 +36,7 @@ export function posthogAssetsHost(host: string): string | null {
 
 let ready = false;
 
-export function initWebAnalytics(key: string | undefined = process.env.NEXT_PUBLIC_POSTHOG_KEY, host: string = process.env.NEXT_PUBLIC_POSTHOG_HOST || DEFAULT_POSTHOG_HOST): boolean {
+export function initWebAnalytics(key: string | undefined = webPosthogKey(), host: string = process.env.NEXT_PUBLIC_POSTHOG_HOST || DEFAULT_POSTHOG_HOST): boolean {
   if (!key || typeof window === 'undefined' || ready) return ready;
   posthog.init(key, {
     api_host: host,
@@ -51,7 +58,7 @@ export function initWebAnalytics(key: string | undefined = process.env.NEXT_PUBL
       const path = typeof window !== 'undefined' ? window.location.pathname : '/';
       const area = siteArea(path);
       if (area === 'admin') return null;
-      event.properties = { ...event.properties, site_area: area, environment: process.env.NEXT_PUBLIC_APP_ENV ?? process.env.NODE_ENV };
+      event.properties = { ...event.properties, site_area: area, environment: webEnvironment() };
       return event;
     },
   });

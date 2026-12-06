@@ -44,7 +44,7 @@ eas update --channel preview --message "<what changed>"    # or --channel produc
 npx sentry-expo-upload-sourcemaps dist                      # right after EVERY eas update
 ```
 
-The second command uploads the update's source maps to Sentry, so crash reports from that update show real file names and lines (without it they are unreadable). It needs `SENTRY_AUTH_TOKEN` on the owner's machine: either `export SENTRY_AUTH_TOKEN=…` in the terminal, or a line `SENTRY_AUTH_TOKEN=…` in `apps/mobile/.env.sentry-build-plugin` (gitignored, never commit it). Org and project come from the Sentry plugin in `app.config.ts` (`SENTRY_ORG`, `SENTRY_PROJECT`). Native builds (`eas build`) upload source maps by themselves when `SENTRY_AUTH_TOKEN` is an EAS secret. Never put the token in chat, code or `eas.json`. See `docs/ANALYTICS.md` and `docs/RELEASE_CHECKLIST.md` §7.
+The second command uploads the update's source maps to Sentry, so crash reports from that update show real file names and lines (without it they are unreadable). It needs `SENTRY_AUTH_TOKEN` on the owner's machine: either `export SENTRY_AUTH_TOKEN=…` in the terminal, or a line `SENTRY_AUTH_TOKEN=…` in `apps/mobile/.env.sentry-build-plugin` (gitignored, never commit it). Org, project and EU region come from the Sentry plugin in `app.config.ts` (defaults `sattvam` / `pheri-app` / `https://de.sentry.io/`), so only the token is needed. Native builds (`eas build`) upload source maps by themselves when `SENTRY_AUTH_TOKEN` is an EAS secret. Never put the token in chat, code or `eas.json`. See `docs/ANALYTICS.md` and `docs/RELEASE_CHECKLIST.md` §7.
 
 ## 4. How to work in a session
 

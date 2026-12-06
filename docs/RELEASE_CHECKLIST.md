@@ -64,9 +64,10 @@ For the owner. Do these in order. Nothing here needs code changes unless noted.
 - [ ] Print stickers (A6, vendor page → "QR sticker (PDF)") and society posters (A4, society page).
 
 ## 7. Analytics
-- [ ] PostHog project (EU Cloud), "Discard client IP data" on; key in `EXPO_PUBLIC_POSTHOG_KEY` (EAS) and `NEXT_PUBLIC_POSTHOG_KEY` (website). Dashboard numbers in the admin panel do not depend on PostHog.
+- [x] PostHog project (EU Cloud), "Discard client IP data" on; project key in `packages/shared/src/constants.ts` (`POSTHOG`) (2026-12-06). Dashboard numbers in the admin panel do not depend on PostHog.
 - [ ] Build the "Pilot" dashboard from `docs/ANALYTICS.md` §5; filter on `environment = production`.
-- [ ] Sentry: React Native project (DSN → `EXPO_PUBLIC_SENTRY_DSN`), Next.js project (DSN → `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_WEB_PROJECT`), `SENTRY_DSN` as a Supabase function secret, `SENTRY_AUTH_TOKEN` in EAS secrets and the website's build env. Alerts: new issue, issue frequency, crash-free sessions.
+- [x] Sentry org `sattvam` (EU): projects `pheri-app`, `pheri-web`, `pheri-functions`; app and web DSNs are in `packages/shared/src/constants.ts` (`SENTRY`); alerts set (2026-12-06).
+- [ ] `SENTRY_AUTH_TOKEN` as an EAS **secret** (preview + production) and in the website's Vercel env; `npx supabase secrets set SENTRY_DSN=<pheri-functions DSN>` on the hosted project, then redeploy the functions.
 - [ ] After **every** `eas update`: `npx sentry-expo-upload-sourcemaps dist` (in `apps/mobile`, with `SENTRY_AUTH_TOKEN` in the shell or in `apps/mobile/.env.sentry-build-plugin`) so OTA stack traces are readable. See CLAUDE.md §3.1.
 
 ## 8. Before each release

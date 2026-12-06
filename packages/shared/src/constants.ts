@@ -23,6 +23,33 @@ export const SUPPORT_EMAIL = 'tusharbusnaye@gmail.com';
 export const IST_TIMEZONE = 'Asia/Kolkata';
 
 /**
+ * Sentry (error tracking), org "sattvam", EU region. DSNs are public by design (they only allow sending
+ * error reports), so they live here and every build and OTA update has them; an env var overrides them.
+ * The auth token for source-map upload is secret and never in code (EAS secret / hosting env / local file).
+ * Edge functions get their DSN as the `SENTRY_DSN` Supabase secret.
+ */
+export const SENTRY = {
+  org: 'sattvam',
+  /** API host for the EU region (source-map uploads). */
+  url: 'https://de.sentry.io/',
+  appProject: 'pheri-app',
+  webProject: 'pheri-web',
+  appDsn: 'https://95b7996cf145a5ee372db22ecff996c0@o4512552751792128.ingest.de.sentry.io/4512552929853520',
+  webDsn: 'https://a6e456ea41997908a1ac1dd753f3516b@o4512552751792128.ingest.de.sentry.io/4512552950890576',
+} as const;
+
+/**
+ * PostHog (product analytics), EU Cloud, "Discard client IP data" on. The project key is public by design
+ * (it can only send events), so it lives here and every build and OTA update has it. Off in development
+ * builds and `next dev` unless EXPO_PUBLIC_POSTHOG_KEY / NEXT_PUBLIC_POSTHOG_KEY is set, so local testing
+ * doesn't use the free quota. Env vars override both values.
+ */
+export const POSTHOG = {
+  key: 'phc_AFngJQGodHc3be88U8Z8XwSRUrMMSGppozXTxiBqsoP7',
+  host: 'https://eu.i.posthog.com',
+} as const;
+
+/**
  * Sign-in methods. Phone OTP needs DLT registration for SMS in India, which is not done yet, so the app
  * signs in with Google (Supabase OAuth) or with an email code (sign-in and sign-up), and collects the
  * mobile number in the profile without SMS.

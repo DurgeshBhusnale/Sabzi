@@ -5,7 +5,7 @@ import { sentryOptions } from './lib/monitoring';
 
 export function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs' || process.env.NEXT_RUNTIME === 'edge') {
-    Sentry.init(sentryOptions(process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN));
+    Sentry.init(sentryOptions(process.env.SENTRY_DSN || undefined));
   }
 }
 

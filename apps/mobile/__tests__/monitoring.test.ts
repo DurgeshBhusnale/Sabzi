@@ -3,14 +3,15 @@ import type { ErrorEvent } from '@sentry/react-native';
 import { initMonitoring, reportError, scrubBreadcrumb, scrubEvent, scrubText, setMonitoringUser } from '../src/lib/monitoring';
 import { AppErrorException, isUnexpectedError } from '../src/lib/errors';
 import { sentryPlugin } from '../app.config';
+import { SENTRY } from '@sabzi/shared';
 
 const init = Sentry.init as jest.Mock;
 
 describe('Sentry setup', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('is off without a DSN and in development builds', () => {
-    expect(initMonitoring({ dsn: undefined, dev: false })).toBe(false);
+  it('is off with an empty DSN and in development builds', () => {
+    expect(initMonitoring({ dsn: '', dev: false })).toBe(false);
     expect(initMonitoring({ dsn: 'https://k@o1.ingest.sentry.io/1', dev: true })).toBe(false);
     expect(init).not.toHaveBeenCalled();
     reportError(new Error('x'), 'test');
@@ -68,6 +69,12 @@ describe('which caught errors are reported', () => {
 });
 
 describe('build config', () => {
+  it('defaults to the sattvam/pheri-app project in the EU region, and the app DSN is that project', () => {
+    expect(sentryPlugin({})[1]).toMatchObject({ organization: 'sattvam', project: 'pheri-app', url: 'https://de.sentry.io/', disableAutoUpload: true });
+    expect(SENTRY.appDsn).toMatch(/^https:\/\/[0-9a-f]{32}@o\d+\.ingest\.de\.sentry\.io\/\d+$/);
+    expect(SENTRY.webDsn).toMatch(/^https:\/\/[0-9a-f]{32}@o\d+\.ingest\.de\.sentry\.io\/\d+$/);
+  });
+
   it('uploads source maps only when a Sentry auth token is present', () => {
     expect(sentryPlugin({ SENTRY_ORG: 'o', SENTRY_PROJECT: 'p' })).toEqual(['@sentry/react-native/expo', expect.objectContaining({ organization: 'o', project: 'p', disableAutoUpload: true })]);
     expect(sentryPlugin({ SENTRY_AUTH_TOKEN: 't' })[1]).toMatchObject({ disableAutoUpload: false });

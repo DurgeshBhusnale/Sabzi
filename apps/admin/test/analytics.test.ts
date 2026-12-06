@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const ph = vi.hoisted(() => ({ init: vi.fn(), capture: vi.fn(), identify: vi.fn(), reset: vi.fn(), get_distinct_id: vi.fn(() => 'anon') }));
 vi.mock('posthog-js', () => ({ default: ph }));
 
-import { initWebAnalytics, identifyWebUser, posthogAssetsHost, resetWebAnalytics, siteArea, track } from '../lib/analytics';
+import { initWebAnalytics, webPosthogKey, identifyWebUser, posthogAssetsHost, resetWebAnalytics, siteArea, track } from '../lib/analytics';
 import { rpcEvent } from '../lib/vendor/events';
-import { scrubEvent, sentryOptions } from '../lib/monitoring';
+import { scrubEvent, sentryOptions, webEnvironment } from '../lib/monitoring';
+import { SENTRY } from '@sabzi/shared/constants';
 
 let cfg: Record<string, unknown> = {};
 
@@ -45,6 +46,12 @@ describe('web analytics (PostHog)', () => {
     expect(ph.reset).toHaveBeenCalled();
   });
 
+  it('production builds use the project key; next dev sends nothing unless a key is set', () => {
+    expect(webPosthogKey(undefined, 'production')).toMatch(/^phc_/);
+    expect(webPosthogKey(undefined, 'development')).toBeUndefined();
+    expect(webPosthogKey('phc_x', 'development')).toBe('phc_x');
+  });
+
   it('knows which part of the site a path is', () => {
     expect(siteArea('/')).toBe('public');
     expect(siteArea('/s/abc')).toBe('public');
@@ -70,8 +77,15 @@ describe('vendor portal RPC → event map', () => {
 });
 
 describe('web Sentry', () => {
-  it('is enabled only with a DSN in production, without default PII', () => {
-    expect(sentryOptions(undefined)).toMatchObject({ enabled: false, sendDefaultPii: false });
+  it('uses the pheri-web DSN, only in production builds, without default PII', () => {
+    expect(sentryOptions()).toMatchObject({ dsn: SENTRY.webDsn, enabled: false, sendDefaultPii: false });
+    expect(sentryOptions('')).toMatchObject({ enabled: false });
+  });
+  it('tags Vercel preview deployments apart from the live site', () => {
+    expect(webEnvironment({ vercel: 'preview', node: 'production' })).toBe('preview');
+    expect(webEnvironment({ vercel: 'production', node: 'production' })).toBe('production');
+    expect(webEnvironment({ app: 'staging', vercel: 'production' })).toBe('staging');
+    expect(webEnvironment({ node: 'development' })).toBe('development');
   });
   it('scrubs reports before they are sent', () => {
     const ev = scrubEvent({ type: undefined, message: 'no vendor for 9876543210', request: { url: 'https://x/vendor/auth/callback?code=abc123', headers: { cookie: 'sb=1' } }, user: { id: 'u1', email: 'a@b.co' } });
