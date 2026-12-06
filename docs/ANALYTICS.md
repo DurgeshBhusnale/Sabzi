@@ -12,8 +12,9 @@ dashboards to build first. The event list here is generated from `packages/share
 | **Sentry** | What broke: crashes, unexpected errors, slow screens, release health | App (@sentry/react-native), website (@sentry/nextjs), edge functions (`_shared/monitor.ts`) | `EXPO_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN` secret |
 | **Admin dashboard (A-02)** | Pilot numbers from the database itself | SQL on the tables | — |
 
-Both are **off** until their key is set, and Sentry is off in development builds. Nothing breaks when a key
-is missing or a request is blocked.
+The PostHog project key and the app/web Sentry DSNs are public and live in `packages/shared/src/constants.ts`
+(`POSTHOG`, `SENTRY`); env vars override them. Both stay **off** in development builds and `next dev`
+(set the env var to test locally). Nothing breaks when a request is blocked.
 
 ## 2. Privacy rules (DECISIONS 2026-12-05)
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const ph = vi.hoisted(() => ({ init: vi.fn(), capture: vi.fn(), identify: vi.fn(), reset: vi.fn(), get_distinct_id: vi.fn(() => 'anon') }));
 vi.mock('posthog-js', () => ({ default: ph }));
 
-import { initWebAnalytics, identifyWebUser, posthogAssetsHost, resetWebAnalytics, siteArea, track } from '../lib/analytics';
+import { initWebAnalytics, webPosthogKey, identifyWebUser, posthogAssetsHost, resetWebAnalytics, siteArea, track } from '../lib/analytics';
 import { rpcEvent } from '../lib/vendor/events';
 import { scrubEvent, sentryOptions, webEnvironment } from '../lib/monitoring';
 import { SENTRY } from '@sabzi/shared/constants';
@@ -44,6 +44,12 @@ describe('web analytics (PostHog)', () => {
     expect(ph.identify).toHaveBeenCalledWith('user-uuid', { role: 'vendor' });
     resetWebAnalytics();
     expect(ph.reset).toHaveBeenCalled();
+  });
+
+  it('production builds use the project key; next dev sends nothing unless a key is set', () => {
+    expect(webPosthogKey(undefined, 'production')).toMatch(/^phc_/);
+    expect(webPosthogKey(undefined, 'development')).toBeUndefined();
+    expect(webPosthogKey('phc_x', 'development')).toBe('phc_x');
   });
 
   it('knows which part of the site a path is', () => {

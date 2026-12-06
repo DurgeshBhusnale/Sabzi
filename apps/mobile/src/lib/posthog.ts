@@ -1,7 +1,16 @@
+import { POSTHOG } from '@sabzi/shared';
 import PostHog from 'posthog-react-native';
 import type { AnalyticsClient } from './analytics';
 
-export const DEFAULT_POSTHOG_HOST = 'https://eu.i.posthog.com';
+export const DEFAULT_POSTHOG_HOST = POSTHOG.host;
+
+/**
+ * Which PostHog key the app uses: EXPO_PUBLIC_POSTHOG_KEY if set, else the project key in shared `POSTHOG`
+ * for release builds. Development builds send nothing unless the env var is set on purpose.
+ */
+export function posthogKey(envKey: string | undefined = process.env.EXPO_PUBLIC_POSTHOG_KEY, dev: boolean = __DEV__): string | undefined {
+  return envKey || (dev ? undefined : POSTHOG.key);
+}
 
 type PostHogLike = Pick<PostHog, 'capture' | 'screen' | 'identify' | 'register' | 'reset' | 'flush'>;
 

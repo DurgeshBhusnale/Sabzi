@@ -13,7 +13,7 @@ import { OfflineProvider } from '../src/lib/offline/OfflineProvider';
 import { AppStatusGate } from '../src/features/system/AppStatusGate';
 import { PERSIST_MAX_AGE, queryPersister } from '../src/lib/persist';
 import { flushAnalytics, setAnalyticsClient, track } from '../src/lib/analytics';
-import { createPosthogClient } from '../src/lib/posthog';
+import { createPosthogClient, posthogKey } from '../src/lib/posthog';
 import { initMonitoring, wrapRoot } from '../src/lib/monitoring';
 import { configProblem, getSupabase } from '../src/lib/supabase';
 import { MisconfiguredBuild } from '../src/features/system/MisconfiguredBuild';
@@ -24,9 +24,9 @@ import { IdentityTracker, ScreenTracker } from '../src/features/system/Analytics
 import { CartProvider } from '../src/features/cart/CartProvider';
 import { AppState } from 'react-native';
 
-// Crash reporting first, so a failure while starting up is caught too. Both are off without their keys.
+// Crash reporting first, so a failure while starting up is caught too. Both are off in development builds.
 initMonitoring();
-setAnalyticsClient(createPosthogClient({ key: process.env.EXPO_PUBLIC_POSTHOG_KEY, host: process.env.EXPO_PUBLIC_POSTHOG_HOST }));
+setAnalyticsClient(createPosthogClient({ key: posthogKey(), host: process.env.EXPO_PUBLIC_POSTHOG_HOST }));
 
 /** TECH-06 */
 export { ReportingErrorBoundary as ErrorBoundary };

@@ -1,8 +1,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { ANALYTICS_EVENTS, APP_EVENTS, CORE_ANALYTICS_EVENTS, WEB_ONLY_ANALYTICS_EVENTS } from '@sabzi/shared';
+import { ANALYTICS_EVENTS, APP_EVENTS, CORE_ANALYTICS_EVENTS, POSTHOG, WEB_ONLY_ANALYTICS_EVENTS } from '@sabzi/shared';
 import { bucket, identifyUser, registerSuperProps, resetAnalytics, sanitize, screenNameFromSegments, setAnalyticsClient, setAnalyticsSink, track, trackScreen, type AnalyticsClient } from '../src/lib/analytics';
-import { createPosthogClient } from '../src/lib/posthog';
+import { createPosthogClient, posthogKey } from '../src/lib/posthog';
 import { appEnvironment } from '../src/lib/env';
 
 const root = join(__dirname, '..');
@@ -93,6 +93,14 @@ describe('PostHog client', () => {
     const sdk = { capture: rec('capture'), screen: rec('screen'), identify: rec('identify'), register: rec('register'), reset: rec('reset'), flush: rec('flush') };
     return { calls, sdk };
   }
+
+  it('release builds use the project key (EU), dev builds send nothing unless a key is set', () => {
+    expect(POSTHOG.key).toMatch(/^phc_[A-Za-z0-9]{30,}$/);
+    expect(POSTHOG.host).toBe('https://eu.i.posthog.com');
+    expect(posthogKey(undefined, false)).toBe(POSTHOG.key);
+    expect(posthogKey(undefined, true)).toBeUndefined();
+    expect(posthogKey('phc_other', true)).toBe('phc_other');
+  });
 
   it('is off without a key', () => {
     expect(createPosthogClient({ key: undefined })).toBeNull();

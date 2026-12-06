@@ -39,6 +39,17 @@ export const SENTRY = {
 } as const;
 
 /**
+ * PostHog (product analytics), EU Cloud, "Discard client IP data" on. The project key is public by design
+ * (it can only send events), so it lives here and every build and OTA update has it. Off in development
+ * builds and `next dev` unless EXPO_PUBLIC_POSTHOG_KEY / NEXT_PUBLIC_POSTHOG_KEY is set, so local testing
+ * doesn't use the free quota. Env vars override both values.
+ */
+export const POSTHOG = {
+  key: 'phc_AFngJQGodHc3be88U8Z8XwSRUrMMSGppozXTxiBqsoP7',
+  host: 'https://eu.i.posthog.com',
+} as const;
+
+/**
  * Sign-in methods. Phone OTP needs DLT registration for SMS in India, which is not done yet, so the app
  * signs in with Google (Supabase OAuth) or with an email code (sign-in and sign-up), and collects the
  * mobile number in the profile without SMS.

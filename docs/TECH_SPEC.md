@@ -239,8 +239,8 @@ The full catalogue (100+ events across onboarding, discovery, cart, orders, vend
 | `SUPABASE_SERVICE_ROLE_KEY` | edge functions only (Supabase secrets) | **Yes** |
 | `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` | edge function secrets | **Yes** |
 | `EXPO_ACCESS_TOKEN` | edge functions (push), EAS | **Yes** |
-| `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST` | mobile (EAS env) | No (public project key) |
-| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | admin / website (Vercel env) | No |
+| `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST` | mobile; optional: release builds default to `POSTHOG` in `packages/shared/src/constants.ts` (EU); set the key to send from a dev build | No (public project key) |
+| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | website; optional: production builds default to `POSTHOG` | No |
 | `EXPO_PUBLIC_SENTRY_DSN` | mobile; optional: defaults to `SENTRY.appDsn` in `packages/shared/src/constants.ts` | No (DSN is public) |
 | `NEXT_PUBLIC_SENTRY_DSN` | admin / website; optional: defaults to `SENTRY.webDsn` | No |
 | `SENTRY_DSN` | edge function secrets (the `pheri-functions` project DSN) | No |
