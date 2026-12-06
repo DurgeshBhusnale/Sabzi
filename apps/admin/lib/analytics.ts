@@ -1,5 +1,6 @@
 import posthog from 'posthog-js';
 import { sanitizeEventProps, type EventProps, type WebAnalyticsEvent } from '@sabzi/shared/analytics';
+import { webEnvironment } from './monitoring';
 
 /**
  * Web analytics (PostHog) for pheri.anchorlit.in. Same privacy rules as the app (DECISIONS 2026-12-05):
@@ -51,7 +52,7 @@ export function initWebAnalytics(key: string | undefined = process.env.NEXT_PUBL
       const path = typeof window !== 'undefined' ? window.location.pathname : '/';
       const area = siteArea(path);
       if (area === 'admin') return null;
-      event.properties = { ...event.properties, site_area: area, environment: process.env.NEXT_PUBLIC_APP_ENV ?? process.env.NODE_ENV };
+      event.properties = { ...event.properties, site_area: area, environment: webEnvironment() };
       return event;
     },
   });

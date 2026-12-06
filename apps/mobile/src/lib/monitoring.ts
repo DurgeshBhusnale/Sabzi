@@ -1,10 +1,11 @@
 import * as Sentry from '@sentry/react-native';
 import type { Breadcrumb, ErrorEvent } from '@sentry/react-native';
-import { scrubSensitiveText, scrubSensitiveValue } from '@sabzi/shared';
+import { SENTRY, scrubSensitiveText, scrubSensitiveValue } from '@sabzi/shared';
 import { appEnvironment, updateId } from './env';
 
 /**
- * Crash and error reporting (Sentry). Off without EXPO_PUBLIC_SENTRY_DSN and in development builds, so
+ * Crash and error reporting (Sentry), project sattvam/pheri-app (DSN in shared `SENTRY`, overridable with
+ * EXPO_PUBLIC_SENTRY_DSN). Off in development builds, so
  * local work never fills the dashboard. Privacy (DECISIONS 2026-12-05): no default PII (no IP address),
  * no screenshots or view hierarchy, the user is only their random account id, and phone numbers, emails
  * and tokens are scrubbed from messages, breadcrumbs and URLs before anything leaves the phone.
@@ -17,7 +18,7 @@ export function monitoringEnabled(): boolean {
 }
 
 export function initMonitoring(opts: { dsn?: string; dev?: boolean } = {}): boolean {
-  const dsn = opts.dsn ?? process.env.EXPO_PUBLIC_SENTRY_DSN;
+  const dsn = opts.dsn ?? (process.env.EXPO_PUBLIC_SENTRY_DSN || SENTRY.appDsn);
   const dev = opts.dev ?? __DEV__;
   if (!dsn || dev) return false;
   Sentry.init({

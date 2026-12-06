@@ -1,21 +1,31 @@
 import type { Breadcrumb, ErrorEvent } from '@sentry/nextjs';
 import { scrubSensitiveText, scrubSensitiveValue } from '@sabzi/shared/analytics';
+import { SENTRY } from '@sabzi/shared/constants';
 
 /**
  * Shared Sentry options for the browser, the Node server and the edge runtime (instrumentation*.ts).
- * Off without NEXT_PUBLIC_SENTRY_DSN. No default PII (no IP addresses or cookies), and phone numbers,
+ * Project sattvam/pheri-web (DSN in shared `SENTRY`, overridable with NEXT_PUBLIC_SENTRY_DSN); only on in
+ * production builds (`next build`), never in `next dev`. No default PII (no IP addresses or cookies), and phone numbers,
  * emails and tokens are scrubbed from every report before it is sent.
  */
-export function sentryOptions(dsn: string | undefined = process.env.NEXT_PUBLIC_SENTRY_DSN) {
+export function sentryOptions(dsn: string | undefined = process.env.NEXT_PUBLIC_SENTRY_DSN || SENTRY.webDsn) {
   return {
     dsn,
     enabled: !!dsn && process.env.NODE_ENV === 'production',
-    environment: process.env.NEXT_PUBLIC_APP_ENV ?? process.env.NODE_ENV,
+    environment: webEnvironment(),
     sendDefaultPii: false,
     tracesSampleRate: 0.1,
     beforeSend: (event: ErrorEvent) => scrubEvent(event),
     beforeBreadcrumb: (crumb: Breadcrumb) => scrubBreadcrumb(crumb),
   };
+}
+
+/**
+ * production / preview / development. NEXT_PUBLIC_APP_ENV wins; on Vercel, NEXT_PUBLIC_VERCEL_ENV tells a
+ * preview deployment (a PR) from the live site, so test traffic never mixes with real users' numbers.
+ */
+export function webEnvironment(env: Record<string, string | undefined> = { app: process.env.NEXT_PUBLIC_APP_ENV, vercel: process.env.NEXT_PUBLIC_VERCEL_ENV, node: process.env.NODE_ENV }): string {
+  return env.app || env.vercel || env.node || 'production';
 }
 
 export function scrubEvent<E extends ErrorEvent>(event: E): E {

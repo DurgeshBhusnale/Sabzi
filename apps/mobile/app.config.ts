@@ -20,16 +20,17 @@ export function googleServicesFile(env: Record<string, string | undefined> = pro
 /**
  * Sentry's config plugin: native crash reporting and, during EAS builds, source map upload so stack traces
  * show our real file names and lines. Upload needs SENTRY_AUTH_TOKEN (an EAS *secret*, never committed);
- * without it the build still succeeds, it just skips the upload. SENTRY_ORG / SENTRY_PROJECT are plain EAS
- * variables (the org and project slugs from sentry.io).
+ * without it the build still succeeds, it just skips the upload. Org and project default to sattvam /
+ * pheri-app (EU region); SENTRY_ORG / SENTRY_PROJECT / SENTRY_URL override them.
  */
 export function sentryPlugin(env: Record<string, string | undefined> = process.env): [string, Record<string, unknown>] {
   return [
     '@sentry/react-native/expo',
     {
-      url: env.SENTRY_URL ?? 'https://sentry.io/',
-      organization: env.SENTRY_ORG,
-      project: env.SENTRY_PROJECT,
+      // Same values as SENTRY in packages/shared/src/constants.ts (org sattvam, EU region).
+      url: env.SENTRY_URL ?? 'https://de.sentry.io/',
+      organization: env.SENTRY_ORG ?? 'sattvam',
+      project: env.SENTRY_PROJECT ?? 'pheri-app',
       disableAutoUpload: !env.SENTRY_AUTH_TOKEN,
     },
   ];
