@@ -7,6 +7,7 @@ import { en } from '../../i18n/en';
 import { BillDetails, OrderItemRow } from './BillDetails';
 import { OrderTimeline } from './OrderTimeline';
 import { footerActions, money, orderTimeline, statusLine, visitLabel, type FooterAction } from './orderView';
+import type { CardNotice } from './useReorder';
 
 function RouteRow({ icon, title, sub, accent = false, testID }: { icon: LucideIcon; title: string; sub?: string; accent?: boolean; testID?: string }) {
   const t = useTheme();
@@ -117,11 +118,27 @@ export function OrderDetailView({ order: o, now = new Date(), disputeSent = fals
 }
 
 /** Footer buttons by state: Cancel · Accept new price + Cancel · Reorder + "I didn't get it" · Reorder. */
-export function OrderDetailFooter({ order: o, now = new Date(), busy = null, disputeSent = false, handlers }: { order: OrderDetail; now?: Date; busy?: FooterAction | null; disputeSent?: boolean; handlers: DetailHandlers }) {
+/** `notice`: the answer to a footer tap (an error, or reorder's "some items left out"), shown just above the buttons. */
+export function OrderDetailFooter({
+  order: o,
+  now = new Date(),
+  busy = null,
+  disputeSent = false,
+  handlers,
+  notice = null,
+}: {
+  order: OrderDetail;
+  now?: Date;
+  busy?: FooterAction | null;
+  disputeSent?: boolean;
+  handlers: DetailHandlers;
+  notice?: CardNotice | null;
+}) {
   const t = useTheme();
   const d = en.account.detail;
   const actions = footerActions(o, now).filter((a) => !(a === 'dispute' && disputeSent));
-  if (!actions.length) return null;
+  const note = notice ? <Banner kind={notice.kind} message={notice.message} actionLabel={notice.actionLabel} onAction={notice.onAction} testID="detail-notice" /> : null;
+  if (!actions.length) return note;
   const node = (a: FooterAction) => {
     switch (a) {
       case 'cancel':
@@ -134,5 +151,10 @@ export function OrderDetailFooter({ order: o, now = new Date(), busy = null, dis
         return <Button key={a} label={d.reorder} loading={busy === 'reorder'} onPress={handlers.onReorder} testID="detail-reorder" />;
     }
   };
-  return <View style={{ gap: t.spacing.xs }}>{actions.map(node)}</View>;
+  return (
+    <View style={{ gap: t.spacing.xs }}>
+      {note}
+      {actions.map(node)}
+    </View>
+  );
 }

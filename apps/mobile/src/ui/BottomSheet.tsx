@@ -3,6 +3,7 @@ import type { ComponentRef, ReactNode, Ref } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
+import { ScrollRevealProvider, useScrollRevealController } from './ScrollReveal';
 
 /** v4 sheet: cream ground, 28 dp top radius, drag handle, max 85% height; closes on scrim tap or back. */
 export function BottomSheet({
@@ -26,6 +27,7 @@ export function BottomSheet({
   const t = useTheme();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { setRef, onScroll, value: revealValue } = useScrollRevealController(scrollRef);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
@@ -52,8 +54,8 @@ export function BottomSheet({
               {title}
             </Text>
           ) : null}
-          <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.spacing.md }}>
-            {children}
+          <ScrollView ref={setRef} onScroll={onScroll} scrollEventThrottle={32} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: t.spacing.md }}>
+            <ScrollRevealProvider value={revealValue}>{children}</ScrollRevealProvider>
           </ScrollView>
           {footer ? <View style={{ marginTop: t.spacing.md }}>{footer}</View> : null}
         </View>

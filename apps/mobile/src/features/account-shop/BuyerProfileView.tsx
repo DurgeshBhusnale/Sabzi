@@ -6,6 +6,7 @@ import { Banner, Button, Icon, Section, SkeletonBlock, Text, type LucideIcon } f
 import { LinkRow } from '../account/ProfileScreen';
 import { en } from '../../i18n/en';
 import { OrderCard, type OrderCardHandlers } from './OrderCard';
+import type { CardNotice } from './useReorder';
 
 const RECENT = 2;
 
@@ -60,6 +61,7 @@ export function BuyerProfileView({
   ordersError,
   rateable,
   reorderBusyId,
+  reorderNoticeFor,
   now = new Date(),
   handlers: h,
 }: {
@@ -70,6 +72,8 @@ export function BuyerProfileView({
   ordersError: boolean;
   rateable: ReadonlySet<string>;
   reorderBusyId?: string | null;
+  /** Reorder answer for one card, shown under its button. */
+  reorderNoticeFor?: (orderId: string) => CardNotice | null;
   now?: Date;
   handlers: ProfileHandlers;
 }) {
@@ -96,9 +100,9 @@ export function BuyerProfileView({
         {!orders && ordersLoading ? (
           <SkeletonBlock kind="list" count={2} />
         ) : !orders && ordersError ? (
-          <Banner kind="error" message={en.account.orders.loadError} actionLabel={en.common.retry} onAction={h.onRetryOrders} testID="recent-error" />
+          <Banner reveal={false} kind="error" message={en.account.orders.loadError} actionLabel={en.common.retry} onAction={h.onRetryOrders} testID="recent-error" />
         ) : recent.length ? (
-          recent.map((o) => <OrderCard key={o.id} order={o} compact now={now} canRate={rateable.has(o.vendor_id)} busy={reorderBusyId === o.id ? 'reorder' : null} handlers={h} />)
+          recent.map((o) => <OrderCard key={o.id} order={o} compact now={now} canRate={rateable.has(o.vendor_id)} busy={reorderBusyId === o.id ? 'reorder' : null} handlers={h} notice={reorderNoticeFor?.(o.id) ?? null} />)
         ) : (
           <View style={{ gap: t.spacing.xs }} testID="recent-empty">
             <Text color="textSecondary">{en.account.orders.empty.all.body}</Text>

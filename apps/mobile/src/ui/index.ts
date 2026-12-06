@@ -34,3 +34,4 @@ export * from './Art';
 export * from './Layout';
 export * from './Section';
 export * from './ToggleRow';
+export * from './ScrollReveal';

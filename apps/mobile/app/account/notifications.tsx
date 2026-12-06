@@ -32,7 +32,7 @@ export default function NotificationSettings() {
       ];
   return (
     <Screen header={<TopAppBar title={en.settings.notifTitle} onBack={() => router.back()} />}>
-      {perm.data === 'denied' ? <Banner kind="error" message={vendor ? en.permissions.notifBlockedVendor : en.permissions.notifBlockedBuyer} actionLabel={en.common.openSettings} onAction={openAppSettings} /> : null}
+      {perm.data === 'denied' ? <Banner reveal={false} kind="error" message={vendor ? en.permissions.notifBlockedVendor : en.permissions.notifBlockedBuyer} actionLabel={en.common.openSettings} onAction={openAppSettings} /> : null}
       {prefs.isLoading ? (
         <SkeletonBlock kind="list" count={3} />
       ) : (

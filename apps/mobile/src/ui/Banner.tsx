@@ -1,9 +1,11 @@
+import { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CircleAlert, Clock, Info, Tag, WifiOff, Signal } from 'lucide-react-native';
 import type { ColorTokens } from '@sabzi/shared';
 import { useTheme } from '../theme/ThemeProvider';
 import { Icon, type LucideIcon } from './Icon';
 import { Text } from './Text';
+import { useRevealOnShow, type RevealNode } from './ScrollReveal';
 
 export type BannerKind = 'offline' | 'weak' | 'pending' | 'info' | 'deal' | 'error' | 'success';
 
@@ -18,11 +20,18 @@ const KINDS: Record<BannerKind, { bg: K; fg: K; icon: LucideIcon }> = {
   success: { bg: 'primaryTint', fg: 'onPrimaryTint', icon: Info },
 };
 
-export function Banner({ kind, message, actionLabel, onAction, testID }: { kind: BannerKind; message: string; actionLabel?: string; onAction?: () => void; testID?: string }) {
+/**
+ * `reveal`: scroll the banner into view when it shows or its message changes. On by default for error and success
+ * (the answer to something the user just did); pass `reveal` for other kinds that answer a tap.
+ */
+export function Banner({ kind, message, actionLabel, onAction, testID, reveal }: { kind: BannerKind; message: string; actionLabel?: string; onAction?: () => void; testID?: string; reveal?: boolean }) {
   const t = useTheme();
   const k = KINDS[kind];
+  const ref = useRef<RevealNode>(null);
+  useRevealOnShow(ref, message, reveal ?? (kind === 'error' || kind === 'success'));
   return (
     <View
+      ref={ref}
       testID={testID ?? `banner-${kind}`}
       accessibilityRole="alert"
       style={[styles.row, { backgroundColor: t.colors[k.bg], borderRadius: t.radius.card, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.sm, gap: t.spacing.sm }]}

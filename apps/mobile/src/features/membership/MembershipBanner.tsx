@@ -18,7 +18,7 @@ export function MembershipBanner({ status, role, now = new Date() }: { status: M
         : m.bannerExpired(role);
   return (
     <>
-      <Banner kind={kind === 'expired' ? 'error' : kind === 'grace' ? 'pending' : 'info'} testID="membership-banner" message={message} actionLabel={m.renew} onAction={() => setOpen(true)} />
+      <Banner reveal={false} kind={kind === 'expired' ? 'error' : kind === 'grace' ? 'pending' : 'info'} testID="membership-banner" message={message} actionLabel={m.renew} onAction={() => setOpen(true)} />
       <MembershipSheet visible={open} role={role} onClose={() => setOpen(false)} onMember={() => setOpen(false)} />
     </>
   );

@@ -109,7 +109,7 @@ function DailyList({ items, busyId, onAddDaily, onSetDefault, onRemove }: { item
                   </Text>
                 </View>
               </View>
-              {i.hidden_reason ? <Banner kind="error" message={s.hiddenBy(i.hidden_reason)} testID={`hidden-${i.item_id}`} /> : null}
+              {i.hidden_reason ? <Banner reveal={false} kind="error" message={s.hiddenBy(i.hidden_reason)} testID={`hidden-${i.item_id}`} /> : null}
               <View style={{ flexDirection: 'row', gap: t.spacing.xs }}>
                 <View style={{ flex: 1 }}>
                   <Button variant="secondary" label={i.price != null ? s.edit : s.setDefaultPrice} onPress={() => onSetDefault(i)} testID={`set-default-${i.item_id}`} />
@@ -146,8 +146,8 @@ function OwnList({ items, busyId, onAddProduct, onEditProduct, onRemove, onSetOn
                 <ItemStateChip item={i} />
               </View>
             </View>
-            {st === 'hidden' ? <Banner kind="error" message={s.hiddenBy(i.hidden_reason!)} testID={`hidden-${i.item_id}`} /> : null}
-            {st === 'rejected' ? <Banner kind="error" message={s.rejectedBecause(i.review_reason ?? '')} testID={`rejected-${i.item_id}`} /> : null}
+            {st === 'hidden' ? <Banner reveal={false} kind="error" message={s.hiddenBy(i.hidden_reason!)} testID={`hidden-${i.item_id}`} /> : null}
+            {st === 'rejected' ? <Banner reveal={false} kind="error" message={s.rejectedBecause(i.review_reason ?? '')} testID={`rejected-${i.item_id}`} /> : null}
             {st === 'pending' ? <Text variant="caption" weight="400" color="textSecondary" testID={`pending-${i.item_id}`}>{s.pendingNote}</Text> : null}
             {canSell ? (
               <Toggle

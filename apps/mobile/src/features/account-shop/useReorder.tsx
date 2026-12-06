@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { OrderLine } from '@sabzi/shared';
-import { Dialog, Snackbar } from '../../ui';
+import { Dialog } from '../../ui';
 import { useCart } from '../cart/CartProvider';
 import type { CartItemInput, CartVendor } from '../cart/cart';
 import { shopKeys, shopVendor } from '../shop/api';
@@ -13,50 +13,60 @@ import { applyReorder, planReorder, replaceWithReorder } from './reorder';
 import { track } from '../../lib/analytics';
 
 type ReorderOrder = { id: string; vendor_id: string; vendor_name: string; society_id: string; lines: OrderLine[] };
-type Pending = { vendor: CartVendor; items: CartItemInput[]; skipped: string[] };
-type Toast = { message: string; kind: 'info' | 'error'; viewCart: boolean };
+type Pending = { orderId: string; vendor: CartVendor; items: CartItemInput[]; skipped: string[] };
+type Notice = { orderId: string; message: string; kind: 'info' | 'error'; viewCart: boolean };
+
+/** A message shown inside one order's card (or the order screen's footer), right under the button that caused it. */
+export type CardNotice = { message: string; kind: 'info' | 'error' | 'success'; actionLabel?: string; onAction?: () => void };
 
 /**
  * Reorder (spec §4.10): fetch the vendor's current store, add every line he still offers to the cart at today's
  * price, ask before replacing another vendor's cart, then open the cart. When some lines were left out the buyer
- * sees a toast with "View cart" instead, so the message is not lost behind the cart screen.
+ * sees a note with "View cart" instead, so the message is not lost behind the cart screen.
+ * Owner fix 2026-12-06: the note sits in that order's card under the Reorder button, not at the top of the screen.
  */
-export function useReorder(): { reorder: (o: ReorderOrder) => Promise<void>; busyId: string | null; dialog: ReactNode; toast: ReactNode } {
+export function useReorder(): {
+  reorder: (o: ReorderOrder) => Promise<void>;
+  busyId: string | null;
+  dialog: ReactNode;
+  noticeFor: (orderId: string) => CardNotice | null;
+} {
   const cart = useCart();
   const qc = useQueryClient();
   const { setSocietyId } = useBuyer();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [toast, setToast] = useState<Toast | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const r = en.account.reorder;
 
   const finish = (p: Pending) => {
     track('reorder_completed', { vendor_id: p.vendor.vendorId, items: p.items.length, skipped: p.skipped.length });
     setSocietyId(p.vendor.societyId);
-    if (p.skipped.length) setToast({ message: r.skipped(p.skipped), kind: 'info', viewCart: true });
+    if (p.skipped.length) setNotice({ orderId: p.orderId, message: r.skipped(p.skipped), kind: 'info', viewCart: true });
     else router.push('/buyer/cart');
   };
 
   const reorder = async (o: ReorderOrder) => {
     setBusyId(o.id);
-    setToast(null);
+    setNotice(null);
     track('reorder_started', { order_id: o.id, vendor_id: o.vendor_id });
     try {
       const shop = await qc.fetchQuery({ queryKey: shopKeys.vendor(o.vendor_id, o.society_id), queryFn: () => shopVendor(o.vendor_id, o.society_id), staleTime: 0 });
       const plan = planReorder(o, shop);
       if (!plan.ok) {
         track('reorder_failed', { vendor_id: o.vendor_id, reason_code: plan.reason });
-        setToast({ message: plan.reason === 'unavailable' ? r.unavailable(o.vendor_name) : r.noneAvailable(o.vendor_name), kind: 'error', viewCart: false });
+        setNotice({ orderId: o.id, message: plan.reason === 'unavailable' ? r.unavailable(o.vendor_name) : r.noneAvailable(o.vendor_name), kind: 'error', viewCart: false });
         return;
       }
-      if (applyReorder(cart, plan.vendor, plan.items) === 'conflict') {
-        setPending(plan);
+      const p: Pending = { orderId: o.id, vendor: plan.vendor, items: plan.items, skipped: plan.skipped };
+      if (applyReorder(cart, p.vendor, p.items) === 'conflict') {
+        setPending(p);
         return;
       }
-      finish(plan);
+      finish(p);
     } catch (e) {
       track('reorder_failed', { vendor_id: o.vendor_id, reason_code: e instanceof AppErrorException ? e.appError.code : 'unknown' });
-      setToast({ message: e instanceof AppErrorException ? e.message : en.errors.unknown, kind: 'error', viewCart: false });
+      setNotice({ orderId: o.id, message: e instanceof AppErrorException ? e.message : en.errors.unknown, kind: 'error', viewCart: false });
     } finally {
       setBusyId(null);
     }
@@ -80,22 +90,22 @@ export function useReorder(): { reorder: (o: ReorderOrder) => Promise<void>; bus
     />
   );
 
-  const toastNode = toast ? (
-    <Snackbar
-      testID="reorder-toast"
-      kind={toast.kind}
-      message={toast.message}
-      actionLabel={toast.viewCart ? r.viewCart : undefined}
-      onAction={
-        toast.viewCart
-          ? () => {
-              setToast(null);
-              router.push('/buyer/cart');
-            }
-          : undefined
-      }
-    />
-  ) : null;
+  const noticeFor = (orderId: string): CardNotice | null =>
+    notice && notice.orderId === orderId
+      ? {
+          message: notice.message,
+          kind: notice.kind,
+          ...(notice.viewCart
+            ? {
+                actionLabel: r.viewCart,
+                onAction: () => {
+                  setNotice(null);
+                  router.push('/buyer/cart');
+                },
+              }
+            : {}),
+        }
+      : null;
 
-  return { reorder, busyId, dialog, toast: toastNode };
+  return { reorder, busyId, dialog, noticeFor };
 }

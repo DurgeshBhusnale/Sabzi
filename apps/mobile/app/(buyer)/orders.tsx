@@ -24,7 +24,9 @@ export default function BuyerOrders() {
   const [filter, setFilter] = useState<OrderFilter>('all');
   const [confirm, setConfirm] = useState<OrderSummary | null>(null);
   const [busy, setBusy] = useState<{ id: string; action: CardAction } | null>(null);
-  const [toast, setToast] = useState<{ message: string; kind: 'success' | 'error' } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  // Owner fix 2026-12-06: a failed cancel is told inside that order's card, under its buttons.
+  const [cardError, setCardError] = useState<{ id: string; message: string } | null>(null);
   const re = useReorder();
   const rateable = useRateableVendors((q.data ?? []).filter((o) => o.status === 'delivered').map((o) => o.vendor_id));
   const open = (o: OrderSummary) => router.push({ pathname: '/buyer/orders/[id]', params: { id: o.id } });
@@ -32,8 +34,7 @@ export default function BuyerOrders() {
   return (
     <Screen header={<TopAppBar title={en.account.orders.title} />} refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
       <NetworkBanner dataUpdatedAt={q.dataUpdatedAt || undefined} />
-      {toast ? <Snackbar kind={toast.kind} message={toast.message} testID="orders-toast" /> : null}
-      {re.toast}
+      {toast ? <Snackbar kind="success" message={toast} testID="orders-toast" /> : null}
       <View style={{ gap: t.spacing.md }}>
         <OrdersView
           orders={q.data}
@@ -46,6 +47,7 @@ export default function BuyerOrders() {
           busy={busy ?? (re.busyId ? { id: re.busyId, action: 'reorder' } : null)}
           onRetry={() => q.refetch()}
           onShop={() => router.navigate('/(buyer)/home')}
+          noticeFor={(id) => re.noticeFor(id) ?? (cardError?.id === id ? { kind: 'error', message: cardError.message } : null)}
           handlers={{
             onOpen: open,
             onCancel: setConfirm,
@@ -67,11 +69,13 @@ export default function BuyerOrders() {
           setConfirm(null);
           if (!o) return;
           setBusy({ id: o.id, action: 'cancel' });
+          setCardError(null);
+          setToast(null);
           try {
             await cancelOrder(o.id);
-            setToast({ message: en.account.orders.cancelled, kind: 'success' });
+            setToast(en.account.orders.cancelled);
           } catch (e) {
-            setToast({ message: e instanceof AppErrorException ? e.message : en.errors.unknown, kind: 'error' });
+            setCardError({ id: o.id, message: e instanceof AppErrorException ? e.message : en.errors.unknown });
           } finally {
             setBusy(null);
             await qc.invalidateQueries({ queryKey: orderKeys.all });

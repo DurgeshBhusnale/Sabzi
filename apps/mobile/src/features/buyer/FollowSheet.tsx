@@ -66,7 +66,7 @@ export function FollowSheet({
         </View>
       }
     >
-      {notificationsBlocked ? <Banner kind="error" message={en.buyer.notifBlocked} actionLabel={en.buyer.turnOn} onAction={onTurnOn} testID="follow-notif-blocked" /> : null}
+      {notificationsBlocked ? <Banner reveal={false} kind="error" message={en.buyer.notifBlocked} actionLabel={en.buyer.turnOn} onAction={onTurnOn} testID="follow-notif-blocked" /> : null}
       {options.map((s) => {
         const on = s.id === society;
         return (

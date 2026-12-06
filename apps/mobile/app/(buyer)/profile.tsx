@@ -19,7 +19,6 @@ export default function BuyerProfile() {
   if (!account) return null;
   return (
     <Screen header={<TopAppBar title={en.profile.title} />} refreshing={orders.isRefetching} onRefresh={() => orders.refetch()}>
-      {re.toast}
       <BuyerProfileView
         name={account.name ?? ''}
         phoneLast4={account.phone_last4}
@@ -28,6 +27,7 @@ export default function BuyerProfile() {
         ordersError={orders.isError}
         rateable={rateable}
         reorderBusyId={re.busyId}
+        reorderNoticeFor={re.noticeFor}
         handlers={{
           onEditAccount: () => router.push('/account/profile'),
           onAddresses: () => router.push('/buyer/addresses'),

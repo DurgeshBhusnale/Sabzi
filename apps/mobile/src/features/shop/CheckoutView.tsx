@@ -347,7 +347,7 @@ export function CheckoutView({ societyId, nav, now: nowProp }: { societyId: stri
         {slotsQ.isLoading ? (
           <SkeletonBlock kind="list" count={2} />
         ) : slotsQ.isError && !slotsQ.data ? (
-          <Banner kind="error" message={en.errors.unknown} actionLabel={en.common.retry} onAction={() => slotsQ.refetch()} testID="slots-error" />
+          <Banner reveal={false} kind="error" message={en.errors.unknown} actionLabel={en.common.retry} onAction={() => slotsQ.refetch()} testID="slots-error" />
         ) : !slots.length ? (
           <Text variant="bodySmall" color="textSecondary" testID="no-slots">{en.shop.noSlots(first)}</Text>
         ) : (

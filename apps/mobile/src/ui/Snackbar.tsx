@@ -1,8 +1,9 @@
 import { CircleCheck } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
+import { useRevealOnShow, type RevealNode } from './ScrollReveal';
 
 export type SnackbarKind = 'success' | 'info' | 'error';
 
@@ -26,6 +27,8 @@ export function Snackbar({
 }) {
   const t = useTheme();
   const [left, setLeft] = useState(undoSeconds ?? 0);
+  const ref = useRef<RevealNode>(null);
+  useRevealOnShow(ref, message);
   useEffect(() => {
     if (!undoSeconds) return;
     const id = setInterval(() => {
@@ -44,6 +47,7 @@ export function Snackbar({
 
   return (
     <View
+      ref={ref}
       testID={`${testID}-${kind}`}
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"

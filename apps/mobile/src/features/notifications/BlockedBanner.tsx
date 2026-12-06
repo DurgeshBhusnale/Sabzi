@@ -10,6 +10,7 @@ export function NotificationsBlockedBanner({ role, check = notificationPermissio
   return (
     <Banner
       kind="error"
+      reveal={false}
       testID="x08"
       message={role === 'vendor' ? en.permissions.notifBlockedVendor : en.permissions.notifBlockedBuyer}
       actionLabel={en.common.openSettings}
