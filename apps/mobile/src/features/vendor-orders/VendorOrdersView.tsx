@@ -131,6 +131,7 @@ export function VendorOrdersView({
   pastLoading = false,
   ordersPaused,
   pauseBusy,
+  pauseError,
   onSetTakingOrders,
 }: {
   orders: VendorOrder[] | undefined;
@@ -150,6 +151,8 @@ export function VendorOrdersView({
   /** "Not taking orders today"; the switch is hidden when undefined. */
   ordersPaused?: boolean;
   pauseBusy?: boolean;
+  /** Shown right under the switch when changing it failed. */
+  pauseError?: string | null;
   onSetTakingOrders?: (takeOrders: boolean) => void;
 }) {
   const t = useTheme();
@@ -184,6 +187,9 @@ export function VendorOrdersView({
       />
       {ordersPaused !== undefined && onSetTakingOrders && segment !== 'past' ? (
         <TakingOrdersSwitch paused={ordersPaused} busy={pauseBusy} onChange={onSetTakingOrders} />
+      ) : null}
+      {pauseError && segment !== 'past' ? (
+        <Banner kind="error" message={pauseError} testID="pause-error" />
       ) : null}
       {offline ? <Banner kind="offline" message={en.system.offlineBannerNoTime} testID="vo-offline-banner" /> : error ? <Banner reveal={false} kind="error" message={s.loadError} testID="vo-error-banner" /> : null}
       {segment === 'past' ? (

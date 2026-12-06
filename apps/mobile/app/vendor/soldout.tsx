@@ -43,7 +43,7 @@ export default function MarkSoldOut() {
                 track('day_marked_done', { remaining_stops: remaining.length, remaining_followers: remainingFollowers, open_orders_warned: !!ordersWarning });
                 for (const s of remaining) await skipStop(s.stopId).catch(() => undefined);
                 await Promise.all([invalidate(vendorKeys.stops), invalidateOrders()]);
-                router.replace('/(vendor)/today');
+                router.replace('/(vendor)/home');
               }}
             />
             <Button label={en.vendor.notYet} variant="tertiary" onPress={() => setDismissed(true)} />

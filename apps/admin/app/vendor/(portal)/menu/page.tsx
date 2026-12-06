@@ -48,7 +48,7 @@ export default function MenuPage() {
             <Card className="flex flex-col gap-xs">
               <h2 className="font-heading text-xl italic">Stock photo</h2>
               {photo ? <img src={photo} alt="Today's stock" className="rounded-photo" /> : null}
-              <p className="text-sm text-text-secondary">{photo ? 'Taken today with the phone app.' : 'Take today’s stock photo with the phone app at your tempo or thela. Buyers trust real photos.'}</p>
+              <p className="text-sm text-text-secondary">{photo ? 'Taken today with the phone app.' : 'Add a fresh photo with the phone app: your fresh stock, or you packing orders. Optional.'}</p>
             </Card>
             {published ? (
               <DealPanel lines={menu!.lines} alreadySentAt={deal?.sent_at ?? null} remainingFollowers={ahead.reduce((n, s) => n + s.followers, 0)} hasRemainingStops={ahead.length > 0}

@@ -42,11 +42,11 @@ export default function SetMenu() {
       track('menu_published', { items: items.length, queued: r.queued, republish: !!today.data?.publishedAt, followers: r.queued ? null : r.result.followers, had_last_menu: !!last.data?.lines.length });
       if (r.queued) {
         setError(en.system.queuedMenu);
-        setTimeout(() => router.replace('/(vendor)/today'), 1500);
+        setTimeout(() => router.replace('/(vendor)/home'), 1500);
         return;
       }
       await invalidate(vendorKeys.today);
-      router.replace({ pathname: '/(vendor)/today', params: { published: String(r.result.followers) } });
+      router.replace({ pathname: '/(vendor)/home', params: { published: String(r.result.followers) } });
     } catch (e) {
       if (e instanceof AppErrorException && e.appError.code === 'membership_required') {
         void gate.refetch();

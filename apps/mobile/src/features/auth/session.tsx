@@ -131,7 +131,7 @@ export function homeFor(step: ReturnType<typeof nextAuthStep>, onboardingSeen = 
     case 'name':
       return '/(auth)/name';
     case 'vendor':
-      return '/(vendor)/today';
+      return '/(vendor)/home';
     case 'admin':
       return signedOutHome;
     default:

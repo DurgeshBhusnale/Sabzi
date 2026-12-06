@@ -54,7 +54,7 @@ export function TodayView({ vendor, stops, published, newOrders, unmarked, stats
               </div>
             );
           })}
-          <p className="text-xs text-text-muted">Tap “I’ve arrived” in the phone app when you reach the gate. Alerts and the stock photo go from the phone only.</p>
+          <p className="text-xs text-text-muted">Tap “I’ve arrived” in the phone app when you reach the gate. Alerts and the fresh photo go from the phone only.</p>
         </Card>
         <div className="grid grid-cols-2 content-start gap-sm">
           <Stat label="Followers" value={String(stats?.followers ?? '–')} sub={stats?.followers_week_change ? `+${stats.followers_week_change} this week` : undefined} />

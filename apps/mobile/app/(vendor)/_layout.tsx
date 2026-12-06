@@ -1,19 +1,19 @@
-import { Redirect, Tabs, router, usePathname } from 'expo-router';
+import { Redirect, Tabs, router } from 'expo-router';
 import { Linking, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CalendarCheck, ClipboardList, MapPinned, User } from 'lucide-react-native';
-import { SUPPORT_PHONE } from '@sabzi/shared';
+import { ClipboardList, House, Store, UserRound } from 'lucide-react-native';
+import { openOrdersForStop, SUPPORT_PHONE, toIstDate } from '@sabzi/shared';
 import { useSession } from '../../src/features/auth/session';
-import { TypeModeScope, useTheme } from '../../src/theme/ThemeProvider';
+import { TypeModeScope } from '../../src/theme/ThemeProvider';
 import type { NavItem } from '../../src/ui/BottomNav';
 import { Screen, SkeletonBlock } from '../../src/ui';
 import { BottomInsetContext } from '../../src/ui/Screen';
-import { ArriveFab, showArriveFab } from '../../src/features/vendor/ArriveFab';
+import { LiveBar } from '../../src/features/vendor/LiveBar';
+import { useQuery } from '@tanstack/react-query';
 import { ArriveSheet } from '../../src/features/vendor/ArriveSheet';
 import { VendorShellProvider, useVendorShell } from '../../src/features/vendor/VendorShell';
 import { useInvalidateVendor, useMyVendor, useStopsToday, useTodayMenu, vendorKeys } from '../../src/features/vendor/hooks';
 import { currentStop } from '../../src/features/vendor/arrival';
-import { arrive, undoStopEvent } from '../../src/features/vendor/api';
+import { arrive, eventOpenCount, undoStopEvent } from '../../src/features/vendor/api';
 import { currentPosition, locationPermission, openAppSettings, requestLocationPermission } from '../../src/lib/permissions';
 import { VendorTabBar } from '../../src/features/vendor-orders/VendorTabBar';
 import { useVendorOrders } from '../../src/features/vendor-orders/hooks';
@@ -23,17 +23,29 @@ import { useOffline } from '../../src/lib/offline/OfflineProvider';
 import { en } from '../../src/i18n/en';
 import { useSuperProps } from '../../src/features/system/AnalyticsBridge';
 
+/** Vendor revamp (spec §6.1): Home · Orders · Menu · Account. Stops moved to Home's route and Account. */
 const TABS: NavItem[] = [
-  { key: 'today', label: en.nav.vendorTabs.today, icon: CalendarCheck },
-  { key: 'stops', label: en.nav.vendorTabs.stops, icon: MapPinned },
-  { key: 'orders', label: en.vendorOrders.tab, icon: ClipboardList },
-  { key: 'me', label: en.nav.vendorTabs.me, icon: User },
+  { key: 'home', label: en.vendorHome.tabs.home, icon: House },
+  { key: 'orders', label: en.vendorHome.tabs.orders, icon: ClipboardList },
+  { key: 'menu', label: en.vendorHome.tabs.menu, icon: Store },
+  { key: 'account', label: en.vendorHome.tabs.account, icon: UserRound },
 ];
 
-/** Orders tab badge: new orders waiting for an answer. */
+/** Live bar while at a gate (spec §6.3), then the tabs. Orders badge = new orders to answer; Menu shows 1 until today's menu is live. */
 function TabBar(props: Omit<Parameters<typeof VendorTabBar>[0], 'items' | 'badges'>) {
   const orders = useVendorOrders({ refetchInterval: 60_000 });
-  return <VendorTabBar {...props} items={TABS} badges={{ orders: newOrderCount(orders.data) }} />;
+  const stops = useStopsToday();
+  const menu = useTodayMenu();
+  const vendor = useMyVendor();
+  const live = currentStop(stops.data ?? []);
+  const opens = useQuery({ queryKey: ['vendor', 'opens', live?.arrivalEventId], queryFn: () => eventOpenCount(live!.arrivalEventId!), enabled: !!live?.arrivalEventId, refetchInterval: 30_000 });
+  const menuMissing = vendor.data?.status === 'verified' && menu.isSuccess && !(menu.data?.publishedAt && menu.data.lines.length);
+  return (
+    <View>
+      {live ? <LiveBar stop={live} opens={opens.data ?? 0} toHandOver={openOrdersForStop(orders.data ?? [], live.stopId, toIstDate())} onOpen={() => router.push('/vendor/live')} /> : null}
+      <VendorTabBar {...props} items={TABS} badges={{ orders: newOrderCount(orders.data), menu: menuMissing ? 1 : 0 }} />
+    </View>
+  );
 }
 
 /** Every vendor event carries the vendor id and verification status. */
@@ -44,28 +56,16 @@ function VendorAnalytics() {
 }
 
 function ArriveLayer() {
-  const path = usePathname();
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
-  const { arriveOpen, openArrive, closeArrive } = useVendorShell();
-  const vendor = useMyVendor();
+  const { arriveOpen, arriveStopId, closeArrive } = useVendorShell();
   const stops = useStopsToday();
-  const menu = useTodayMenu();
   const invalidate = useInvalidateVendor();
   const offline = useOffline();
-  const verified = vendor.data?.status === 'verified';
-  const live = currentStop(stops.data ?? []);
-  const showFab = showArriveFab(path, !!live, !!menu.data?.publishedAt);
   return (
     <>
-      {showFab ? (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: t.layout.bottomNav + insets.bottom }}>
-          <ArriveFab onPress={openArrive} disabled={!verified} />
-        </View>
-      ) : null}
       <ArriveSheet
         visible={arriveOpen}
         stops={stops.data ?? []}
+        preferStopId={arriveStopId}
         onClose={closeArrive}
         deps={{
           locationAllowed: async () => (await locationPermission()) === 'granted' || (await requestLocationPermission()) === 'granted',
@@ -112,12 +112,14 @@ export default function VendorLayout() {
         <View style={{ flex: 1 }}>
           <BottomInsetContext.Provider value={false}>
             <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false }}>
-              <Tabs.Screen name="today" />
-              <Tabs.Screen name="stops" />
+              <Tabs.Screen name="home" />
               <Tabs.Screen name="orders" />
-              {/* Old request flow: no longer linked; the orchestrator removes it after all lanes merge. */}
-              <Tabs.Screen name="requests" options={{ href: null }} />
-              <Tabs.Screen name="me" />
+              <Tabs.Screen name="menu" />
+              <Tabs.Screen name="account" />
+              {/* Old tabs (before 2026-12-06) redirect, so saved links and pushes still land. */}
+              <Tabs.Screen name="today" options={{ href: null }} />
+              <Tabs.Screen name="stops" options={{ href: null }} />
+              <Tabs.Screen name="me" options={{ href: null }} />
             </Tabs>
           </BottomInsetContext.Provider>
           <ArriveLayer />

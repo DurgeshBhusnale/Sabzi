@@ -1,7 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderUi } from '../src/test/render';
-import { nextAction, TodayView } from '../src/features/vendor/TodayView';
-import { showArriveFab } from '../src/features/vendor/ArriveFab';
+import { HomeView, nextAction } from '../src/features/vendor/HomeView';
 import { MenuEditor } from '../src/features/vendor/MenuEditor';
 import { ArriveSheet, type ArriveDeps } from '../src/features/vendor/ArriveSheet';
 import { buildDraft } from '../src/features/vendor/menuLogic';
@@ -23,14 +22,17 @@ const names = ['Tomato', 'Onion', 'Potato', 'Bhindi', 'Methi', 'Palak', 'Coriand
 const usual = names.map((n, i) => ({ id: `i${i}`, name: n, defaultUnit: 'kg' as const }));
 const yesterday = usual.slice(0, 12).map((u, i) => ({ itemId: u.id, price: 20 + i * 5, unit: 'kg' as const }));
 const menu: DayMenu = { id: 'm', date: '2026-11-05', publishedAt: '2026-11-05T01:12:00Z', updatedAt: '2026-11-05T01:12:00Z', stockPhotoPath: null, stockPhotoAt: null, lines: yesterday.map((y, i) => ({ ...y, name: names[i]!, dealPrice: null, soldOut: false })) };
-const actions = { onSetMenu: jest.fn(), onAddPhoto: jest.fn(), onOpenLive: jest.fn(), onSendDeal: jest.fn() };
+const actions = {
+  onSetMenu: jest.fn(), onEditMenu: jest.fn(), onAddPhoto: jest.fn(), onOpenLive: jest.fn(), onSendDeal: jest.fn(), onOrders: jest.fn(), onArrive: jest.fn(), onStopMenu: jest.fn(),
+  onWeek: jest.fn(), onInsights: jest.fn(), onShareQr: jest.fn(), onTogglePause: jest.fn(), onToggleHide: jest.fn(),
+};
 
 describe('V-05: publish 12 items from "Last menu" in ≤ 3 taps', () => {
-  it('Today → Set menu → Last menu → Publish', async () => {
+  it('Home → Set menu → Last menu → Publish', async () => {
     let taps = 0;
     const onPublish = jest.fn();
-    await renderUi(<TodayView vendor={vendor} name="Ramesh Pawar" menu={null} stops={[stop({})]} stats={stats} loading={false} now={now} actions={{ ...actions, onSetMenu: () => undefined }} />, { mode: 'vendor' });
-    await fireEvent.press(screen.getByTestId('set-menu'));
+    await renderUi(<HomeView vendor={vendor} menu={null} stops={[stop({})]} stats={stats} orders={[]} loading={false} now={now} actions={{ ...actions, onSetMenu: () => undefined }} />, { mode: 'vendor' });
+    await fireEvent.press(screen.getByTestId('home-step-menu-cta'));
     taps++;
     await renderUi(<MenuEditor initial={buildDraft(usual, null, yesterday)} lastMenu={yesterday} onPublish={onPublish} publishing={false} />, { mode: 'vendor' });
     expect(screen.getByTestId('publish').props.accessibilityState.disabled).toBe(true);
@@ -80,35 +82,41 @@ describe('V-05: publish 12 items from "Last menu" in ≤ 3 taps', () => {
   });
 });
 
-describe('V-04 Today states', () => {
-  it('before menu', async () => {
-    await renderUi(<TodayView vendor={vendor} name="Ramesh Pawar" menu={null} stops={[stop({}), sahyadri]} stats={stats} loading={false} now={now} actions={actions} />, { mode: 'vendor' });
-    expect(screen.getByText('Good morning, Ramesh')).toBeTruthy();
-    expect(screen.getByTestId('step-menu')).toBeTruthy();
-    expect(screen.getByText('186 followers waiting')).toBeTruthy();
-    expect(screen.getByTestId('step-photo')).toBeTruthy();
+describe('Vendor Home states (spec §6.2)', () => {
+  const home = (o: Partial<Parameters<typeof HomeView>[0]> = {}) => (
+    <HomeView vendor={vendor} menu={null} stops={[stop({}), sahyadri]} stats={stats} orders={[]} loading={false} now={now} actions={actions} {...o} />
+  );
+  it("before menu: Set today's prices with followers waiting", async () => {
+    await renderUi(home(), { mode: 'vendor' });
+    expect(screen.getByTestId('home-step-menu')).toBeTruthy();
+    expect(screen.getByText('186 followers are waiting to see what you have')).toBeTruthy();
+    expect(screen.queryByTestId('home-menu')).toBeNull();
+    expect(screen.getByTestId('home-step-menu-cta')).toHaveStyle({ minHeight: 56 });
   });
-  it('menu published', async () => {
-    await renderUi(<TodayView vendor={vendor} name="Ramesh" menu={menu} stops={[stop({})]} stats={stats} loading={false} now={now} actions={actions} />);
+  it('menu published: menu card and the fresh photo tile', async () => {
+    await renderUi(home({ menu, stops: [stop({})] }));
     expect(screen.getByText('Menu live · 12 items')).toBeTruthy();
-    expect(screen.getByText('Updated 6:42 AM')).toBeTruthy();
+    expect(screen.getByText('updated 6:42 AM')).toBeTruthy();
+    expect(screen.getByText('Add a fresh photo')).toBeTruthy();
+    expect(screen.getByText('Show buyers your fresh stock, or how you pack their orders. Optional.')).toBeTruthy();
   });
-  it('at a stop (live banner)', async () => {
-    await renderUi(<TodayView vendor={vendor} name="Ramesh" menu={menu} stops={[stop({ arrivedAt: '2026-11-05T02:35:00Z' })]} stats={stats} loading={false} now={now} openCount={18} actions={actions} />);
+  it('at a stop: live card', async () => {
+    await renderUi(home({ menu, stops: [stop({ arrivedAt: '2026-11-05T02:35:00Z' })], openCount: 18 }));
     expect(screen.getByText("You're at Green Park, Gate 1")).toBeTruthy();
     expect(screen.getByText('Since 8:05 AM · 18 opened your alert')).toBeTruthy();
   });
-  it('after all stops', async () => {
-    await renderUi(<TodayView vendor={vendor} name="Ramesh" menu={menu} stops={[stop({ arrivedAt: '2026-11-05T02:00:00Z', leftAt: '2026-11-05T02:30:00Z' })]} stats={stats} loading={false} now={now} actions={actions} />);
-    expect(screen.getByTestId('done-today')).toBeTruthy();
+  it('after all stops: done card', async () => {
+    await renderUi(home({ menu, stops: [stop({ arrivedAt: '2026-11-05T02:00:00Z', leftAt: '2026-11-05T02:30:00Z' })] }));
+    expect(screen.getByTestId('home-step-done')).toBeTruthy();
   });
-  it('not yet verified (banner)', async () => {
-    await renderUi(<TodayView vendor={{ ...vendor, status: 'pending' }} name="Ramesh" menu={null} stops={[]} stats={{ ...stats, followers: 0 }} loading={false} now={now} actions={actions} />);
-    expect(screen.getByTestId('not-verified')).toBeTruthy();
+  it('not yet verified: no arrive button, stops come later', async () => {
+    await renderUi(home({ vendor: { ...vendor, status: 'pending' }, stops: [], stats: { ...stats, followers: 0 } }));
+    expect(screen.getByText('Our team will add your stops after verification.')).toBeTruthy();
+    expect(screen.queryByText("I've arrived")).toBeNull();
   });
   it('loading', async () => {
-    await renderUi(<TodayView vendor={undefined} name="" menu={undefined} stops={undefined} stats={undefined} loading now={now} actions={actions} />);
-    expect(screen.getByTestId('today-loading')).toBeTruthy();
+    await renderUi(<HomeView vendor={undefined} menu={undefined} stops={undefined} stats={undefined} orders={undefined} loading now={now} actions={actions} />);
+    expect(screen.getByTestId('home-loading')).toBeTruthy();
   });
 });
 
@@ -196,7 +204,7 @@ describe('V-08 I have arrived', () => {
   });
 });
 
-describe('V-04 Today (UX audit)', () => {
+describe('Vendor Home (UX audit, kept)', () => {
   it('UX-31: one next action by state', () => {
     expect(nextAction({ published: false, live: false, done: false })).toBe('set_menu');
     expect(nextAction({ published: true, live: false, done: false })).toBe('next_stop');
@@ -204,37 +212,26 @@ describe('V-04 Today (UX audit)', () => {
     expect(nextAction({ published: false, live: true, done: false })).toBe('live');
     expect(nextAction({ published: true, live: false, done: true })).toBe('done');
   });
-  it('UX-31: the arrive FAB waits for a live menu', () => {
-    expect(showArriveFab('/today', false, false)).toBe(false);
-    expect(showArriveFab('/today', false, true)).toBe(true);
-    expect(showArriveFab('/stops', true, true)).toBe(false);
-    expect(showArriveFab('/me', false, true)).toBe(false);
-  });
-  it('UX-30/43: no stats strip on Today (they live on Me); no bell in the header', async () => {
-    await renderUi(<TodayView vendor={vendor} name="Ramesh" menu={null} stops={[stop({})]} stats={stats} loading={false} now={now} actions={actions} />, { mode: 'vendor' });
-    expect(screen.queryByTestId('stats-line')).toBeNull();
-    expect(screen.queryByText(/alert opens today/)).toBeNull();
+  it('UX-43: no bell in the header', async () => {
+    await renderUi(<HomeView vendor={vendor} menu={null} stops={[stop({})]} stats={stats} orders={[]} loading={false} now={now} actions={actions} />, { mode: 'vendor' });
     expect(screen.queryByLabelText('Notifications')).toBeNull();
   });
-  it('UX-32: only the next stop, with All stops', async () => {
-    const onAllStops = jest.fn();
+  it("today's route lists every stop; Full week opens My stops & timings", async () => {
+    const onWeek = jest.fn();
     const later = stop({ stopId: 's9', societyName: 'Sai Residency', gateName: 'Main gate', windowStart: '10:00:00', windowEnd: '10:30:00' });
-    await renderUi(<TodayView vendor={vendor} name="Ramesh" menu={menu} stops={[stop({}), later]} stats={stats} loading={false} now={now} actions={{ ...actions, onAllStops }} />, { mode: 'vendor' });
-    expect(screen.getByTestId('next-stop-card')).toBeTruthy();
-    expect(screen.queryByText('Sai Residency')).toBeNull();
-    await fireEvent.press(screen.getByText('All stops'));
-    expect(onAllStops).toHaveBeenCalled();
+    await renderUi(<HomeView vendor={vendor} menu={menu} stops={[stop({}), later]} stats={stats} orders={[]} loading={false} now={now} actions={{ ...actions, onWeek }} />, { mode: 'vendor' });
+    expect(screen.getByText('Sai Residency · Main gate')).toBeTruthy();
+    expect(screen.getByText('Green Park · Gate 1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('home-week'));
+    expect(onWeek).toHaveBeenCalled();
   });
-  it('UX-33: quick actions — sold out after the menu, deal only from 4 PM', async () => {
-    const onSoldOut = jest.fn();
-    const r = await renderUi(<TodayView vendor={vendor} name="Ramesh" menu={null} stops={[stop({})]} stats={stats} loading={false} now={now} actions={{ ...actions, onSoldOut }} />, { mode: 'vendor' });
-    expect(screen.getByTestId('quick-soldout').props.accessibilityState.disabled).toBe(true);
-    await r.rerender(<TodayView vendor={vendor} name="Ramesh" menu={menu} stops={[stop({})]} stats={stats} loading={false} now={now} actions={{ ...actions, onSoldOut }} />);
-    await fireEvent.press(screen.getByTestId('quick-soldout'));
-    expect(onSoldOut).toHaveBeenCalled();
-    expect(screen.getByTestId('quick-deal').props.accessibilityState.disabled).toBe(true);
-    await r.rerender(<TodayView vendor={vendor} name="Ramesh" menu={menu} stops={[stop({})]} stats={stats} loading={false} now={new Date('2026-11-05T11:00:00Z')} actions={{ ...actions, onSoldOut }} />);
-    expect(screen.getByTestId('quick-deal').props.accessibilityState.disabled).toBe(false);
+  it('evening deal card only from 4 PM, with a live menu and no deal yet', async () => {
+    const r = await renderUi(<HomeView vendor={vendor} menu={menu} stops={[stop({})]} stats={stats} orders={[]} loading={false} now={now} actions={actions} />, { mode: 'vendor' });
+    expect(screen.queryByTestId('home-deal')).toBeNull();
+    const four = new Date('2026-11-05T11:00:00Z');
+    await r.rerender(<HomeView vendor={vendor} menu={menu} stops={[stop({}), stop({ stopId: 'x', windowStart: '17:00', windowEnd: '18:00' })]} stats={stats} orders={[]} loading={false} now={four} actions={actions} />);
+    expect(screen.getByTestId('home-deal')).toBeTruthy();
+    expect(screen.getByText('Send an evening deal to 186 followers')).toBeTruthy();
   });
 });
 

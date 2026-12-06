@@ -18,6 +18,17 @@ export function formatAmount(amount: number): string {
   return `₹${trimPrice(amount)}`;
 }
 
+/** Totals in Indian grouping, whole rupees: formatRupees(124500) → "₹1,24,500" (vendor takings and Insights). */
+export function formatRupees(amount: number): string {
+  const n = Math.round(Number(amount) || 0);
+  const sign = n < 0 ? '-' : '';
+  const s = String(Math.abs(n));
+  if (s.length <= 3) return `${sign}₹${s}`;
+  const last3 = s.slice(-3);
+  const rest = s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+  return `${sign}₹${rest},${last3}`;
+}
+
 /** Compact form used in push copy: "₹40/kg" */
 export function formatPriceCompact(amount: number, unit: PriceUnit): string {
   return `₹${trimPrice(amount)}/${UNIT_LABELS[unit]}`;

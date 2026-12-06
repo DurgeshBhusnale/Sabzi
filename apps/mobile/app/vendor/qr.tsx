@@ -15,7 +15,7 @@ export default function MyQr() {
     return v && Share.share({ message: en.vendor.shareText(v.display_name, vendorQrUrl(v.code)) });
   };
   return (
-    <Screen header={<TopAppBar title={en.vendor.qrTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(vendor)/today'))} />}>
+    <Screen header={<TopAppBar title={en.vendor.qrTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(vendor)/home'))} />}>
       {v ? <QrCard name={v.display_name} code={v.code} size="large" /> : <SkeletonBlock kind="vendorCard" />}
       <Button size="xl" label={en.qr.share} onPress={share} testID="share-qr" />
       <Button label={en.vendor.askSticker} variant="secondary" onPress={() => {

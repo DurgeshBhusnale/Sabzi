@@ -2,6 +2,7 @@ import { APP_NAME, LIMITS } from '@sabzi/shared';
 import { shopText } from './shop';
 import { accountText } from './account';
 import { vendorOrdersText } from './vendorOrders';
+import { vendorHomeText } from './vendorHome';
 import { vendorItemErrors, vendorItemsText } from './vendorItems';
 
 /** All user-facing strings. Short, friendly Indian English (design brief §2.8). */
@@ -10,6 +11,7 @@ export const en = {
   account: accountText,
   vendorOrders: vendorOrdersText,
   vendorItems: vendorItemsText,
+  vendorHome: vendorHomeText,
   splash: {
     tagline: 'Know when your sabziwala arrives',
     slow: 'Getting fresh things ready…',
@@ -42,7 +44,7 @@ export const en = {
   welcome: {
     slides: [
       { title: 'Know when your sabziwala arrives', body: 'Get a gentle alert when your vendor is at your gate.' },
-      { title: "See today's vegetables and prices", body: 'Check the menu and the morning photo before you go down.' },
+      { title: "See today's vegetables and prices", body: 'Check the menu and the fresh photo before you go down.' },
       { title: 'Pick vendors by quality', body: 'Ratings from your neighbours help you choose.' },
     ],
     getStarted: 'Get started',
@@ -132,7 +134,7 @@ export const en = {
     notifBlockedVendor: "You won't hear about new orders.",
     locDeniedBuyer: 'Search societies by name instead.',
     locDeniedVendor: 'Choose your stop from the list.',
-    cameraDenied: "Allow camera to add today's photo.",
+    cameraDenied: 'Allow camera to add a fresh photo.',
     skipToday: 'Skip for today',
   },
   profile: {
@@ -216,7 +218,7 @@ export const en = {
     delivery: 'Home delivery',
     pickup: 'Pickup at gate',
     newVendor: 'New',
-    stockPhoto: "Today's stock photo",
+    stockPhoto: 'Fresh photo',
     viewMenu: (n: number) => (n > 0 ? `View menu · ${n} items` : 'View menu'),
   },
   menu: {
@@ -249,7 +251,7 @@ export const en = {
     add: 'Add photo',
     capturing: 'Opening camera…',
     uploading: (p: number) => `Uploading ${p}%`,
-    uploaded: "Today's photo",
+    uploaded: 'Fresh photo',
     failed: "Photo didn't upload.",
     retry: 'Retry',
   },
@@ -311,9 +313,9 @@ export const en = {
     setMenu: "Set today's menu",
     menuLive: (n: number) => `Menu live · ${n} items`,
     updatedAt: (t: string) => `Updated ${t}`,
-    addTodayPhoto: "Add today's photo",
-    photoTrust: 'Buyers trust a fresh photo',
-    photoAdded: "Today's photo added",
+    addTodayPhoto: 'Add a fresh photo',
+    photoTrust: 'Your fresh stock, or you packing orders. Optional.',
+    photoAdded: 'Fresh photo added',
     retake: 'Retake',
     todaysStops: "Today's stops",
     noStopsToday: 'No stops today.',
@@ -332,7 +334,7 @@ export const en = {
     todayChecklist: 'Today',
     start: 'Start',
     add: 'Add',
-    photoOptional: 'Optional · buyers trust a fresh photo',
+    photoOptional: 'Optional · your fresh stock, or you packing orders',
     stopsProgress: (d: number, n: number) => `Stops ${d} of ${n}`,
     eveningDealShort: 'Evening deal',
     requestsShort: 'Requests',
@@ -341,7 +343,7 @@ export const en = {
     noMoreStops: 'No more stops today',
     nextStopLine: (gate: string, time: string) => `${gate} at ${time}`,
     tapArrived: 'Tap “I’ve arrived” when you reach the gate.',
-    addTodaysPhoto: "Add today's photo",
+    addTodaysPhoto: 'Add a fresh photo',
     change: 'Change',
     alertOpensToday: 'Alert opens today',
     doneBody: "Drop prices on what's left. Followers at your stops get one alert.",
@@ -372,15 +374,15 @@ export const en = {
     savePrice: (p: string) => `Save ${p}`,
     removeFromToday: (n: string) => `Remove ${n} from today`,
     perUnit: (u: string) => `per ${u}`,
-    photoTitle: "Today's photo",
-    fitTempo: 'Fit your tempo in the frame',
+    photoTitle: 'Fresh photo',
+    fitTempo: 'Your fresh stock, or you packing orders',
     takePhoto: 'Take photo',
     usePhoto: 'Use photo',
     uploadingPct: (p: number) => `Uploading photo… ${p}%`,
     uploadFailed: "Photo didn't upload",
     uploadFailedBody: 'Slow connection. We kept the photo.',
     retryUpload: 'Retry upload',
-    cameraTitle: "Allow camera to add today's photo",
+    cameraTitle: 'Allow camera to add a fresh photo',
     cameraBody: `${APP_NAME} only opens the camera when you tap Add photo.`,
     whereAreYou: 'Where are you?',
     finding: 'Finding your stop…',
@@ -575,7 +577,7 @@ export const en = {
     photoTaken: (t: string) => t,
     photoLoading: 'Loading photo…',
     photoFailed: "Couldn't load the photo.",
-    noPhoto: 'No photo today',
+    noPhoto: 'No fresh photo today',
     followAt: (n: string) => `Follow ${n} at which society?`,
     arrivalAlerts: 'Arrival alerts',
     eveningDealAlerts: 'Evening deals',
@@ -710,7 +712,7 @@ export const en = {
     queuedMenu: 'Saved · will go live when online',
     queuedAction: 'Saved, will send when online',
     queuedArrival: "No internet. We'll send it when you're back online. It may reach people late.",
-    actionLabels: { publish_menu: 'Menu publish', set_sold_out: 'Sold out', vendor_arrive: 'Arrival alert', vendor_leaving_soon: 'Leaving soon', vendor_left: "I've left", send_deal: 'Evening deal', stock_photo: "Today's photo" },
+    actionLabels: { publish_menu: 'Menu publish', set_sold_out: 'Sold out', vendor_arrive: 'Arrival alert', vendor_leaving_soon: 'Leaving soon', vendor_left: "I've left", send_deal: 'Evening deal', stock_photo: 'Fresh photo' },
   },
   membership: {
     title: 'Membership',

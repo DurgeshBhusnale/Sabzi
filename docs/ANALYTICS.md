@@ -174,6 +174,7 @@ app and the web portal. Vendor actions done offline fire at tap time with `queue
 | Event | Core | When it fires | Properties |
 | --- | --- | --- | --- |
 | `vendor_profile_saved` |  | Vendor business details saved (new or edit) | `allow_calls`, `delivery_available`, `has_photo`, `has_pmc_doc`, `has_pmc_id`, `has_vehicle_no`, `is_new`, `vehicle` |
+| `vendor_toggles_saved` |  | Vendor switched home delivery or buyer calls on Account | `allow_calls`, `delivery_available` |
 | `usual_items_saved` |  | Vendor saved their usual items list | `count` |
 
 ### Vendor day (menu, arrival, stops)
