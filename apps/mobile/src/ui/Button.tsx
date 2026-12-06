@@ -45,7 +45,7 @@ export function Button({
   const height = size === 'fab' ? t.heights.fab : size === 'xl' ? t.heights.vendorXL : t.heights.buyer;
   const inactive = disabled || loading;
 
-  type Fg = 'onDisabled' | 'textMuted' | 'primary' | 'error' | 'onPrimary' | 'accent' | 'onAccent' | 'onCream' | 'onForest';
+  type Fg = 'onDisabled' | 'textMuted' | 'primary' | 'error' | 'onPrimary' | 'accent' | 'onAccentFill' | 'onCream' | 'onForest';
   const palette = (pressed: boolean): { bg: string; border: string } => {
     if (disabled) {
       if (variant === 'tertiary' || variant === 'outlineOnDark') return { bg: 'transparent', border: 'transparent' };
@@ -59,7 +59,7 @@ export function Button({
       case 'destructive':
         return { bg: pressed ? c.errorTint : 'transparent', border: c.error };
       case 'accent':
-        return { bg: pressed ? c.primaryPressed : c.accent, border: pressed ? c.primaryPressed : c.accent };
+        return { bg: pressed ? c.primaryPressed : c.accentFill, border: pressed ? c.primaryPressed : c.accentFill };
       case 'light':
         return { bg: pressed ? c.surface2 : c.cream, border: pressed ? c.surface2 : c.cream };
       case 'outlineOnDark':
@@ -79,7 +79,7 @@ export function Button({
       case 'destructive':
         return 'error';
       case 'accent':
-        return 'onAccent';
+        return 'onAccentFill';
       case 'light':
         return 'onCream';
       case 'outlineOnDark':

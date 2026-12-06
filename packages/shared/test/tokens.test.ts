@@ -9,7 +9,9 @@ describe('tokens', () => {
     expect(lightColors.primary).toBe('#0F3D2A');
     expect(lightColors.forest).toBe('#0F3D2A');
     expect(lightColors.accent).toBe('#178046');
-    expect(lightColors.bg).toBe('#F6F5EF');
+    expect(lightColors.bg).toBe('#F3F4F6');
+    expect(darkColors.bg).toBe('#0E1419');
+    expect(darkColors.primary).toBe('#2F7A52');
     expect(lightColors.textPrimary).toBe('#10241A');
   });
   it('uses the v4 fonts', () => {

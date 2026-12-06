@@ -23,7 +23,7 @@ export function Text({ variant = 'body', color = 'textPrimary', weight, align, s
       {...rest}
       style={[
         textStyle(weight ? { ...token, fontWeight: weight } : token),
-        { color: t.colors[color] },
+        { color: t.colors[color === 'primary' ? 'primaryText' : color] },
         align ? { textAlign: align } : null,
         strike ? { textDecorationLine: 'line-through' } : null,
         style,
