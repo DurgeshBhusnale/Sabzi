@@ -20,7 +20,7 @@ const PAIRS: [keyof ColorTokens, keyof ColorTokens][] = [
   ['textSecondary', 'bg'], ['textSecondary', 'surface'], ['textSecondary', 'surface2'],
   ['textMuted', 'surface'], ['textMuted', 'bg'], ['textMuted', 'surface2'], ['textMuted', 'sectionBg'],
   ['textPrimary', 'sectionBg'], ['textSecondary', 'sectionBg'],
-  ['onPrimary', 'primary'], ['primary', 'surface'], ['onPrimaryTint', 'primaryTint'], ['onPrimaryTint', 'primaryTintStrong'],
+  ['onPrimary', 'primary'], ['primaryText', 'surface'], ['primaryText', 'bg'], ['primaryText', 'surface2'], ['onAccentFill', 'accentFill'], ['onPrimaryTint', 'primaryTint'], ['onPrimaryTint', 'primaryTintStrong'],
   ['error', 'surface'], ['onErrorTint', 'errorTint'], ['dealAmberText', 'dealAmberTint'], ['onDealAmber', 'dealAmber'],
   ['warning', 'warningTint'], ['onInfoTint', 'infoTint'], ['textPrimary', 'primaryTintStrong'],
   ['onForest', 'forest'], ['mint', 'forest'], ['onCream', 'cream'], ['onAccent', 'accent'], ['textPrimary', 'sage'],
@@ -46,6 +46,11 @@ describe('WCAG AA contrast of token pairs', () => {
   it('snackbar text and action on its dark ground', () => {
     expect(contrast(lightColors.snackbarText, lightColors.snackbarBg)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(lightColors.snackbarAction, lightColors.snackbarBg)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('dark buttons are the calm Deep leaf green with white text', () => {
+    expect(darkColors.primary).toBe('#2F7A52');
+    expect(darkColors.accentFill).toBe('#2F7A52');
+    expect(contrast(darkColors.onPrimary, darkColors.primary)).toBeGreaterThanOrEqual(4.5);
   });
   it('brand-leaf is never used behind small white text (only large pills use primary)', () => {
     expect(contrast('#FFFFFF', lightColors.brandLeaf)).toBeLessThan(4.5);

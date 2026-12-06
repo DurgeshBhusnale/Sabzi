@@ -17,7 +17,7 @@ export function Icon({
   filled?: boolean;
 }) {
   const t = useTheme();
-  const c = t.colors[color];
+  const c = t.colors[color === 'primary' ? 'primaryText' : color];
   return (
     <IconCmp
       size={size ?? t.layout.iconSize}
